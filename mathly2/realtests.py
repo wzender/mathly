@@ -180,10 +180,9 @@ def _with_held(request: Request, user_id: str | None, test: dict, f: dict | None
     created = test.get("created_at")
     start = max(HELD_FROM, created.date() if hasattr(created, "date") else today)
     try:
-        rows = request.app.state.store.daily_practice([user_id], start)
+        by_day = request.app.state.store.answers_per_day(user_id, start)
     except Exception:                                                     # no daily counts: a day with no answers for each
-        rows = []
-    by_day = {r["day"] if isinstance(r["day"], date) else date.fromisoformat(str(r["day"])): r["answers"] for r in rows}
+        by_day = {}
     return {**f, "held": forecast.held(f["grade"], min(start, today), test["date"], today, by_day)}
 
 
