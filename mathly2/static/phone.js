@@ -102,7 +102,8 @@ export function startWatching() {
   if (watching) return;
   handled = new Set();
   const again = () => { look(); };
-  const timer = () => { watching = setTimeout(async () => { await look(); if (watching) timer(); }, everyPhone()); };
+  // only while the page is in view: a tab in the background asks nothing (coming back, or a notification, looks at once)
+  const timer = () => { watching = setTimeout(async () => { if (document.visibilityState !== "hidden") await look(); if (watching) timer(); }, everyPhone()); };
   look();
   timer();
   const visible = () => { if (document.visibilityState === "visible") again(); };

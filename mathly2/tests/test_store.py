@@ -701,3 +701,10 @@ def test_supabase_one_tutor_chat_request():
     assert s.tutor_chat(U, "s1", "s1:a", date(2026, 11, 24)) is None
     assert s.tutor_chat(U, "s1", "s1:a", date(2026, 11, 24))["helped"] is True
     assert s.calls[0][2] == {"user_id": f"eq.{U}", "skill_id": "eq.s1", "question_key": "eq.s1:a", "day": "eq.2026-11-24", "select": "*"}
+
+
+def test_supabase_answers_per_day_is_one_light_read_of_the_answers():
+    from datetime import date
+    s = Recorder([[{"day": "2026-11-24"}, {"day": "2026-11-24"}, {"day": "2026-11-25"}]])
+    assert s.answers_per_day(U, date(2026, 11, 24)) == {date(2026, 11, 24): 2, date(2026, 11, 25): 1}
+    assert s.calls[0][:3] == ("GET", "m2_answers", {"user_id": f"eq.{U}", "day": "gte.2026-11-24", "select": "day"})

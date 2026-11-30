@@ -1146,6 +1146,15 @@ class InMemoryStore:
             return [{"kind": r["kind"], "user_id": r["user_id"], "submitted_at": r["submitted_at"]} for r in self._attempts.values()
                     if school_day(r["started_at"]) == day]
 
+    def answers_per_day(self, user_id: str, since: date) -> dict[date, int]:
+        """The student's practice answers per day from `since` (the held grade's daily mission)."""
+        with self._lock:
+            counts: dict[date, int] = {}
+            for a in self._answers:
+                if a["user_id"] == user_id and a["day"] >= since:
+                    counts[a["day"]] = counts.get(a["day"], 0) + 1
+            return counts
+
     def daily_correct(self, user_id: str) -> dict[date, int]:
         """Correct practice answers per day (helped answers included): the daily goal and the streak."""
         with self._lock:
@@ -1933,6 +1942,16 @@ class SupabaseStore:
         rows = self._request("GET", "m2_attempts", {"select": "kind,user_id,submitted_at", "limit": "5000",
                                                     "and": f"(started_at.gte.{start.isoformat()},started_at.lt.{(start + timedelta(days=1)).isoformat()})"})
         return [{**r, "submitted_at": _when(r.get("submitted_at"))} for r in rows]
+
+    def answers_per_day(self, user_id: str, since: date) -> dict[date, int]:
+        """One light read on the answers' (user_id, ...) index: the day of each answer since `since`, counted here (not the
+        m2_daily_practice view, which times each answer)."""
+        rows = self._request("GET", "m2_answers", {"user_id": self._eq(user_id), "day": f"gte.{since.isoformat()}", "select": "day"})
+        counts: dict[date, int] = {}
+        for r in rows:
+            day = date.fromisoformat(r["day"])
+            counts[day] = counts.get(day, 0) + 1
+        return counts
 
     def daily_correct(self, user_id: str) -> dict[date, int]:
         rows = self._request("GET", "m2_daily_correct", {"user_id": self._eq(user_id), "select": "day,correct"})

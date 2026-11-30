@@ -866,3 +866,27 @@ def test_the_teachers_class_screen_fits_a_phone_with_students_and_their_buttons(
             page.click(f"#teacher-tabs [data-tab='{tab}']")
             page.wait_for_selector("#tests, #work, #inbox")
             no_sideways_scroll(page)
+
+
+def test_a_tab_in_the_background_does_not_ask_for_photo_requests(browser, bank):
+    app, _, _, _ = world(bank)
+    with running(app) as url:
+        ctx = browser.new_context(viewport=PHONE)
+        ctx.add_init_script("window.__photoPollPhone = 150; window.__vis = 'visible';"
+                            "Object.defineProperty(document, 'visibilityState', {get: () => window.__vis});")
+        page = offline_formulas(ctx.new_page())
+        asked = []
+        page.on("request", lambda r: asked.append(r.url) if "/api/photo-requests/open" in r.url else None)
+        page.goto(url)
+        page.fill("#email", KID)
+        page.click("#dev button")
+        page.wait_for_function("document.querySelector('.nav-email')")
+        page.wait_for_timeout(700)
+        assert len(asked) >= 3                                                    # in view: it looks on the timer
+        page.evaluate("window.__vis = 'hidden'; document.dispatchEvent(new Event('visibilitychange'))")
+        before = len(asked)
+        page.wait_for_timeout(900)
+        assert len(asked) == before                                               # hidden: nothing
+        page.evaluate("window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_timeout(400)
+        assert len(asked) > before                                                # back in view: it looks at once and again
