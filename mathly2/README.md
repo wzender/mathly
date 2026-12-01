@@ -40,11 +40,22 @@ venv/bin/python -m pytest mathly2/tests
 | `TEACHER_EMAILS` | Teachers' email addresses, separated by commas, spaces or new lines |
 | `DEVELOPER_EMAILS` | Developers' email addresses: every permission and the developer tools. The developer role comes only from here |
 | `ADMIN_EMAILS` | The first admins. Admins give roles (student, teacher, manager, admin) to other accounts |
+| `MCP_TOKEN` | The key of the progress MCP server (`POST /api/dev/mcp`). Without it only a signed-in developer can call it |
 | `PORT` | The port in the container (default 7860) |
 
 Set all three Supabase values or none. With none, the app runs locally with the in-memory store and the
 "dev only" sign-in; with only some, the server refuses to start (so a half-configured deployment can never
 accept any email address as a sign-in).
+
+## Students' progress over MCP
+
+`POST /api/dev/mcp` is an MCP server (streamable HTTP, without sessions) that only reads: `list_classes`, `get_class_progress`,
+`get_class_activity` and `get_student_progress` give what the teacher's progress and activity screens give. Call it with
+`Authorization: Bearer <MCP_TOKEN>`; for example, in Claude Code:
+
+```bash
+claude mcp add --transport http mathly https://<space>.hf.space/api/dev/mcp --header "Authorization: Bearer $MCP_TOKEN"
+```
 
 ## Database
 
