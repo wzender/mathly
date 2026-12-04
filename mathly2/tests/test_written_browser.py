@@ -102,7 +102,7 @@ def test_home_shows_the_new_assignments_as_one_button_to_the_submissions_tab(bro
         to_home(page)
         page.wait_for_selector("#assignments")
         chip = page.locator("#assignments")
-        assert chip.get_attribute("data-count") == "3" and "3 משימות חדשות" in chip.inner_text() and "⚠" in chip.inner_text()     # only the new ones; one is late
+        assert chip.get_attribute("data-count") == "3" and "3 משימות חדשות" in chip.get_attribute("aria-label") and "⚠" in chip.inner_text()     # only the new ones; one is late
         no_sideways_scroll(page)
         chip.click()
         page.wait_for_selector("#submissions")
