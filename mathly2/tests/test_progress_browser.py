@@ -12,7 +12,7 @@ from mathly2.tests.test_written_browser import DESKTOP, KID, KID2, PHONE, TEACHE
 STAMP = "2026-10-05T10:00:00+00:00"
 
 
-def open_progress(browser, url, viewport=PHONE, via="tab"):
+def open_progress(browser, url, viewport=PHONE, via="tab", view="lessons"):
     page = offline_formulas(browser.new_page(viewport=viewport))
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -24,7 +24,10 @@ def open_progress(browser, url, viewport=PHONE, via="tab"):
         page.click("#teacher-tabs [data-tab=progress]")
     else:
         page.click(".class-card [data-progress]")
-    page.wait_for_selector("#progress table, #progress .muted")
+    page.wait_for_selector("#view-tabs")
+    if view != "students":                                                    # the cards open first; these tests look at another view
+        page.click(f"#view-tabs [data-view={view}]")
+        page.wait_for_selector("#progress table, #progress .muted")
     page.errors = errors
     return page
 
@@ -112,3 +115,33 @@ def test_the_activity_view_shows_each_students_exercises_and_time_and_opens_day_
         assert page.locator("#activity-table tbody tr[data-student]").nth(0).locator(".act-bars i").count() == 30
         no_sideways(page)
         assert page.errors == []
+
+
+
+@pytest.mark.parametrize("viewport", [PHONE, DESKTOP], ids=["390px", "1280px"])
+def test_the_students_open_as_cards_with_investment_and_readiness_and_a_card_opens_the_details(browser, bank, viewport):
+    app, store, klass, lessons = world(bank)
+    skill = next(s["id"] for s in bank.skills if s["unit"] == lessons[0])
+    today = clock.school_day()
+    for d in range(5):
+        for i in range(14):
+            store.add_answer(uid(KID), skill, f"{skill}:{d}:{i}", True, True, None, today - timedelta(days=d))
+    store.create_test(klass["id"], today + timedelta(days=6), lessons[:1], TEACHER, created_at=clock.now() - timedelta(days=20))
+    with running(app) as url:
+        page = open_progress(browser, url, viewport, view="students")
+        page.wait_for_selector("#st-cards")
+        assert page.get_attribute("#view-tabs [data-view=students]", "aria-pressed") == "true" and page.locator(".st-card").count() == 2
+        assert "תרגלו השבוע" in page.inner_text("#st-summary") and "1/2" in page.inner_text("#st-summary")
+        assert page.locator(".st-card").first.get_attribute("aria-label").startswith(f"{KID2}:")        # who needs attention first
+        mine = page.locator(f".st-card[aria-label^='{KID}:']")
+        assert "השקעה" in mine.inner_text() and "מוכנות" in mine.inner_text() and "70 תרגילים" in mine.inner_text()
+        page.select_option("#st-sort", "investment")
+        assert page.locator(".st-card").first.get_attribute("aria-label").startswith(f"{KID}:")
+        mine.click()
+        page.wait_for_selector(".st-layer .mx-sheet")
+        sheet = page.inner_text(".st-layer")
+        assert "ימים פעילים" in sheet and "40/40" in sheet and "ציון צפוי" in sheet and "7 הימים האחרונים" in sheet and "שיעורים" in sheet
+        page.click(".st-layer .mx-x")
+        assert page.locator(".st-layer").count() == 0
+        no_sideways(page)
+        assert not page.errors

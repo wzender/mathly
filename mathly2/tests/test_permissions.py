@@ -18,6 +18,7 @@ NEEDS = {   # (method, path) -> permission
     ("GET", "/api/dev/status"): "dev.status",
     ("GET", "/api/feedback"): "dev.status",
     ("GET", "/api/classes/{class_id}/activity"): "class.teach",
+    ("GET", "/api/classes/{class_id}/students"): "class.teach",
     ("GET", "/api/dev/report"): "dev.status",
     ("POST", "/api/dev/mcp"): "dev.status",
     ("GET", "/api/dev/mcp"): "dev.status",

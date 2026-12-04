@@ -180,3 +180,43 @@ def test_activity_is_for_the_classes_teacher_and_the_developer(world):
     assert activity(world, KID).status_code == 403
     assert activity(world, days=9).status_code == 422
     assert len(activity(world, days=30).json()["students"][0]["daily"]) == 30
+
+
+# --- the students as cards (תלמידים) ---
+
+def students(client, who=TEACHER, klass=None):
+    return client.get(f"/api/classes/{(klass or client.a)['id']}/students", headers=auth(who))
+
+
+def test_each_student_has_the_week_the_investment_the_readiness_and_the_lessons(world, bank):
+    from mathly2 import progress as prog
+    store, kid = world.store, uid(KID)
+    skills = [s["id"] for s in lesson_of(bank, "t")["skills"]]
+    today = clock.school_day()
+    for d in range(5):                                                       # 5 active days, 14 answers a day (70 in all)
+        for i in range(14):
+            store.add_answer(kid, skills[0], f"{skills[0]}:{d}:{i}", i % 7 != 0, True, None, today - timedelta(days=d))
+    for s in skills:
+        store.save_progress(kid, s, started_at=STAMP, mastered_at=STAMP)          # lesson "t" completed
+    store.set_lesson_dates({"t": today - timedelta(days=3), "n": today - timedelta(days=2)})
+    store.create_test(world.a["id"], today + timedelta(days=6), ["t"], TEACHER, created_at=clock.now() - timedelta(days=20))
+    got = students(world).json()
+    assert got["days"] == 7 and got["test"]["days_left"] == 6
+    cards = {c["email"]: c for c in got["students"]}
+    me, other = cards[KID], cards[KID2]
+    assert me["week"]["answers"] == 70 and me["week"]["days"] == 5 and len(me["week"]["daily"]) == 7 and me["week"]["correct"] == 60
+    inv = me["investment"]
+    assert inv["parts"]["days"] == 40 and inv["parts"]["answers"] == 25 and inv["score"] == sum(inv["parts"].values())
+    assert inv["targets"] == {k: {"target": t, "points": p} for k, (t, p) in prog.INVEST.items()}
+    assert other["investment"]["score"] == 0 and other["week"]["answers"] == 0
+    assert me["test"]["forecast"]["grade"] > other["test"]["forecast"]["grade"] and me["test"]["mastery"] == 100
+    lessons = {l["id"]: l for l in me["lessons"]}
+    assert lessons["t"]["state"] == "completed" and not lessons["t"]["behind"] and me["completed"] >= 1
+    assert {l["id"]: l for l in other["lessons"]}["t"]["behind"] and other["behind"] >= 1
+    assert got["students"][0]["email"] != KID                                                # the weakest first
+
+
+def test_the_cards_are_for_the_classes_teacher_and_the_developer(world):
+    assert students(world).status_code == 200 and students(world, DEV).status_code == 200
+    assert students(world, OTHER_TEACHER).status_code in (403, 404) and students(world, KID).status_code == 403
+    assert all(c["test"] is None for c in students(world).json()["students"])                 # no test yet
