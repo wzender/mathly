@@ -54,8 +54,14 @@ def view(request: Request, row: dict) -> dict:
     A quiz carries its `lesson`; an exercise test or a simulation carries its `test`."""
     bank = request.app.state.bank
     base = {"id": row["id"], "kind": row["kind"]}
+    from .rounds import GAPS, _graded, gap_results
     if row["kind"] == "quiz":
         base["lesson"] = {"id": row["scope"], "name": _lesson_name(request, row["scope"])}
+    elif row["kind"] == GAPS:                                            # closing the gaps: the lessons behind it covers
+        unit = {s["id"]: s["unit"] for s in bank.skills}
+        names = {l["id"]: l["name"] for l in bank.lessons}
+        covered = list(dict.fromkeys(unit.get(q["skill_id"]) for q in row["questions"]))
+        base["gaps"] = {"subject": row["scope"], "lessons": [{"id": l, "name": names.get(l, l)} for l in covered if l]}
     else:
         base["test"] = _test_info(request, row)
     if attempts.is_open(row):
@@ -73,6 +79,8 @@ def view(request: Request, row: dict) -> dict:
     else:
         result = attempts.result(bank, row)
     result.pop("lesson", None)
+    if row["kind"] == GAPS:
+        result["gap_results"] = gap_results(bank, _graded(bank, row))
     from .realtests import readiness_change
     return {**base, "state": "submitted", "written": writtentest.is_written(row), **result, "submitted_at": _iso(row["submitted_at"]), "review": boardreview.student_view(row),
             "keys": [q["key"] for q in row["questions"]], "readiness": readiness_change(request, row)}
@@ -145,7 +153,11 @@ def attempt_answer(attempt_id: str, body: AnswerBody, request: Request, user: di
 @router.post("/attempts/{attempt_id}/submit")
 def attempt_submit(attempt_id: str, request: Request, user: dict = Depends(learner)) -> dict:
     row = _mine(request, user, attempt_id)
+    was_open = attempts.is_open(row)
     row = attempts.submit(request.app.state.store, request.app.state.bank, row, clock.now())
+    from .rounds import GAPS, _graded, close_gaps
+    if was_open and row["kind"] == GAPS:                                 # closing the gaps: each lesson at GAP_PASS or more is completed
+        close_gaps(request.app.state.store, request.app.state.bank, user["id"], _graded(request.app.state.bank, row))
     return _view(request, row)
 
 

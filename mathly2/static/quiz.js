@@ -5,7 +5,7 @@ import { api, ApiError } from "./api.js";
 import { loadBoard } from "./exercise.js";
 import { figures } from "./figures.js";
 import { esc, fmt } from "./math.js";
-import { pathHref, shuffled } from "./ui.js";
+import { forSubject, homeHref, pathHref, shuffled } from "./ui.js";
 import { hasWork, sendWork } from "./boardwork.js";
 import { stepsHtml } from "./reviewsteps.js";
 
@@ -39,6 +39,12 @@ export async function startExam(testId, number, allSkills = false) {
   location.replace(`#/exam/${encodeURIComponent(testId)}/${encodeURIComponent(number)}/${encodeURIComponent(data.id)}`);
 }
 
+/** Closing the gaps (rounds.py draw_gaps): a practice test on the lessons behind; 90 or more on a lesson closes its gap. An open one resumes. */
+export async function startGaps() {
+  const data = await api(forSubject("/api/gaps/start"), { method: "POST" });
+  location.replace(`#/gaps/${encodeURIComponent(data.id)}`);
+}
+
 /** A simulation on request (an open one resumes). `allSkills` is kept for old addresses (`#/sim/<test>/all`). */
 export async function startSimulation(testId, allSkills = false) {
   const data = await api(`/api/tests/${encodeURIComponent(testId)}/simulation/start${allSkills ? "?all_skills=true" : ""}`, { method: "POST" });
@@ -47,8 +53,10 @@ export async function startSimulation(testId, allSkills = false) {
 
 /** What the sheet is called, who it is about and where closing it leads, by kind. */
 const FOCUS = 3;                                     // the practice test on the hard skills
+const isGaps = a => a?.kind === "gaps_round";
 const names = a => a.kind === "exercise_test" ? { title: a.test.title || "מבחן תרגול", again: "" }        // a test: the readiness block offers the next one
-  : a.kind === "simulation" ? { title: "מבחן סימולציה", again: "" } : { title: "בוחן", again: "בוחן חוזר" };
+  : a.kind === "simulation" ? { title: "מבחן סימולציה", again: "" }
+  : isGaps(a) ? { title: "מבחן השלמת פיגור", again: "" } : { title: "בוחן", again: "בוחן חוזר" };
 
 /** What the test did to the readiness number: the gain big, the bar growing from before to after, a new level, the next one, and the
  *  two ways to go on raising it. */
@@ -64,8 +72,8 @@ function readinessHtml(r) {
     <p class="muted">${x.next ? `עוד ${x.next.left} לרמה "${esc(x.next.name)}"` : "הרמה הגבוהה ביותר! 🏆"}</p>
     <p class="qz-more"><a class="button primary" id="qz-more-sim" href="#/sim/${test}">⏱ עוד סימולציה</a> <a class="button" id="qz-more-practice" href="#/test/${test}/practice">📝 מבחן תרגול</a></p></section>`;
 }
-const chip = a => a.kind === "quiz" ? fmt(a.lesson.name) : a.test.lessons.map(fmt).join(", ");
-const leaveTo = () => !attempt || attempt.kind === "quiz" ? pathHref() : `#/test/${attempt.test.id}`;
+const chip = a => a.kind === "quiz" ? fmt(a.lesson.name) : isGaps(a) ? a.gaps.lessons.map(l => fmt(l.name)).join(", ") : a.test.lessons.map(fmt).join(", ");
+const leaveTo = () => isGaps(attempt) ? homeHref() : !attempt || attempt.kind === "quiz" ? pathHref() : `#/test/${attempt.test.id}`;
 
 function ensureLayer() {
   if (!layer) {
@@ -298,6 +306,16 @@ const missedLine = (r, m) => !r.written ? (m.picked ? `<p class="muted">בחרת
   : `${m.no_work ? `<p class="muted">לא נכתב פתרון בלוח.</p>` : `<p class="muted">${m.points === 0.5 ? "חצי מהנקודות על השאלה." : "לא קיבלתם נקודות על השאלה."}</p>`}
      ${m.picked ? `<p class="muted">התשובה הסופית שכתבתם: <span dir="ltr">${esc(m.picked)}</span></p>` : ""}`;
 
+/** Closing the gaps: each lesson with its score, closed (✓, no longer behind) or still open. */
+function gapsHtml(r) {
+  if (!isGaps(r) || !r.gap_results) return "";
+  const results = r.gap_results, closed = results.filter(g => g.closed).length;
+  return `<section class="qz-gaps" id="qz-gaps"><h4>${closed === results.length ? "🎉 כל השיעורים נסגרו!" : closed ? `נסגרו ${closed} מתוך ${results.length} שיעורים` : "עוד לא נסגרו שיעורים"}</h4>
+    <ul class="plain gap-list">${results.map(g => `<li class="gap-row${g.closed ? " closed" : ""}"><span class="grow">${fmt(g.name)}</span>
+      <b>${Math.round(100 * g.right / g.total)}</b><span class="tag">${g.closed ? "✓ תקין" : "עוד ניסיון"}</span></li>`).join("")}</ul>
+    <p class="muted">שיעור עם 90 ומעלה נחשב שלם: כל המיומנויות שלו בשליטה, והוא כבר לא בפיגור.</p></section>`;
+}
+
 function renderResult() {
   const r = attempt;
   stopTimer();
@@ -310,16 +328,16 @@ function renderResult() {
     <div class="qz-result"><p class="qz-grade" id="qz-grade" aria-label="הציון ${r.grade}"><b>${r.grade}</b><span>מתוך 100</span></p>
       <p>${r.written ? `${r.right === 1 ? "שאלה אחת" : `${r.right} שאלות`} עם ניקוד מלא` : r.right === 1 ? "תשובה נכונה אחת" : `${r.right} תשובות נכונות`} מתוך ${r.total}${r.timed_out ? ". הזמן נגמר והבוחן הוגש כמו שהוא." : ""}</p>
       <p class="muted" id="qz-best"></p></div>
-    ${readinessHtml(r)}
+    ${readinessHtml(r)}${gapsHtml(r)}
     ${r.lost_skills.length ? `<h4>איפה אפשר להשתפר</h4><ul class="plain" id="qz-lost">${r.lost_skills.map(s =>
       `<li><a href="#/skill/${esc(s.id)}">${fmt(s.name)}</a><span class="muted">${s.missed} ${s.missed === 1 ? "שאלה שגויה" : "שאלות שגויות"}</span></li>`).join("")}</ul>
       <p class="muted">אפשר לתרגל את המיומנות ואז לנסות שוב.</p>
-      ${r.kind !== "quiz" && r.test.number !== FOCUS ? `<p><a class="button" id="qz-focus" href="#/exam/${esc(r.test.id)}/${FOCUS}">🎯 מבחן תרגול ממוקד על מה שהיה קשה (15 שאלות)</a></p>` : ""}` : `<p id="qz-perfect">כל התשובות נכונות. כל הכבוד!</p>`}
+      ${r.test && r.test.number !== FOCUS ? `<p><a class="button" id="qz-focus" href="#/exam/${esc(r.test.id)}/${FOCUS}">🎯 מבחן תרגול ממוקד על מה שהיה קשה (15 שאלות)</a></p>` : ""}` : `<p id="qz-perfect">כל התשובות נכונות. כל הכבוד!</p>`}
     ${r.missed.length ? `<h4>הטעויות</h4><ol class="qz-missed" id="qz-missed">${r.missed.map(m => `<li><p class="ex-text" dir="auto">${fmt(m.question)}</p>
       ${missedLine(r, m)}
       ${m.mistake ? `<p><b>${esc(m.mistake.name)}</b>${m.mistake.tip ? `<br>${fmt(m.mistake.tip)}` : ""}</p>` : ""}</li>`).join("")}</ol>` : ""}
     ${reviewHtml(r)}
-    <p class="qz-actions">${r.missed.length ? `<a class="button primary" id="qz-retry" href="#/retry/${esc(r.id)}">🔁 חזרה על השאלות שטעיתי (${r.missed.length})</a> ` : ""}${names(r).again ? `<button type="button" class="${r.missed.length ? "" : "primary"}" id="qz-retake">${names(r).again}</button> ` : ""}<button type="button" data-close>${r.kind === "quiz" ? "חזרה למסלול" : "חזרה למבחן"}</button></p>`;
+    <p class="qz-actions">${r.missed.length && !isGaps(r) ? `<a class="button primary" id="qz-retry" href="#/retry/${esc(r.id)}">🔁 חזרה על השאלות שטעיתי (${r.missed.length})</a> ` : ""}${names(r).again ? `<button type="button" class="${r.missed.length ? "" : "primary"}" id="qz-retake">${names(r).again}</button> ` : ""}${isGaps(r) && r.gap_results?.some(g => !g.closed) ? `<button type="button" class="primary" id="qz-gaps-again">🧩 מבחן נוסף על מה שנשאר</button> ` : ""}<button type="button" data-close>${r.kind === "quiz" ? "חזרה למסלול" : isGaps(r) ? "חזרה לבית" : "חזרה למבחן"}</button></p>`;
   if (r.review?.state === "pending") waitForReview(r.id);
   const best = r.kind === "quiz" ? api(`/api/lessons/${encodeURIComponent(r.lesson.id)}/quiz`).then(f => f.best === null ? "" : `הציון של השיעור: ${f.best}`)
     : Promise.resolve("");
@@ -341,6 +359,8 @@ function onClick(event) {
     if (target.closest("#qz-open-board")) { window.MathlyBoard?.show?.(0); return; }
     if (target.closest("#qz-yes")) { finish(true); return; }
     if (target.closest("#qz-back")) { q("#qz-warn").innerHTML = ""; warned = false; return; }
+  } else if (target.closest("#qz-gaps-again")) {
+    startGaps().catch(error => { q(".qz-actions").insertAdjacentHTML("afterend", `<p class="error" role="alert">${esc(error.message)}</p>`); });
   } else if (target.closest("#qz-retake")) {
     at = 0;
     const again = attempt.kind === "quiz" ? start(attempt.lesson.id) : attempt.kind === "simulation" ? startSimulation(attempt.test.id)

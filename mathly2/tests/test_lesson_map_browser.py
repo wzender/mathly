@@ -190,27 +190,31 @@ def test_practice_on_the_go_from_home_has_no_board_and_ends_with_another_round(b
         assert len(store.attempts_of(KID_ID, "onthego_round", "math")) == 2 and page.errors == []
 
 
-def test_closing_the_gaps_from_home_and_a_perfect_lesson_is_no_longer_behind(browser, bank):
+def test_closing_the_gaps_from_home_is_a_practice_test_and_a_lesson_at_90_is_no_longer_behind(browser, bank):
     app, store, small, lessons = world(bank)
     store.set_lesson_dates({lessons[1]: clock.school_day() - timedelta(days=3)})               # lesson 2 behind
+    n = 2 * len([s for s in small.skills if s["unit"] == lessons[1] and small.question_keys(s["id"])])
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        assert "שיעור אחד בפיגור" in page.inner_text("#home-gaps") and "5 שאלות" in page.inner_text("#home-gaps")
+        assert "שיעור אחד בפיגור" in page.inner_text("#home-gaps") and f"{n} שאלות" in page.inner_text("#home-gaps")
         page.click("#home-gaps")
-        page.wait_for_selector(".round-layer #ex-q")
-        assert "השלמת פערים" in page.inner_text(".round-layer .ex-chip") and "מתוך 5" in page.inner_text("#rd-count")
-        for n in range(5):
-            page.click(f".round-layer .ex-choice[data-i='{right_index(small, page.get_attribute('.round-layer #ex-q', 'data-key'))}']")
-            page.wait_for_selector(".round-layer .ex-ok")
-            page.click("#rd-next")
-            if n < 4:
-                page.wait_for_function(f"document.querySelector('#rd-count').textContent.includes('{n + 2} מתוך')")
-        page.wait_for_selector("#rd-result[data-kind='gaps']")
-        assert "כל הפערים נסגרו" in page.inner_text("#rd-result") and "✓ הושלם" in page.inner_text("#rd-gaps")
+        page.wait_for_selector("#qz-q")
+        assert "מבחן השלמת פיגור" in page.inner_text(".mx-sheet") and f"מתוך {n}" in page.inner_text("#qz-count")
+        assert page.evaluate("location.hash").startswith("#/gaps/")
+        for i in range(n):
+            key = page.get_attribute("#qz-q", "data-key")
+            page.click(f"#qz-choices .qz-choice[data-i='{right_index(small, key)}']")
+            assert page.locator(".ex-ok, .ex-bad").count() == 0                                   # a test: nothing said until it is handed in
+            if i < n - 1:
+                page.click(".qz-nav button >> nth=1")
+                page.wait_for_function("(k) => document.querySelector('#qz-q').dataset.key !== k", arg=key)
+        page.click("#qz-submit")
+        page.wait_for_selector("#qz-gaps")
+        assert page.inner_text("#qz-grade b") == "100" and "כל השיעורים נסגרו" in page.inner_text("#qz-gaps") and "✓ תקין" in page.inner_text("#qz-gaps")
+        assert page.locator("#qz-retry").count() == 0 and page.locator("#qz-gaps-again").count() == 0
         shot(page, "gaps-result")
-        page.click("#rd-result [data-close]")
-        page.wait_for_function("!document.querySelector('.round-layer')")
+        page.click(".qz-actions [data-close]")
         page.wait_for_function("!document.querySelector('#home-gaps')")                             # nothing behind any more
         assert all(store.get_progress(KID_ID, s["id"])["mastered_at"] for s in small.skills if s["unit"] == lessons[1])
         assert page.errors == []

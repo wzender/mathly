@@ -220,6 +220,18 @@ function tile(l, next, kicker = "") {
 /** The status line (stars, crowns, streak, today's goal and the small buttons), then the big buttons: the current lesson (or the round left
  *  open), closing the gaps when lessons are behind (5 questions each; above 90 closes a lesson's gap), and quick practice and a
  *  photographed question side by side. */
+/** The questions of the closing-the-gaps test (rounds.py draw_gaps): 2 on each skill of each lesson behind, the earliest first, at most 30. */
+export function gapQuestions(data) {
+  const skills = Object.fromEntries((data.map?.lessons || []).map(l => [l.id, l.total || 0]));
+  let n = 0;
+  for (const l of data.behind || []) {
+    const mine = 2 * (skills[l.id] || 0);
+    if (n && n + mine > 30) break;
+    n += mine;
+  }
+  return n;
+}
+
 function quest(map, chips = "", data = {}) {
   const open = map.lessons.find(l => l.round_open);
   const lesson = open || map.lessons.find(l => l.id === map.current) || map.lessons.find(l => l.id === map.next);
@@ -229,8 +241,8 @@ function quest(map, chips = "", data = {}) {
       <span class="lstars" aria-label="${starsLabel(lesson.stars)}">${starsText(lesson.stars)}</span></a>`
     : `<p class="all-perfect" id="play">👑 כל השיעורים מושלמים! אפשר להעמיק בלשונית העמקה.</p>`;
   const gaps = behind.length ? `<a class="play act-gaps" id="home-gaps" href="#/gaps"><span class="play-icon" aria-hidden="true">🧩</span>
-      <span class="grow"><small>השלמת פערים</small><b>${behind.length === 1 ? "שיעור אחד בפיגור" : `${behind.length} שיעורים בפיגור`}</b></span>
-      <span class="ns-side"><span class="ns-chip">${5 * behind.length} שאלות</span><span class="ns-cost">מעל 90 = נסגר</span></span></a>` : "";
+      <span class="grow"><small>מבחן השלמת פיגור</small><b>${behind.length === 1 ? "שיעור אחד בפיגור" : `${behind.length} שיעורים בפיגור`}</b></span>
+      <span class="ns-side"><span class="ns-chip">${gapQuestions(data)} שאלות</span><span class="ns-cost">90+ = נסגר</span></span></a>` : "";
   const quick = data.onthego >= 10 ? `<a class="act" id="home-onthego" href="#/onthego"><span aria-hidden="true">⚡</span><b>תרגול מהיר</b><small>בלי לוח</small></a>` : "";
   const photo = data.photoq ? `<a class="act" id="home-photoq" href="#/photoq"><span aria-hidden="true">📸</span><b>צילום שאלה</b><small>ציון ומשוב</small></a>` : "";
   return `<section class="quest" id="quest" aria-label="המסע שלי">
