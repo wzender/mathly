@@ -138,3 +138,19 @@ def test_an_update_that_does_not_end_says_so_and_our_own_503_is_not_sent_again()
         page.click("#dev button")
         page.wait_for_function("document.body.innerText.includes('מסד הנתונים לא ענה')")
         assert len(ours) == 1                                           # the server answered: not sent again
+
+
+def test_a_database_refusal_no_route_expected_is_a_clear_503_not_a_bare_500():
+    import io
+    import urllib.error
+    from fastapi import APIRouter
+    app = create_app(Settings())
+    extra = APIRouter()
+
+    @extra.get("/api/_refused")
+    def refused():
+        body = io.BytesIO(b'{"message": "new row violates check constraint \\"m2_attempts_kind_check\\""}')
+        raise urllib.error.HTTPError("u", 400, "Bad Request", {}, body)
+    app.include_router(extra)
+    got = TestClient(app, raise_server_exceptions=False).get("/api/_refused")
+    assert got.status_code == 503 and "מיגרציה" in got.json()["detail"]
