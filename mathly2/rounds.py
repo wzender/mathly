@@ -157,7 +157,7 @@ def view(request: Request, row: dict) -> dict:
             if started and _when(p["mastered_at"]) >= started:
                 mastered.append(item)
         elif len(results) >= 2 and all(results):
-            almost.append(item)                                   # right in a row today: one more good answer on another day masters it
+            almost.append(item)                                   # right in a row: one more right answer masters it
     missed = []
     for q, right, mistake in done:
         if right:

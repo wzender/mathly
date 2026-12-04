@@ -46,7 +46,7 @@ reused as files (see 7.1); everything else is rebuilt.
 
 ## 2. Goals
 
-1. Help every student **master each skill**: mastery is proven, not assumed (3 correct in a row, no hints, on 2 different days).
+1. Help every student **master each skill**: mastery is proven, not assumed (3 correct in a row, no hints).
 2. Help every student **get ready for the real test**: on the test day, the student has mastered the covered skills,
    practiced mixed and timed questions, and taken one full simulation.
 3. Give the teacher a clear, per-student picture of **which skills and lessons** each student has covered.
@@ -254,8 +254,10 @@ The exercise screen is where a student practices one skill.
 
 - **MST-1 Skill states.** Every skill, for every student, is in exactly one state: **not started** (no answers yet), **learning** (at least one answer, not yet mastered)
   or **mastered** (met MST-2).
-- **MST-2 Mastery.** A skill becomes **mastered** when the student answers 3 questions on it correctly in a row, each on the first try and without opening help,
-  and these answers fall on at least 2 different calendar days.
+- **MST-2 Mastery.** A skill becomes **mastered** when the student answers 3 questions on it correctly in a row, each on the first try and without opening help
+  (or asking the AI), on any days: one day is enough. (Until 4.12.2026 the answers had to fall on 2 different days; a student who finished a skill in
+  one day saw it stay "learning" with no word why. The migration `20261204090000_m2_one_day_mastery.sql` marks mastered every skill whose last 3
+  counted answers are right.)
 - **MST-3 Help does not break the run.** An answer given after opening help is skipped for mastery: it neither counts toward the 3 nor breaks the run.
   A wrong answer restarts the run.
 - **MST-4 Mastery does not decay.** A mastered skill stays mastered. It does not need re-mastering over time, even after later wrong answers.
