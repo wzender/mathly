@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import urllib.error
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -97,6 +98,14 @@ def create_app(settings: Settings | None = None, bank: Bank | None = None, store
     async def store_unavailable(request: Request, exc: StoreUnavailable) -> JSONResponse:
         log.warning("database problem on %s %s: %s", request.method, request.url.path, exc)
         return JSONResponse({"detail": "מסד הנתונים לא ענה או סירב לבקשה. נסו שוב, ואם זה חוזר, בדקו שהמיגרציות הוחלו (ראו את יומן השרת)."}, status_code=503)
+
+    @app.exception_handler(urllib.error.HTTPError)
+    async def database_refused(request: Request, exc: urllib.error.HTTPError) -> JSONResponse:
+        """A refusal of the database that no route expected (a 400 or 409 the store passes on: a check a migration has not widened yet,
+        bad data): the reason in the log, a clear word to the student, never a bare 500."""
+        why = SupabaseStore._why(exc) if hasattr(exc, "read") else ""
+        log.warning("database refused %s %s: %s %s", request.method, request.url.path, exc.code, why or exc.reason)
+        return JSONResponse({"detail": "מסד הנתונים סירב לבקשה. כנראה חסרה מיגרציה ב־Supabase (ראו את יומן השרת)."}, status_code=503)
 
     @app.exception_handler(PictureError)
     async def picture_trouble(request: Request, exc: PictureError) -> JSONResponse:
