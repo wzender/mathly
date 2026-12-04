@@ -21,10 +21,10 @@ export const forSubject = url => `${url}${url.includes("?") ? "&" : "?"}subject=
 
 /** The student's tab bar, fixed at the bottom of the screen (the CSS places it): home (the lessons map), the path ("העמקה": going deeper,
  *  skill by skill), submissions, grades, collection, review. */
-export const tabs = active => `<nav class="tabs" aria-label="תפריט התלמיד">
+export const tabs = (active, counts = {}) => `<nav class="tabs" aria-label="תפריט התלמיד">
   <a href="${homeHref()}" ${active === "home" ? 'aria-current="page"' : ""}>בית</a>
   <a href="${pathHref()}" ${active === "path" ? 'aria-current="page"' : ""}>העמקה</a>
-  <a href="#/submissions" ${active === "submissions" ? 'aria-current="page"' : ""}>הגשות</a>
+  <a href="#/submissions" ${active === "submissions" ? 'aria-current="page"' : ""}>הגשות${counts.submissions ? ` <span class="tab-badge${counts.late ? " late" : ""}" id="assignments" data-count="${counts.submissions}" aria-label="${counts.submissions === 1 ? "משימה חדשה" : `${counts.submissions} משימות חדשות`}${counts.late ? ", אחת באיחור" : ""}">${counts.submissions}${counts.late ? "⚠" : ""}</span>` : ""}</a>
   <a href="#/grades" ${active === "grades" ? 'aria-current="page"' : ""}>ציונים</a>
   <a href="#/collection" ${active === "collection" ? 'aria-current="page"' : ""}>האוסף</a>
   <a href="#/review" ${active === "review" ? 'aria-current="page"' : ""}>חזרה</a></nav>`;

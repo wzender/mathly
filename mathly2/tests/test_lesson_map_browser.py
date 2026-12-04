@@ -40,6 +40,13 @@ def world(bank, n=4):
     return create_app(Settings(), bank=small, store=store), store, small, lessons
 
 
+def open_lessons(page):
+    """All the lessons are folded at the bottom of home since it became simple: open them."""
+    page.wait_for_selector("#lessons-all")
+    if page.get_attribute("#lessons-all", "open") is None:
+        page.click("#lessons-all > summary")
+
+
 def shot(page, name):
     if SHOTS:
         page.screenshot(path=os.path.join(SHOTS, f"{name}.png"), full_page=True)
@@ -62,12 +69,13 @@ def test_home_is_a_map_of_the_lessons_with_stars_and_a_play_button(browser, bank
         page = sign_in(browser, url)
         to_home(page)
         page.wait_for_selector("#lesson-map")
+        open_lessons(page)
         nodes = page.locator(".lnode")
         assert nodes.count() == len(lessons)
         first, late = page.locator(f".lnode[data-lesson='{lessons[0]}']"), page.locator(f".lnode[data-lesson='{lessons[2]}']")
         assert first.get_attribute("data-stars") == "3" and "👑" in first.text_content()
         assert "⏰" in late.text_content()
-        assert page.locator("#stars-count").inner_text() == f"⭐ 3/{3 * len(lessons)}"
+        assert f"⭐ 3/{3 * len(lessons)}" in page.inner_text("#lessons-all > summary")
         assert page.locator("#play").get_attribute("href") == f"#/round/{lessons[2]}"            # the behind lesson comes first
         assert page.locator(".lnode.next").get_attribute("data-lesson") == lessons[2]
         assert page.locator(".tabs a").nth(1).inner_text() == "העמקה" and page.locator("#behind-card").count() == 0
@@ -103,6 +111,7 @@ def test_a_round_from_the_map_gives_feedback_and_ends_with_stars(browser, bank):
         assert page.locator(".rd-bigstars span.on").count() == 2                     # 9 of 10: two stars
         shot(page, "round-result")
         page.click("#rd-result [data-close]")
+        open_lessons(page)
         page.wait_for_selector(f".lnode[data-lesson='{lessons[0]}'][data-stars='2']")                # the map refreshes with the new stars
         assert page.evaluate("location.hash") == "#/subject/math"
         assert page.errors == []
@@ -152,6 +161,7 @@ def test_home_shows_the_current_lesson_and_folds_the_past_and_the_coming_ones(br
         assert page.locator("#play").get_attribute("href") == f"#/round/{lessons[2]}"            # the current lesson is the big button
         assert "השיעור הנוכחי" in page.inner_text("#play") and page.locator("#lesson-now").count() == 0   # and not again below it
         assert "שיעור אחד להשלמה" in page.inner_text("#home-gaps") and page.get_attribute("#home-gaps", "href") == "#/gaps"
+        open_lessons(page)
         past = page.locator("#lessons-past")
         assert [n.get_attribute("data-lesson") for n in past.locator(".lnode").all()] == lessons[:2]
         assert "שיעורים שעברו (2)" in past.locator("summary").inner_text() and "⏰ 1 להשלמה" in past.locator("summary").inner_text()
@@ -170,7 +180,7 @@ def test_practice_on_the_go_from_home_has_no_board_and_ends_with_another_round(b
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        page.click("#home-onthego")
+        page.evaluate("location.hash = '#/onthego'")                                            # quick practice: from the improve sheet or its address
         page.wait_for_selector(".round-layer #ex-q")
         assert "תרגול מהיר" in page.inner_text("#rd-title") and "בלי לוח" in page.inner_text(".round-layer .ex-chip")
         assert page.locator(".round-layer [data-board-toggle]").count() == 0                       # no board on the go
@@ -232,7 +242,7 @@ def welcome_page(browser, url):
     return page
 
 
-def test_a_new_visit_welcomes_with_completing_and_readiness_and_the_ones_not_chosen_stay_on_top(browser, bank):
+def test_a_new_visit_welcomes_with_completing_and_readiness_once_and_home_keeps_both_in_sight(browser, bank):
     app, store, small, lessons = world(bank)
     store.set_lesson_dates({lessons[1]: clock.school_day() - timedelta(days=3)})               # one lesson to complete
     klass = store.classes()[0]
@@ -245,19 +255,13 @@ def test_a_new_visit_welcomes_with_completing_and_readiness_and_the_ones_not_cho
         assert "שיעור אחד להשלמה" in sheet and "מבחן השלמה" in sheet and "פיגור" not in sheet
         assert page.locator("#welcome a[data-suggest=catchup]").get_attribute("href") == "#/gaps"
         assert page.locator("#welcome a[data-suggest=ready]").get_attribute("href").startswith("#/round/")
-        page.click("#welcome .sg-later button")                                                 # later: both stay at the top of home
-        page.wait_for_selector("#home-suggest")
-        assert page.locator("#home-suggest [data-suggest]").count() == 2 and page.locator("#home-gaps").count() == 0   # not twice
-        page.click("#home-suggest [data-suggest=ready]")                                       # one chosen: it goes
-        page.wait_for_selector(".round-layer #ex-q")
-        page.click(".mx-x")
-        page.wait_for_function("!document.querySelector('.round-layer')")
-        page.wait_for_selector("#home-suggest")
-        assert [a.get_attribute("data-suggest") for a in page.locator("#home-suggest [data-suggest]").all()] == ["catchup"]
+        page.click("#welcome .sg-later button")                                                 # later: home has both in sight anyway
+        page.wait_for_function("!document.querySelector('#welcome')")
+        assert page.locator("#home-gaps").count() == 1 and page.locator("#home-improve").count() == 1
         page.reload()                                                                           # the same visit: no sheet again
         page.wait_for_selector("#lesson-map")
         page.wait_for_timeout(300)
-        assert page.locator("#welcome").count() == 0 and page.locator("#home-suggest [data-suggest=catchup]").count() == 1
+        assert page.locator("#welcome").count() == 0
         assert page.errors == []
 
 
@@ -269,6 +273,6 @@ def test_with_nothing_to_complete_the_welcome_compliments(browser, bank):
         page.wait_for_selector("#welcome")
         assert "כל השיעורים בקצב" in page.inner_text("#welcome") and page.locator("#welcome a[data-suggest=catchup]").count() == 0
         page.click("#welcome .mx-x")
-        page.wait_for_selector("#home-suggest")
-        assert [a.get_attribute("data-suggest") for a in page.locator("#home-suggest [data-suggest]").all()] == ["ready"]   # the compliment is not a task
+        page.wait_for_function("!document.querySelector('#welcome')")
+        assert "אין מה להשלים" in page.inner_text("#home-gaps-ok") and page.locator("#home-gaps").count() == 0
         assert page.errors == []

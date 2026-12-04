@@ -431,10 +431,11 @@ def test_home_shows_the_held_grade_big_kept_by_the_daily_mission_and_warns_befor
         held = int(page.get_attribute("#home-forecast", "data-grade"))
         real = client_forecast(app, test)["grade"]
         assert held > real and page.inner_text("#home-forecast .fc-num") == str(held)                   # it starts above the forecast
-        assert "ספרינט" in page.inner_text("#home-mission") and "0/30 תשובות" in page.inner_text("#home-mission")
-        assert "בלי המשימה" in page.inner_text("#home-way") and "fc-risk" in page.get_attribute("#home-way", "class")
+        assert "ספרינט" in page.inner_text("#home-mission") and "משימת היום: 3 סבבים" in page.inner_text("#home-mission")
+        way = page.inner_text("#home-way")
+        assert ("בלי המשימה" in way or "0/30" in way) and "fc-risk" in page.get_attribute("#home-way", "class")   # the loss, or (when it is a point) the progress
         assert page.get_attribute("#nearest-test .strip-main", "href") == f"#/test/{test['id']}"
-        assert page.get_attribute("#home-onthego", "href") == "#/onthego" and "תרגול מהיר" in page.inner_text("#home-onthego")
+        assert page.locator("#home-onthego").count() == 0                                           # quick practice: in the improve sheet now
         answer(4)                                                                                     # today's mission done
         page.reload()
         page.wait_for_selector("#home-way.fc-safe")

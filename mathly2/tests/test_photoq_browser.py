@@ -47,6 +47,7 @@ def test_a_student_photographs_solves_and_gets_a_grade_and_the_teacher_approves(
         page = sign_in(browser, url, KID)
         board_written(page, pictures=True)
         page.click(".subject-card")
+        page.click(".tabs a[href='#/submissions']")                                          # the photographed question lives on הגשות
         page.click("#home-photoq")
         page.wait_for_selector("#pq-new")
         assert "נשארו 5 צילומים היום" in page.inner_text("#pq-left")
@@ -131,6 +132,7 @@ def test_a_question_with_sub_parts_shows_them_all_with_a_box_a_part(browser):
         page = sign_in(browser, url, KID)
         board_written(page, pictures=True)
         page.click(".subject-card")
+        page.click(".tabs a[href='#/submissions']")                                          # the photographed question lives on הגשות
         page.click("#home-photoq")
         page.click("#pq-new")
         page.wait_for_selector("#request-code")
@@ -162,6 +164,7 @@ def test_a_geometry_question_is_solved_in_the_claim_reason_table(browser):
         page = sign_in(browser, url, KID)
         board_written(page, pictures=True)
         page.click(".subject-card")
+        page.click(".tabs a[href='#/submissions']")                                          # the photographed question lives on הגשות
         page.click("#home-photoq")
         page.click("#pq-new")
         page.wait_for_selector("#request-code")

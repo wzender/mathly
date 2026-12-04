@@ -47,6 +47,13 @@ def to_home(page):
     page.wait_for_selector(".tabs")
 
 
+def to_submissions(page):
+    """The older photo help lives on the הגשות tab since home became simple."""
+    to_home(page)
+    page.click(".tabs a[href='#/submissions']")
+    page.wait_for_selector("#submissions")
+
+
 def teacher(browser, url, tab="ai"):
     page = offline_formulas(browser.new_page(viewport=PHONE))
     page.goto(url)
@@ -83,7 +90,7 @@ def test_the_student_photographs_waits_then_gets_the_hints_one_at_a_time(browser
     app, store, klass, fake, lesson = make(bank)
     with running(app) as url:
         page = student(browser, url)
-        to_home(page)
+        to_submissions(page)
         page.wait_for_selector("#ai-card")
         send_photo(page)
         assert "ממתין למורה" in page.inner_text("#ai-state") and "המורה רואה את התמונה" in page.inner_text(".ai-window") and fake.calls == []
@@ -104,7 +111,7 @@ def test_a_waiting_request_can_be_cancelled_and_a_decline_shows_the_note(browser
     app, store, klass, fake, lesson = make(bank)
     with running(app) as url:
         page = student(browser, url)
-        to_home(page)
+        to_submissions(page)
         page.wait_for_selector("#ai-card")
         send_photo(page)
         page.click("#ai-cancel")

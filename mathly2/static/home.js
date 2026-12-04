@@ -110,8 +110,8 @@ export { countUp };
 
 /** The nearest test in one compact block (the home is one screen): the readiness number with its level and the days left (a link to the
  *  test's page, with all its tests and grades), the bar, and the two buttons that raise it, each with the most it can add now. */
-function testStrip(test) {
-  if (test.forecast) return forecastStrip(test);
+function testStrip(test, gaps = "") {
+  if (test.forecast) return forecastStrip(test, gaps);
   const r = test.readiness, add = r.can_add, sim = test.simulation.open, from = lastSeen(test);
   return `<section class="strip test-strip" id="nearest-test" data-test="${test.id}">
     <div class="readiness" data-readiness data-from="${from ?? ""}" data-to="${r.number}">
@@ -120,7 +120,7 @@ function testStrip(test) {
           <small class="muted">📅 <span class="days">מבחן ${daysText(test.days_left)}</span>${r.next ? ` · עוד ${r.next.left} לרמה "${esc(r.next.name)}"` : " · 🏆"}</small></span>
         <span class="strip-more" aria-hidden="true">‹</span></a>
       <div class="bar rd-bar" role="progressbar" aria-label="מוכנות למבחן: ${r.number} מתוך 100, ${esc(r.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.number}"><i style="width:${from ?? r.number}%"></i></div></div>
-    <div class="test-btns"><a class="test-btn" id="home-practice" href="#/test/${test.id}/practice">📝 מבחן תרגול${add.practice ? ` <small>+${add.practice}</small>` : ""}</a>
+    ${gaps}<div class="test-btns"><a class="test-btn" id="home-practice" href="#/test/${test.id}/practice">📝 מבחן תרגול${add.practice ? ` <small>+${add.practice}</small>` : ""}</a>
       <a class="test-btn sim" id="home-sim" href="#/sim/${test.id}${sim ? `/${esc(sim)}` : ""}">⏱ ${sim ? "להמשיך סימולציה" : "מבחן סימולציה"}${add.simulation && !sim ? ` <small>+${add.simulation}</small>` : ""}</a></div></section>`;
 }
 
@@ -147,16 +147,17 @@ function gradeRise(testId, grade) {
  *  daily mission keeps it, a day without it loses a quarter of the lead, and it meets the forecast by the test). Beside it, what today
  *  decides: "✓ נשמר" once today's mission is done, else the grade tomorrow without it. The closer the test, the stronger the colours
  *  and the bigger the mission. The practice test and the simulation under it. */
-function forecastStrip(test) {
+function forecastStrip(test, gaps = "") {
   const f = test.forecast, sim = test.simulation.open, phase = phaseOf(test.days_left);
   const h = f.held || { grade: f.grade, need: 0, done: 0, safe: true, tomorrow: f.grade };
   const rise = gradeRise(test.id, h.grade), loss = h.grade - h.tomorrow;
   const rounds = phase.rounds === 1 ? "סבב אחד" : `${phase.rounds} סבבים`;
   const mission = phase.id === "today" ? "נשמו עמוק, אתם מוכנים יותר ממה שנדמה."
-    : h.safe ? "המשימה של היום הושלמה 💪" : `היום: ${rounds} · ${Math.min(h.done, h.need)}/${h.need} תשובות`;
+    : h.safe ? "משימת היום הושלמה ✓" : `משימת היום: ${rounds}`;
   const side = phase.id === "today" ? ""
     : h.safe ? `<span class="fc-way fc-safe" id="home-way"><small>היום</small><b>✓</b><small>הציון נשמר</small></span>`
-    : loss > 0 ? `<span class="fc-way fc-risk" id="home-way"><small>בלי המשימה</small><b>${h.tomorrow}</b><small>מחר, ${loss} פחות</small></span>` : "";
+    : loss > 1 ? `<span class="fc-way fc-risk" id="home-way"><small>בלי המשימה</small><b>${h.tomorrow}</b><small>מחר, ${loss} פחות</small></span>`
+    : `<span class="fc-way fc-risk" id="home-way"><small>משימת היום</small><b>${Math.min(h.done, h.need)}/${h.need}</b><small>תשובות</small></span>`;   // a loss of a point pulls nobody: the progress
   const days = test.days_left <= 0 ? "היום" : test.days_left === 1 ? "מחר" : test.days_left;
   const label = `המבחן ${daysText(test.days_left)}. ציון משוער ${h.grade}. ${h.safe ? "הציון נשמר היום." : loss > 0 ? `בלי המשימה של היום הוא יירד מחר ל־${h.tomorrow}.` : ""}`;
   return `<section class="strip test-strip fc-hero-strip phase-${phase.id}${!h.safe && loss > 0 ? " at-risk" : ""}" id="nearest-test" data-test="${test.id}" data-phase="${phase.id}">
@@ -166,6 +167,7 @@ function forecastStrip(test) {
       ${side}</a>
     <p class="fc-mission" id="home-mission"><span aria-hidden="true">${phase.icon}</span> <b>${phase.text}</b> · ${mission}</p>
     ${phase.id === "today" ? "" : `<button type="button" class="fc-improve" id="home-improve">📈 איך מעלים את הציון?${(f.boost?.gains || []).length ? ` <span class="imp-chip">עד <bdi dir="ltr">+${f.boost.gains.reduce((a, b) => a + b, 0)}</bdi></span>` : ""}</button>`}
+    ${gaps ? `<hr class="fc-sep">${gaps}` : ""}
     <div class="test-btns"><a class="test-btn" id="home-practice" href="#/test/${test.id}/practice">📝 מבחן תרגול</a>
       <a class="test-btn sim" id="home-sim" href="#/sim/${test.id}${sim ? `/${esc(sim)}` : ""}">⏱ ${sim ? "להמשיך סימולציה" : "מבחן סימולציה"}</a></div></section>`;
 }
@@ -194,7 +196,7 @@ function assignmentsChip(all) {
 }
 
 /** Photo help (STU-6), only for a class with the AI on: one button, and the latest request with its state when there is one. */
-function aiChips(ai) {
+export function aiChips(ai) {
   if (!ai?.on) return "";
   const last = ai.requests[0];
   return `<span class="hchips-ai" id="ai-card"><button type="button" class="hchip" id="ai-new">📷 עזרה מתמונה</button>${last ? `<button type="button" class="hchip" data-ai-open="${esc(last.id)}"
@@ -218,9 +220,6 @@ function tile(l, next, kicker = "") {
 }
 
 /** The top: the stars collected, the lessons perfected, the streak and the daily goal, then the big play button for the next lesson. */
-/** The status line (stars, crowns, streak, today's goal and the small buttons), then the big buttons: the current lesson (or the round left
- *  open), closing the gaps when lessons are behind (5 questions each; above 90 closes a lesson's gap), and quick practice and a
- *  photographed question side by side. */
 /** The questions of the closing-the-gaps test (rounds.py draw_gaps): 2 on each skill of each lesson behind, the earliest first, at most 30. */
 export function gapQuestions(data) {
   const skills = Object.fromEntries((data.map?.lessons || []).map(l => [l.id, l.total || 0]));
@@ -233,24 +232,23 @@ export function gapQuestions(data) {
   return n;
 }
 
-function quest(map, chips = "", data = {}, top = "", hideGaps = false) {
+/** Completing the lessons left (the closing-the-gaps test): how many and how many questions, and "עזרו לי להשלים"; with none, a line of
+ *  praise. Inside the test's card (a way to raise the grade), or on its own without a test. */
+function gapsRow(data) {
+  const behind = data.behind || [];
+  if (!behind.length) return `<p class="fc-gaps-ok" id="home-gaps-ok">✓ אין מה להשלים · כל השיעורים בקצב</p>`;
+  return `<a class="fc-gaps" id="home-gaps" href="#/gaps"><span class="grow"><b>${behind.length === 1 ? "שיעור אחד להשלמה" : `${behind.length} שיעורים להשלמה`}</b>
+      <small>${gapQuestions(data)} שאלות · 90+ סוגר שיעור</small></span><span class="gaps-go">עזרו לי להשלים</span></a>`;
+}
+
+/** The one gold button: the current lesson (or the round left open; without dates, the next lesson). */
+function playButton(map) {
   const open = map.lessons.find(l => l.round_open);
   const lesson = open || map.lessons.find(l => l.id === map.current) || map.lessons.find(l => l.id === map.next);
-  const t = map.today, behind = data.behind || [];
-  const play = lesson ? `<a class="play act-lesson" id="play" href="${roundHref(lesson.id)}"><span class="play-icon" aria-hidden="true">▶</span>
+  return lesson ? `<a class="play act-lesson" id="play" href="${roundHref(lesson.id)}"><span class="play-icon" aria-hidden="true">▶</span>
       <span class="grow"><small>${open ? "להמשיך את הסבב" : lesson.id === map.current ? `השיעור הנוכחי${lesson.due_date ? ` · עד ${esc(shortDate(lesson.due_date))}` : ""}` : lesson.stars ? "לעוד כוכב" : "השיעור הבא"}</small><b>${fmt(lesson.name)}</b></span>
       <span class="lstars" aria-label="${starsLabel(lesson.stars)}">${starsText(lesson.stars)}</span></a>`
     : `<p class="all-perfect" id="play">👑 כל השיעורים מושלמים! אפשר להעמיק בלשונית העמקה.</p>`;
-  const gaps = behind.length && !hideGaps ? `<a class="play act-gaps" id="home-gaps" href="#/gaps"><span class="play-icon" aria-hidden="true">🧩</span>
-      <span class="grow"><small>מבחן השלמה</small><b>${behind.length === 1 ? "שיעור אחד להשלמה" : `${behind.length} שיעורים להשלמה`}</b></span>
-      <span class="ns-side"><span class="ns-chip">${gapQuestions(data)} שאלות</span><span class="ns-cost">90+ = נסגר</span></span></a>` : "";
-  const quick = data.onthego >= 10 ? `<a class="act" id="home-onthego" href="#/onthego"><span aria-hidden="true">⚡</span><b>תרגול מהיר</b><small>בלי לוח</small></a>` : "";
-  const photo = data.photoq ? `<a class="act" id="home-photoq" href="#/photoq"><span aria-hidden="true">📸</span><b>צילום שאלה</b><small>ציון ומשוב</small></a>` : "";
-  return `<section class="quest" id="quest" aria-label="המסע שלי">
-    <p class="quest-stats"><span id="stars-count" aria-label="${map.stars} כוכבים מתוך ${map.max_stars}">⭐ ${map.stars}/${map.max_stars}</span><span id="perfect-count">👑 ${map.perfect}</span>
-      ${map.streak ? `<span>🔥 ${map.streak}</span>` : ""}<span id="goal" class="goal-chip${t.reached ? " done" : ""}" title="יעד יומי">🎯 ${Math.min(t.done, t.goal)}/${t.goal}${t.reached ? " ✓" : ""}</span>
-      ${chips ? `<span class="hchips" id="home-actions">${chips}</span>` : ""}</p>
-    ${top}${play}${gaps}${quick || photo ? `<div class="act-row${quick && photo ? "" : " one"}" id="home-quick">${quick}${photo}</div>` : ""}</section>`;
 }
 
 /** The lessons. With dates in the curriculum: the current lesson (the first whose date is today or later) on its own, and the lessons
@@ -263,14 +261,14 @@ function board(map) {
   if (!map.lessons.some(l => l.when)) {                     // no dates: the row of six around the next lesson, the rest folded (one screen)
     const at = Math.max(0, map.lessons.findIndex(l => l.id === map.next)), from = Math.floor(at / 6) * 6;
     const row = map.lessons.slice(from, from + 6), rest = map.lessons.filter(l => !row.includes(l));
-    return `<section class="lesson-groups" id="lesson-map" aria-label="השיעורים">${tiles(row)}
+    return `<section class="lesson-groups" id="lessons-board" aria-label="השיעורים">${tiles(row)}
       ${rest.length ? `<details class="lfold" id="lessons-rest"><summary><span class="grow">שאר השיעורים (${rest.length})</span></summary>${tiles(rest)}</details>` : ""}</section>`;
   }
   const past = map.lessons.filter(l => l.when === "past"), later = map.lessons.filter(l => l.when === "later");
   const now = map.lessons.find(l => l.when === "current");
   const behind = past.filter(l => l.behind).length;
   const fold = (id, title, list, extra = "") => list.length ? `<details class="lfold" id="${id}"><summary><span class="grow">${title} (${list.length})</span>${extra}</summary>${tiles(list)}</details>` : "";
-  return `<section class="lesson-groups" id="lesson-map" aria-label="השיעורים">
+  return `<section class="lesson-groups" id="lessons-board" aria-label="השיעורים">
     ${now && now.id === played ? "" : now ? `<div class="lnow" id="lesson-now"><h2 class="lnow-title mx-sr">השיעור הנוכחי</h2>${tile(now, map.next, `השיעור הנוכחי · עד ${esc(shortDate(now.due_date))}`)}</div>`
           : `<p class="muted" id="lesson-now">כל התאריכים בתוכנית כבר עברו.</p>`}
     ${fold("lessons-past", "שיעורים שעברו", past, behind ? `<span class="lfold-late">⏰ ${behind} להשלמה</span>` : "")}
@@ -281,16 +279,15 @@ export const show = view => swr([forSubject("/api/home"), "/api/assignments", "/
 
 function draw(view, data, assignments, ai) {
   const [first] = data.tests;
-  const chips = assignmentsChip(assignments) + (data.photoq ? "" : aiChips(ai));   // photo help is the photographed question now
-  const tasks = welcome.suggestions(data, gapQuestions), shown = welcome.shownIds(tasks);   // the welcome's tasks not chosen yet, at the top
-  view(`${tabs("home")}${backToSubjects()}
-    ${quest(data.map, chips, data, welcome.stripHtml(tasks), shown.includes("catchup"))}
-    ${first ? testStrip(first) : ""}
-    ${board(data.map)}`);
+  const tasks = welcome.suggestions(data, gapQuestions);                 // the welcome sheet on a new visit
+  const fresh = (assignments || []).filter(isNew), newWork = fresh.length;
+  view(`${tabs("home", { submissions: newWork, late: fresh.some(a => a.overdue) })}${backToSubjects()}
+    <section class="home-simple" id="lesson-map">
+      ${first ? testStrip(first, gapsRow(data)) : `<p class="muted home-notest" id="home-notest">אין מבחן קרוב · כשייקבע, הציון המשוער יופיע כאן</p>${gapsRow(data)}`}
+      ${playButton(data.map)}
+      ${data.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים</span><span class="muted">⭐ ${data.map.stars}/${data.map.max_stars}</span></summary>${board(data.map)}</details>` : ""}
+    </section>`);
   countUp();
-  document.querySelectorAll("#home-suggest [data-suggest]").forEach(a => a.addEventListener("click", () => welcome.choose(a.dataset.suggest)));
   welcome.maybeShow(tasks, () => draw(view, data, assignments, ai));
   document.getElementById("home-improve")?.addEventListener("click", () => import("./improve.js").then(m => m.open(first, data)));
-  document.getElementById("ai-new")?.addEventListener("click", () => aiSheet.open());
-  document.querySelectorAll("[data-ai-open]").forEach(b => b.addEventListener("click", () => aiSheet.open({ id: b.dataset.aiOpen })));
 }
