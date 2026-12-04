@@ -83,8 +83,9 @@ def test_the_result_after_the_last_answer_and_the_stars(world):
     assert map_row(client, lesson)[1]["stars"] == 1
     play(client, bank, start(client, lesson), [True] * 8 + [False] * 2)
     assert map_row(client, lesson)[1]["stars"] == 2
-    play(client, bank, start(client, lesson), [False] * 10)
-    assert map_row(client, lesson)[1]["stars"] == 2                                        # stars never go down
+    third = start(client, lesson)                                                          # shorter: some skills are mastered now
+    play(client, bank, third, [False] * third["total"])
+    assert map_row(client, lesson)[1]["stars"] >= 2                                        # stars never go down
 
 
 def test_two_good_rounds_on_two_days_master_the_lesson_three_stars(world):

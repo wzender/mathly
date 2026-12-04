@@ -25,10 +25,10 @@ def choose(rows=None, recent=(), test=None, facts=None, answers=None, daily=None
                            daily=daily or {"done": 0, "goal": 5}, test=test, test_facts=facts, test_answers=answers or {})
 
 
-def test_one_answer_from_a_crown_needs_two_right_and_another_day():
+def test_one_answer_from_a_crown_needs_two_right_in_a_row():
     yesterday = TODAY - timedelta(days=1)
     assert nextstep.one_answer_from_crown([answer("a", True, yesterday), answer("a", True, yesterday)], TODAY) == ["a"]
-    assert nextstep.one_answer_from_crown([answer("a", True, TODAY), answer("a", True, TODAY)], TODAY) == []          # today only: not yet
+    assert nextstep.one_answer_from_crown([answer("a", True, TODAY), answer("a", True, TODAY)], TODAY) == ["a"]       # today too: one day is enough
     assert nextstep.one_answer_from_crown([answer("a", True, yesterday), answer("a", False, yesterday)], TODAY) == []
     assert nextstep.one_answer_from_crown([answer("a", True, yesterday, counted=False), answer("a", True, yesterday)], TODAY) == []
 

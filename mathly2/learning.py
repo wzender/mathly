@@ -6,7 +6,8 @@ import random
 from datetime import date, timedelta
 
 MASTERY_RUN = 3        # correct answers in a row...
-MASTERY_DAYS = 2       # ...spread over at least this many different calendar days
+MASTERY_DAYS = 1       # ...on at least this many different calendar days (was 2 until 4.12.2026: a student who finished a skill in one
+                       # day saw it stay "learning", with no word why)
 FADE_DAYS = 14         # a mastered skill not answered for this many days shows a faded star (a visual cue only)
 DAILY_GOAL = 5         # correct answers a day that count toward the streak
 
@@ -15,7 +16,7 @@ NOT_STARTED, LEARNING, MASTERED = "not_started", "learning", "mastered"
 
 def is_mastered(last_counted: list[dict]) -> bool:
     """`last_counted`: the student's counted practice answers on a skill, oldest first.
-    Mastered when the last 3 are all correct and fall on 2 or more different days.
+    Mastered when the last 3 are all correct (on MASTERY_DAYS or more different days: 1, so on any days).
     Answers given with help are not in the list: they neither extend nor break the run."""
     run = last_counted[-MASTERY_RUN:]
     return (len(run) == MASTERY_RUN and all(a["correct"] for a in run)

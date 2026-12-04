@@ -223,9 +223,10 @@ def test_mastered_over_two_days_through_the_api(world):
     assert again["state"] == "mastered" and again["mastered_now"] is False
 
 
-def test_three_in_a_row_on_one_day_is_not_mastered(world):
+def test_three_in_a_row_on_one_day_is_mastered(world):
     client, _, bank = world
-    assert [respond(client, bank, client.ids[0])["state"] for _ in range(3)] == ["learning"] * 3
+    got = [respond(client, bank, client.ids[0]) for _ in range(3)]
+    assert [g["state"] for g in got] == ["learning", "learning", "mastered"] and got[-1]["mastered_now"] is True
 
 
 def test_an_answer_after_help_is_not_counted_and_does_not_break_the_run(world):
@@ -277,11 +278,14 @@ def test_the_path_gives_each_skill_its_state_and_the_goal_and_streak(world):
     path = client.get("/api/path", headers=auth()).json()
     assert {s["state"] for l in path["lessons"] for s in l["skills"]} == {"not_started"}
     assert path["today"] == {"done": 0, "goal": 5, "reached": False} and path["streak"] == 0
-    for _ in range(3):
+    for _ in range(2):
         respond(client, bank, bare)
     path = client.get("/api/path", headers=auth()).json()
     states = {s["id"]: s["state"] for l in path["lessons"] for s in l["skills"]}
-    assert states[bare] == "learning" and path["today"]["done"] == 3
+    assert states[bare] == "learning" and path["today"]["done"] == 2
+    respond(client, bank, bare)                                                               # the third right in a row: mastered
+    path = client.get("/api/path", headers=auth()).json()
+    assert {s["id"]: s["state"] for l in path["lessons"] for s in l["skills"]}[bare] == "mastered"
     assert set(path["lessons"][0]["skills"][0]) == {"id", "name", "short", "state", "faded"}
 
 
@@ -421,13 +425,13 @@ def test_leaving_in_the_middle_continues_the_round_and_a_finished_round_shows_it
 def test_a_new_round_starts_all_ten_again_with_empty_dots_and_mastery_counts_across_rounds(world):
     client, _, bank = world
     small = next(s["id"] for s in bank.skills if len(s.get("questions", [])) == 10)
-    play_round(client, bank, small, [True] * 10)
+    play_round(client, bank, small, [False] * 8 + [True] * 2)                              # ends with 2 right: not mastered yet
     assert client.post(f"/api/skills/{small}/round", headers=auth()).status_code == 200
     fresh = open_skill(client, small)
     assert fresh["question"] is not None and fresh["round"]["answered"] == 0 and fresh["round"]["results"] == [] and not fresh["round"]["done"]
-    client.set_time(TUE)                                                                  # the second day, in the new round
+    assert fresh["state"] == "learning"
     answered = respond(client, bank, small)
-    assert answered["state"] == "mastered" and answered["mastered_now"] is True            # 3 right in a row on two days, across the rounds
+    assert answered["state"] == "mastered" and answered["mastered_now"] is True            # 3 right in a row, across the rounds
 
 
 def test_a_new_round_before_the_round_is_done_changes_nothing_and_a_stale_answer_is_refused(world):

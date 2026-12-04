@@ -146,8 +146,8 @@ function resultHtml() {
     <h4 class="rd-title">${title}</h4>
     <p class="ex-score" id="rd-score"><b>${r.right}</b> מתוך ${r.total}</p>
     ${r.mastered.length ? `<p class="rd-mastered" id="rd-mastered">🎉 נשלטו: ${names(r.mastered)}</p>` : ""}
-    ${r.almost.length ? `<p class="rd-almost" id="rd-almost">🔜 עוד סבב טוב ביום אחר ונשלטות: ${names(r.almost)}</p>` : ""}
-    ${r.stars < 3 ? `<p class="muted rd-next">${r.stars < 2 ? "8 מתוך 10 נותנים כוכב שני." : "הכוכב השלישי: כל המיומנויות נשלטו. חוזרים מחר לעוד סבב."}</p>` : ""}
+    ${r.almost.length ? `<p class="rd-almost" id="rd-almost">🔜 עוד תשובה נכונה אחת בכל אחת ונשלטות: ${names(r.almost)}</p>` : ""}
+    ${r.stars < 3 ? `<p class="muted rd-next">${r.stars < 2 ? "8 מתוך 10 נותנים כוכב שני." : "הכוכב השלישי: כל המיומנויות בשליטה (3 נכונות ברצף בכל אחת)."}</p>` : ""}
     ${r.missed.length ? `<h4>מה כדאי לחזק</h4><ol class="ex-missed" id="rd-missed">${r.missed.map(m => `<li><p class="muted">${fmt(m.skill_name)}</p><p class="ex-text" dir="auto">${fmt(m.question)}</p>
       ${m.mistake ? `<p><b>${esc(m.mistake.name)}</b>${m.mistake.tip ? `<br>${fmt(m.mistake.tip)}` : ""}</p>` : ""}</li>`).join("")}</ol>` : ""}
     <div id="rd-forecast" aria-live="polite"></div>

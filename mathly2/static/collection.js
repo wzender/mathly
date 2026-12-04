@@ -14,7 +14,7 @@ export async function show(view) {
       : `<p class="muted">עוד אין. קבוצת כוכבים מופיעה כשכל המיומנויות של שיעור נשלטות.</p>`}
     <h3>מיומנויות שנשלטו (${skills.length})</h3>
     ${skills.length ? `<ul class="plain" id="done-skills">${skills.map(s => `<li${s.faded ? ' class="faded"' : ""}><a href="#/skill/${esc(s.id)}">✓ ${esc(s.name)}${s.faded ? " · ◌ דועך" : ""}</a><span class="muted">${esc(s.lesson_name)}</span></li>`).join("")}</ul>`
-      : `<p class="muted">עוד אין. מיומנות נשלטת אחרי 3 תשובות נכונות ברצף, בלי עזרה, בשני ימים שונים.</p>`}
+      : `<p class="muted">עוד אין. מיומנות נשלטת אחרי 3 תשובות נכונות ברצף, בלי עזרה.</p>`}
     <h3>שביטים נדירים <span class="muted">(${caught} מתוך ${total})</span></h3>
     <div class="comets" id="comets">${comets.map(c => c.caught
       ? `<button type="button" class="comet-tile have" data-comet="${esc(c.id)}"><span class="sym" dir="ltr">${esc(c.sym)}</span><small>${esc(c.name)}</small></button>`
