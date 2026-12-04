@@ -39,7 +39,7 @@ function lessonStatus(l) {
   return "";
 }
 
-const behindNote = n => n ? `<p class="behind-note" id="behind-note" role="status"><span aria-hidden="true">⚠</span> ${n === 1 ? "שיעור אחד בפיגור" : `${n} שיעורים בפיגור`} לפי התכנית</p>` : "";
+const behindNote = n => n ? `<p class="behind-note" id="behind-note" role="status"><span aria-hidden="true">⚠</span> ${n === 1 ? "שיעור אחד להשלמה" : `${n} שיעורים להשלמה`} לפי התכנית</p>` : "";
 
 function lesson(l, next) {
   const n = l.skills.length;

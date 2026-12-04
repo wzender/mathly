@@ -56,7 +56,7 @@ const FOCUS = 3;                                     // the practice test on the
 const isGaps = a => a?.kind === "gaps_round";
 const names = a => a.kind === "exercise_test" ? { title: a.test.title || "מבחן תרגול", again: "" }        // a test: the readiness block offers the next one
   : a.kind === "simulation" ? { title: "מבחן סימולציה", again: "" }
-  : isGaps(a) ? { title: "מבחן השלמת פיגור", again: "" } : { title: "בוחן", again: "בוחן חוזר" };
+  : isGaps(a) ? { title: "מבחן השלמה", again: "" } : { title: "בוחן", again: "בוחן חוזר" };
 
 /** What the test did to the readiness number: the gain big, the bar growing from before to after, a new level, the next one, and the
  *  two ways to go on raising it. */
@@ -313,7 +313,7 @@ function gapsHtml(r) {
   return `<section class="qz-gaps" id="qz-gaps"><h4>${closed === results.length ? "🎉 כל השיעורים נסגרו!" : closed ? `נסגרו ${closed} מתוך ${results.length} שיעורים` : "עוד לא נסגרו שיעורים"}</h4>
     <ul class="plain gap-list">${results.map(g => `<li class="gap-row${g.closed ? " closed" : ""}"><span class="grow">${fmt(g.name)}</span>
       <b>${Math.round(100 * g.right / g.total)}</b><span class="tag">${g.closed ? "✓ תקין" : "עוד ניסיון"}</span></li>`).join("")}</ul>
-    <p class="muted">שיעור עם 90 ומעלה נחשב שלם: כל המיומנויות שלו בשליטה, והוא כבר לא בפיגור.</p></section>`;
+    <p class="muted">שיעור עם 90 ומעלה נחשב שלם: כל המיומנויות שלו בשליטה.</p></section>`;
 }
 
 function renderResult() {

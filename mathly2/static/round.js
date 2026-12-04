@@ -130,7 +130,7 @@ function gapsResultHtml() {
     <h4 class="rd-title">${closed === gaps.length ? "כל הפערים נסגרו!" : closed ? `נסגרו ${closed} מתוך ${gaps.length} פערים` : "עוד לא נסגרו פערים"}</h4>
     <ul class="plain gap-list" id="rd-gaps">${gaps.map(g => `<li class="gap-row${g.closed ? " closed" : ""}"><span class="grow">${fmt(g.name)}</span>
       <b>${g.right}/${g.total}</b><span class="tag">${g.closed ? "✓ הושלם" : "עוד ניסיון"}</span></li>`).join("")}</ul>
-    <p class="muted">שיעור עם יותר מ־90% נחשב שלם: כל המיומנויות שלו בשליטה, והוא כבר לא בפיגור.</p>
+    <p class="muted">שיעור עם יותר מ־90% נחשב שלם: כל המיומנויות שלו בשליטה.</p>
     <p class="ex-actions">${closed < gaps.length ? `<button type="button" class="primary" id="rd-again">שוב על הפערים שנשארו</button> ` : ""}<button type="button" data-close>חזרה לבית</button></p></section>`;
 }
 

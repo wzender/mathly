@@ -46,7 +46,7 @@ def test_the_path_marks_a_behind_lesson_a_completed_one_and_leaves_the_rest_alon
         assert page.locator(f"#lesson-{three} [data-status=completed]").inner_text().count("הושלם") == 1
         assert page.locator(f"#lesson-{three} [data-status=behind]").count() == 0
         assert page.locator(f"#lesson-{six} [data-status]").count() == 0                   # a date still ahead: no mark
-        assert "שיעור אחד בפיגור" in page.inner_text("#behind-note")
+        assert "שיעור אחד להשלמה" in page.inner_text("#behind-note")
         assert page.locator(".star[href]").count() == page.locator(".star").count()        # nothing is locked
         no_sideways_scroll(page)
 

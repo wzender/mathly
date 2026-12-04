@@ -43,7 +43,7 @@ export function open(test, data) {
       <ul class="plain imp-list" id="imp-list">
         ${keep}
         ${rounds ? `<li class="imp-head">הכי משתלם עכשיו</li>${rounds}` : ""}
-        ${behind.length ? item("#/gaps", "🧩", "מבחן השלמת פיגור", `${behind.length === 1 ? "שיעור אחד בפיגור" : `${behind.length} שיעורים בפיגור`}: 90 ומעלה והשיעור נסגר`, `${gapQuestions(data)} שאלות`) : ""}
+        ${behind.length ? item("#/gaps", "🧩", "מבחן השלמה", `${behind.length === 1 ? "שיעור אחד להשלמה" : `${behind.length} שיעורים להשלמה`}: 90 ומעלה והשיעור נסגר`, `${gapQuestions(data)} שאלות`) : ""}
         <li class="imp-head">כמו במבחן</li>
         ${item(`#/test/${test.id}/practice`, "📝", "מבחן תרגול", "התשובות במבחן תרגול נספרות כפול בציון המשוער")}
         ${item(`#/sim/${test.id}${test.simulation?.open ? `/${esc(test.simulation.open)}` : ""}`, "⏱", "מבחן סימולציה", "הכי קרוב למבחן האמיתי: זמן, אורך ורמת קושי")}

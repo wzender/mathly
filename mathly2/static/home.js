@@ -6,6 +6,7 @@ import { swr } from "./api.js";
 import * as aiSheet from "./ai_sheet.js";
 import { esc, fmt } from "./math.js";
 import { backToSubjects, daysText, forSubject, shortDate, tabs } from "./ui.js";
+import * as welcome from "./welcome.js";
 
 /* ---------- the nearest test: the readiness number, and the two ways to raise it ---------- */
 
@@ -209,7 +210,7 @@ export const roundHref = id => `#/round/${encodeURIComponent(id)}`;
 
 function tile(l, next, kicker = "") {
   const isNext = l.id === next, perfect = l.stars === 3;
-  const label = `שיעור ${l.number}: ${plainText(l.name)}. ${starsLabel(l.stars)}${l.behind ? `. בפיגור, היה אמור להסתיים ב־${shortDate(l.due_date)}` : ""}${l.round_open ? ". באמצע סבב" : ""}${isNext ? ". ממשיכים כאן" : ""}`;
+  const label = `שיעור ${l.number}: ${plainText(l.name)}. ${starsLabel(l.stars)}${l.behind ? `. להשלמה, היה אמור להסתיים ב־${shortDate(l.due_date)}` : ""}${l.round_open ? ". באמצע סבב" : ""}${isNext ? ". ממשיכים כאן" : ""}`;
   return `<a class="lnode s${l.stars}${perfect ? " perfect" : ""}${isNext ? " next" : ""}${l.behind ? " behind" : ""}" href="${roundHref(l.id)}" data-lesson="${esc(l.id)}" data-stars="${l.stars}"
       aria-label="${esc(label)}" title="${esc(plainText(l.name))}">
     <span class="disc" aria-hidden="true">${perfect ? "👑" : l.number}${l.behind ? `<i class="badge late">⏰</i>` : l.round_open ? `<i class="badge open">◐</i>` : ""}</span>
@@ -232,7 +233,7 @@ export function gapQuestions(data) {
   return n;
 }
 
-function quest(map, chips = "", data = {}) {
+function quest(map, chips = "", data = {}, top = "", hideGaps = false) {
   const open = map.lessons.find(l => l.round_open);
   const lesson = open || map.lessons.find(l => l.id === map.current) || map.lessons.find(l => l.id === map.next);
   const t = map.today, behind = data.behind || [];
@@ -240,8 +241,8 @@ function quest(map, chips = "", data = {}) {
       <span class="grow"><small>${open ? "להמשיך את הסבב" : lesson.id === map.current ? `השיעור הנוכחי${lesson.due_date ? ` · עד ${esc(shortDate(lesson.due_date))}` : ""}` : lesson.stars ? "לעוד כוכב" : "השיעור הבא"}</small><b>${fmt(lesson.name)}</b></span>
       <span class="lstars" aria-label="${starsLabel(lesson.stars)}">${starsText(lesson.stars)}</span></a>`
     : `<p class="all-perfect" id="play">👑 כל השיעורים מושלמים! אפשר להעמיק בלשונית העמקה.</p>`;
-  const gaps = behind.length ? `<a class="play act-gaps" id="home-gaps" href="#/gaps"><span class="play-icon" aria-hidden="true">🧩</span>
-      <span class="grow"><small>מבחן השלמת פיגור</small><b>${behind.length === 1 ? "שיעור אחד בפיגור" : `${behind.length} שיעורים בפיגור`}</b></span>
+  const gaps = behind.length && !hideGaps ? `<a class="play act-gaps" id="home-gaps" href="#/gaps"><span class="play-icon" aria-hidden="true">🧩</span>
+      <span class="grow"><small>מבחן השלמה</small><b>${behind.length === 1 ? "שיעור אחד להשלמה" : `${behind.length} שיעורים להשלמה`}</b></span>
       <span class="ns-side"><span class="ns-chip">${gapQuestions(data)} שאלות</span><span class="ns-cost">90+ = נסגר</span></span></a>` : "";
   const quick = data.onthego >= 10 ? `<a class="act" id="home-onthego" href="#/onthego"><span aria-hidden="true">⚡</span><b>תרגול מהיר</b><small>בלי לוח</small></a>` : "";
   const photo = data.photoq ? `<a class="act" id="home-photoq" href="#/photoq"><span aria-hidden="true">📸</span><b>צילום שאלה</b><small>ציון ומשוב</small></a>` : "";
@@ -249,7 +250,7 @@ function quest(map, chips = "", data = {}) {
     <p class="quest-stats"><span id="stars-count" aria-label="${map.stars} כוכבים מתוך ${map.max_stars}">⭐ ${map.stars}/${map.max_stars}</span><span id="perfect-count">👑 ${map.perfect}</span>
       ${map.streak ? `<span>🔥 ${map.streak}</span>` : ""}<span id="goal" class="goal-chip${t.reached ? " done" : ""}" title="יעד יומי">🎯 ${Math.min(t.done, t.goal)}/${t.goal}${t.reached ? " ✓" : ""}</span>
       ${chips ? `<span class="hchips" id="home-actions">${chips}</span>` : ""}</p>
-    ${play}${gaps}${quick || photo ? `<div class="act-row${quick && photo ? "" : " one"}" id="home-quick">${quick}${photo}</div>` : ""}</section>`;
+    ${top}${play}${gaps}${quick || photo ? `<div class="act-row${quick && photo ? "" : " one"}" id="home-quick">${quick}${photo}</div>` : ""}</section>`;
 }
 
 /** The lessons. With dates in the curriculum: the current lesson (the first whose date is today or later) on its own, and the lessons
@@ -272,7 +273,7 @@ function board(map) {
   return `<section class="lesson-groups" id="lesson-map" aria-label="השיעורים">
     ${now && now.id === played ? "" : now ? `<div class="lnow" id="lesson-now"><h2 class="lnow-title mx-sr">השיעור הנוכחי</h2>${tile(now, map.next, `השיעור הנוכחי · עד ${esc(shortDate(now.due_date))}`)}</div>`
           : `<p class="muted" id="lesson-now">כל התאריכים בתוכנית כבר עברו.</p>`}
-    ${fold("lessons-past", "שיעורים שעברו", past, behind ? `<span class="lfold-late">⏰ ${behind} בפיגור</span>` : "")}
+    ${fold("lessons-past", "שיעורים שעברו", past, behind ? `<span class="lfold-late">⏰ ${behind} להשלמה</span>` : "")}
     ${fold("lessons-later", "השיעורים הבאים", later)}</section>`;
 }
 
@@ -281,11 +282,14 @@ export const show = view => swr([forSubject("/api/home"), "/api/assignments", "/
 function draw(view, data, assignments, ai) {
   const [first] = data.tests;
   const chips = assignmentsChip(assignments) + (data.photoq ? "" : aiChips(ai));   // photo help is the photographed question now
+  const tasks = welcome.suggestions(data, gapQuestions), shown = welcome.shownIds(tasks);   // the welcome's tasks not chosen yet, at the top
   view(`${tabs("home")}${backToSubjects()}
-    ${quest(data.map, chips, data)}
+    ${quest(data.map, chips, data, welcome.stripHtml(tasks), shown.includes("catchup"))}
     ${first ? testStrip(first) : ""}
     ${board(data.map)}`);
   countUp();
+  document.querySelectorAll("#home-suggest [data-suggest]").forEach(a => a.addEventListener("click", () => welcome.choose(a.dataset.suggest)));
+  welcome.maybeShow(tasks, () => draw(view, data, assignments, ai));
   document.getElementById("home-improve")?.addEventListener("click", () => import("./improve.js").then(m => m.open(first, data)));
   document.getElementById("ai-new")?.addEventListener("click", () => aiSheet.open());
   document.querySelectorAll("[data-ai-open]").forEach(b => b.addEventListener("click", () => aiSheet.open({ id: b.dataset.aiOpen })));
