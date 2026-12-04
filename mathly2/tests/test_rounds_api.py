@@ -143,26 +143,45 @@ def test_the_tutor_in_a_round_guides_the_question_on_screen_and_explains_an_answ
 
 # --- closing the gaps (השלמת פערים) ---
 
-def test_closing_the_gaps_draws_five_a_behind_lesson_and_a_perfect_lesson_is_no_longer_behind(world):
+def test_closing_the_gaps_is_a_practice_test_two_a_skill_and_a_lesson_at_90_is_no_longer_behind(world):
     from datetime import timedelta
     from mathly2 import clock, rounds
-    from mathly2.difficulty import level
+    from mathly2.difficulty import MEDIUM, level
     client, store, bank = world
     assert client.post("/api/gaps/start", headers=auth()).status_code == 409                # nothing behind: nothing to close
     two = [l["id"] for l in bank.lessons if skills_of(bank, l["id"])][:2]
     store.set_lesson_dates({lid: clock.school_day() - timedelta(days=3) for lid in two})
-    assert [l["id"] for l in client.get("/api/home", headers=auth()).json()["behind"]] == two
-    rnd = client.post("/api/gaps/start", headers=auth()).json()
-    assert rnd["kind"] == rounds.GAPS and rnd["lesson"]["name"] == "השלמת פערים" and rnd["total"] == 2 * rounds.GAP_PER_LESSON
-    questions = store.get_attempt(rnd["id"])["questions"]
+    test = client.post("/api/gaps/start", headers=auth()).json()
+    assert test["kind"] == rounds.GAPS and test["state"] == "open" and [l["id"] for l in test["gaps"]["lessons"]] == two
     unit = {s["id"]: s["unit"] for s in bank.skills}
-    assert [unit[q["skill_id"]] for q in questions] == [two[0]] * 5 + [two[1]] * 5             # the earliest lesson first, five each
-    assert [level(q["key"]) for q in questions[:5]] == sorted(level(q["key"]) for q in questions[:5])
-    assert client.post("/api/gaps/start", headers=auth()).json()["id"] == rnd["id"]           # an open one resumes
-    done = play(client, bank, rnd, [True] * 5 + [True, True, True, True, False])["round"]
-    gaps = done["result"]["gaps"]
-    assert [(g["id"], g["right"], g["closed"]) for g in gaps] == [(two[0], 5, True), (two[1], 4, False)]   # 4/5 = 80: not above 90
+    rows = store.get_attempt(test["id"])["questions"]
+    for lid in two:                                                                         # 2 medium or hard questions on each skill
+        mine = [q for q in rows if unit[q["skill_id"]] == lid]
+        assert len(mine) == rounds.GAP_PER_SKILL * len(skills_of(bank, lid)) and all(level(q["key"]) >= MEDIUM for q in mine)
+    assert '"correct"' not in str(test["questions"]).replace("'", '"') and test["due_at"] is None   # untimed, nothing says what is right
+    assert client.post("/api/gaps/start", headers=auth()).json()["id"] == test["id"]           # an open one resumes
+    first = [q for q in rows if unit[q["skill_id"]] == two[0]]
+    second = [q for q in rows if unit[q["skill_id"]] == two[1]]
+    for q in first:                                                                          # all right on the first lesson
+        client.put(f"/api/attempts/{test['id']}/answers", headers=auth(), json={"key": q["key"], "choice": right_choice(bank, q["skill_id"], q["key"])})
+    for n, q in enumerate(second):                                                           # two wrong on the second: under 90
+        pick = (wrong_choice if n < 2 else right_choice)(bank, q["skill_id"], q["key"])
+        client.put(f"/api/attempts/{test['id']}/answers", headers=auth(), json={"key": q["key"], "choice": pick})
+    done = client.post(f"/api/attempts/{test['id']}/submit", headers=auth()).json()
+    assert done["state"] == "submitted" and [(g["id"], g["closed"]) for g in done["gap_results"]] == [(two[0], True), (two[1], len(second) >= 20)]
     assert all(store.get_progress(KID_ID, s)["mastered_at"] for s in skills_of(bank, two[0]))
     assert [l["id"] for l in client.get("/api/home", headers=auth()).json()["behind"]] == [two[1]]   # the first is no longer behind
+    assert {r["question_key"] for r in store.review_of(KID_ID)} >= {q["key"] for q in second[:2]}     # the wrong ones go to the review list
     again = client.post("/api/gaps/start", headers=auth()).json()
-    assert again["id"] != rnd["id"] and again["total"] == rounds.GAP_PER_LESSON                # only what is left
+    assert again["id"] != test["id"] and [l["id"] for l in again["gaps"]["lessons"]] == [two[1]]  # only what is left
+
+
+def test_closing_the_gaps_takes_at_most_30_questions_and_a_lesson_at_exactly_90_closes(world):
+    from datetime import timedelta
+    from mathly2 import clock, rounds
+    client, store, bank = world
+    behind = [l["id"] for l in bank.lessons if skills_of(bank, l["id"])][:8]
+    store.set_lesson_dates({lid: clock.school_day() - timedelta(days=3) for lid in behind})
+    test = client.post("/api/gaps/start", headers=auth()).json()
+    assert 0 < len(test["questions"]) <= rounds.GAP_MAX and len(test["gaps"]["lessons"]) < len(behind)   # the rest in the next one
+    assert rounds.gap_results(bank, [({"skill_id": skills_of(bank, behind[0])[0]}, i != 0, None) for i in range(10)])[0]["closed"] is True   # 9 of 10

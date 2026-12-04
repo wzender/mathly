@@ -2,6 +2,7 @@
 // link straight to it: keep the grade with today's mission, the rounds that add the most (forecast.boost, with their points), closing
 // the gaps, a practice test and the simulation (their answers count double), and quick practice.
 import { esc, fmt } from "./math.js";
+import { gapQuestions } from "./home.js";
 
 let layer = null;
 
@@ -42,7 +43,7 @@ export function open(test, data) {
       <ul class="plain imp-list" id="imp-list">
         ${keep}
         ${rounds ? `<li class="imp-head">הכי משתלם עכשיו</li>${rounds}` : ""}
-        ${behind.length ? item("#/gaps", "🧩", "השלמת פערים", `${behind.length === 1 ? "שיעור אחד בפיגור" : `${behind.length} שיעורים בפיגור`}: מעל 90 והשיעור נסגר`, `${5 * behind.length} שאלות`) : ""}
+        ${behind.length ? item("#/gaps", "🧩", "מבחן השלמת פיגור", `${behind.length === 1 ? "שיעור אחד בפיגור" : `${behind.length} שיעורים בפיגור`}: 90 ומעלה והשיעור נסגר`, `${gapQuestions(data)} שאלות`) : ""}
         <li class="imp-head">כמו במבחן</li>
         ${item(`#/test/${test.id}/practice`, "📝", "מבחן תרגול", "התשובות במבחן תרגול נספרות כפול בציון המשוער")}
         ${item(`#/sim/${test.id}${test.simulation?.open ? `/${esc(test.simulation.open)}` : ""}`, "⏱", "מבחן סימולציה", "הכי קרוב למבחן האמיתי: זמן, אורך ורמת קושי")}

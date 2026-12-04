@@ -54,7 +54,8 @@ def grade(bank, questions: list[dict], answers: dict, credit: dict | None = None
 def add_wrong_to_review(store, bank, row: dict, at: datetime) -> None:
     """Every question of a submitted attempt that was answered wrongly, or not answered, goes to the student's review list (חזרה). Recording it
     never fails the submit: a problem here is logged and the grade stands."""
-    wrong = [(q["skill_id"], q["key"], row["kind"]) for q in row["questions"] if not _right(bank, q, row["answers"])]
+    source = "exercise_test" if row["kind"] == "gaps_round" else row["kind"]        # closing the gaps is a practice test (m2_review knows 4 sources)
+    wrong = [(q["skill_id"], q["key"], source) for q in row["questions"] if not _right(bank, q, row["answers"])]
     if not wrong:
         return
     try:

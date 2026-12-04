@@ -12,9 +12,10 @@ A mistakes round (חזרה על הטעויות, kind `mistakes_round`, scope: th
 quiz, exercise test or simulation got wrong (or left empty): answered again one by one with instant feedback, as practice. It has no stars and
 never changes the attempt's grade.
 
-Closing the gaps (השלמת פערים, kind `gaps_round`, scope: the subject) is the same sheet over GAP_PER_LESSON questions of each lesson behind
-the curriculum, the earliest first, easy to hard within each. When it ends, a lesson answered above GAP_PASS percent has every skill marked
-mastered, so it is completed and no longer behind."""
+Closing the gaps (השלמת פיגור, kind `gaps_round`, scope: the subject) is a practice test, played in the quiz sheet (quizzes.py): for each
+lesson behind the curriculum, the earliest first, GAP_PER_SKILL medium or hard questions on each of its skills, at most GAP_MAX questions
+(the lessons that do not fit come in the next one). Nothing is said until it is handed in; then each lesson answered GAP_PASS percent or
+more has every skill marked mastered, so it is completed and no longer behind."""
 from __future__ import annotations
 
 import logging
@@ -38,8 +39,9 @@ TWO_STARS = 80         # percent right in a finished round for the second star
 RETRY = "mistakes_round"
 RETRY_OF = ("quiz", "exercise_test", "simulation")
 GAPS = "gaps_round"
-GAP_PER_LESSON = 5
-GAP_PASS = 90          # percent right on a lesson, above which its gap is closed
+GAP_PER_SKILL = 2      # questions on each skill of a lesson behind
+GAP_MAX = 30           # questions in one test at most: the lessons that do not fit come in the next one
+GAP_PASS = 90          # percent right on a lesson, from which its gap is closed
 
 
 class RoundAnswer(BaseModel):
@@ -181,7 +183,7 @@ def gap_results(bank, done: list[tuple[dict, bool, dict | None]]) -> list[dict]:
         if skill:
             by.setdefault(skill["unit"], []).append(right)
     names = {l["id"]: l["name"] for l in bank.lessons}
-    return [{"id": lid, "name": names.get(lid, lid), "right": sum(rs), "total": len(rs), "closed": 100 * sum(rs) > GAP_PASS * len(rs)}
+    return [{"id": lid, "name": names.get(lid, lid), "right": sum(rs), "total": len(rs), "closed": 100 * sum(rs) >= GAP_PASS * len(rs)}
             for lid, rs in by.items()]
 
 
@@ -290,29 +292,41 @@ def onthego_start(request: Request, user: dict = Depends(learner), subject: str 
     return view(request, store.create_attempt(uid, onthego.KIND, subject, now, now + timedelta(days=365), drawn))
 
 
+def draw_gaps(bank, behind: list[dict], used: dict, rng=None) -> list[dict]:
+    """GAP_PER_SKILL medium or hard questions on each skill of each lesson behind (exam.draw_focus), lesson after lesson, the earliest
+    first, while they fit in GAP_MAX (the first lesson always)."""
+    from . import exam
+    drawn: list[dict] = []
+    for lesson in behind:
+        skills = [s["id"] for s in bank.skills if s["unit"] == lesson["id"] and bank.question_keys(s["id"])]
+        mine = exam.draw_focus(bank, skills, n=GAP_PER_SKILL * len(skills), used=used, rng=rng) if skills else []
+        if drawn and len(drawn) + len(mine) > GAP_MAX:
+            break
+        drawn += mine
+    return drawn
+
+
 @router.post("/gaps/start")
 def gaps_start(request: Request, user: dict = Depends(learner), subject: str = Query("math", max_length=40)) -> dict:
-    """Closing the gaps: resume the open round of this subject, else draw GAP_PER_LESSON questions on each lesson behind the curriculum."""
-    from .difficulty import level
+    """Closing the gaps: resume the open test of this subject, else draw one on the lessons behind the curriculum (draw_gaps). Answered in
+    the quiz sheet (quizzes.view)."""
+    from .quizzes import view as test_view
     from .skills import behind_lessons, subject_param
     store, bank, here, uid = request.app.state.store, request.app.state.bank, reads.of(request), user["id"]
     subject = subject_param(request, user, subject)
     mine = here.attempts_of(uid, GAPS, subject)
     for row in mine:
         if attempts.is_open(row):
-            return view(request, row)
+            return test_view(request, row)
     behind = behind_lessons(request, user, subject)
     if not behind:
         raise HTTPException(409, "אין שיעורים בפיגור: אין פערים להשלים")
     used = Counter(q["key"] for row in mine for q in row["questions"])
-    rng = getattr(request.app.state, "quiz_rng", None)
-    drawn = []
-    for lesson in behind:                                                     # the earliest first; easy to hard within each
-        drawn += sorted(quiz.draw(bank, lesson["id"], used, rng, size=GAP_PER_LESSON), key=lambda q: level(q["key"]))
+    drawn = draw_gaps(bank, behind, used, getattr(request.app.state, "quiz_rng", None))
     if not drawn:
         raise HTTPException(409, "אין עדיין שאלות בשיעורים שבפיגור")
     now = clock.now()
-    return view(request, store.create_attempt(uid, GAPS, subject, now, now + timedelta(days=365), drawn))
+    return test_view(request, store.create_attempt(uid, GAPS, subject, now, now + timedelta(days=365), drawn))
 
 
 @router.post("/lessons/{lesson_id}/round/start")
