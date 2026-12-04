@@ -35,11 +35,11 @@ def test_mastered_over_two_days(store):
     assert state(store) == MASTERED
 
 
-def test_three_in_a_row_on_one_day_is_not_yet_mastered(store):
-    for n in (1, 2, 3):
+def test_three_in_a_row_on_one_day_is_mastered(store):
+    for n in (1, 2):
         answer(store, n, True, MON)
     assert state(store) == LEARNING
-    answer(store, 4, True, TUE)           # the last 3 are now Mon, Mon, Tue
+    answer(store, 3, True, MON)           # one day is enough (MASTERY_DAYS = 1 since 4.12.2026)
     assert state(store) == MASTERED
 
 

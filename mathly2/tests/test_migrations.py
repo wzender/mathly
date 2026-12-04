@@ -612,3 +612,25 @@ def test_a_tutor_conversation_is_one_row_a_student_question_and_day_and_server_o
     for role in ("authenticated", "anon"):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             as_role(db, role, "select * from public.m2_tutor_chats")
+
+
+# --- mastery in one day (20261204090000) ---
+
+def test_the_one_day_mastery_fix_marks_only_skills_whose_last_three_counted_answers_are_right(db):
+    sql = next(p for p in MIGRATIONS if "m2_one_day_mastery" in p.name).read_text(encoding="utf-8")
+    users = {"done": "00000000-0000-0000-0000-0000000000c1", "wrong": "00000000-0000-0000-0000-0000000000c2",
+             "helped": "00000000-0000-0000-0000-0000000000c3", "two": "00000000-0000-0000-0000-0000000000c4"}
+    answers = {"done": [(False, True), (True, True), (True, True), (True, True)],      # (correct, counted), oldest first
+               "wrong": [(True, True), (True, True), (False, True)],
+               "helped": [(False, True), (True, True), (True, False), (True, True)],  # the helped one is skipped: the run is wrong, right, right
+               "two": [(True, True), (True, True)]}
+    for who, uid in users.items():
+        as_role(db, "service_role", f"insert into public.m2_skill_progress(user_id, skill_id, started_at) values ('{uid}', 'sk', now())")
+        for correct, counted in answers[who]:
+            as_role(db, "service_role", f"insert into public.m2_answers(user_id, skill_id, question_key, correct, counted, day) "
+                                        f"values ('{uid}', 'sk', 'sk:1', {str(correct).lower()}, {str(counted).lower()}, '2026-12-04')")
+    as_role(db, "service_role", sql)
+    as_role(db, "service_role", sql)                                                  # safe to run again
+    mastered = {who for who, uid in users.items()
+                if as_role(db, "service_role", f"select mastered_at is not null from public.m2_skill_progress where user_id = '{uid}'")[0][0]}
+    assert mastered == {"done"}
