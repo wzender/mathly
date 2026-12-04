@@ -1037,3 +1037,35 @@ ul.plain.imp-list > li.imp-head { padding-top: 6px; }
 /* The site is being updated (api.js): a quiet note while requests are sent again. */
 .updating-note { position: fixed; inset: 12px 50% auto auto; transform: translateX(50%); z-index: 90; margin: 0; padding: 8px 14px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--sky-gold); color: var(--text); font-weight: 700; font-size: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / .35); }
+
+/* The teacher's students as cards (teacher_progress.js "תלמידים"): the class in one line, then a card a student; a tap opens the rest. */
+.st-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.st-summary > span { display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 12px; background: var(--quiet, rgb(255 255 255 / .06)); text-align: center; }
+.st-summary b { font-size: 22px; }
+.st-summary small { font-size: 12px; color: var(--muted); line-height: 1.25; }
+.st-sort { margin: 6px 0; display: flex; align-items: center; gap: 8px; }
+.st-sort select { width: auto; min-height: 40px; }
+ul.plain.st-cards { display: grid; grid-template-columns: 1fr; gap: 10px; }
+ul.plain.st-cards > li { display: block; padding: 0; border: 0; }
+@media (min-width: 640px) { ul.plain.st-cards { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { ul.plain.st-cards { grid-template-columns: 1fr 1fr 1fr; } }
+.st-card { width: 100%; display: grid; gap: 8px; padding: 12px; border-radius: 14px; text-align: start; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); }
+.st-card:hover, .st-card:focus-visible { border-color: var(--sky-accent); }
+.st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st-head b { font-size: 16px; margin-inline-end: auto; }
+.st-head .tag.late { color: var(--warn, #fbbf6a); }
+.st-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.st-score { display: flex; flex-direction: column; align-items: center; padding: 6px; border-radius: 10px; background: var(--quiet, rgb(255 255 255 / .06)); }
+.st-score b { font-size: 28px; line-height: 1.1; }
+.st-score small { font-size: 12px; color: var(--muted); }
+.st-score.lv-hi b { color: var(--ok, #6ee7a0); }
+.st-score.lv-mid b { color: var(--sky-gold); }
+.st-score.lv-lo b { color: var(--warn, #fbbf6a); }
+.st-score.lv-none b { color: var(--muted); }
+.st-week { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.st-week .act-bars { flex: none; }
+.st-parts li, .st-lessons li { display: flex; align-items: center; gap: 8px; }
+.st-lessons li.behind { color: var(--warn, #fbbf6a); }
+.st-layer h4 { margin: 14px 0 4px; }
+.st-card .st-head, .st-card .st-week, .st-card .st-scores { background: none; border: 0; padding: 0; margin: 0; min-height: 0; box-shadow: none; }

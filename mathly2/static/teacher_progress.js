@@ -4,8 +4,8 @@ import { esc, fmt } from "./math.js";
 import { shortDate } from "./ui.js";
 
 const STATE = { completed: ["✓", "הושלם", "m"], learning: ["◐", "בלמידה", "l"], not_started: ["○", "לא התחילו", "n"] };
-const VIEWS = [["lessons", "לפי שיעור"], ["readiness", "מוכנות למבחן"], ["activity", "פעילות"]];
-let chosen = { classId: null, period: null, view: "lessons", days: 14 };      // what the teacher last looked at
+const VIEWS = [["students", "תלמידים"], ["lessons", "לפי שיעור"], ["readiness", "מוכנות למבחן"], ["activity", "פעילות"]];
+let chosen = { classId: null, period: null, view: "students", days: 14, sort: "attention" };      // what the teacher last looked at
 
 const dash = value => value === null || value === undefined ? "—" : value;
 const first = email => esc(email.split("@")[0]);
@@ -65,6 +65,95 @@ function dayTable(s) {
     `<tr><td>${shortDate(d.day)}</td><td>${d.answers}</td><td>${percent(d.correct, d.answers)}</td><td>${minutes(d.minutes)}</td><td>${d.tests || "—"}</td></tr>`).join("")}</tbody></table>`;
 }
 
+/* ---------- the students as cards (progress.py class_students): the week, the investment and the readiness; a tap opens the rest ---------- */
+
+const level = n => n >= 80 ? "hi" : n >= 50 ? "mid" : n > 0 ? "lo" : "none";
+const investWord = n => n >= 80 ? "השקעה גבוהה" : n >= 50 ? "השקעה בינונית" : n > 0 ? "השקעה נמוכה" : "לא תרגל/ה השבוע";
+const readyOf = c => c.test?.forecast ? c.test.forecast.grade : null;
+const SORTS = [["attention", "צריכים תשומת לב"], ["investment", "השקעה"], ["readiness", "מוכנות"], ["name", "שם"]];
+function sorted(list) {
+  const by = { investment: c => -c.investment.score, readiness: c => -(readyOf(c) ?? -1), name: c => c.email,
+    attention: c => Math.min(c.investment.score, readyOf(c) ?? 100) };
+  const key = by[chosen.sort] || by.attention;
+  return [...list].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.email.localeCompare(b.email)));
+}
+
+function card(c, i) {
+  const w = c.week, inv = c.investment.score, ready = readyOf(c);
+  const top = Math.max(1, ...w.daily.map(d => d.answers));
+  return `<li><button type="button" class="st-card" data-card="${i}" aria-label="${esc(`${c.email}: ${investWord(inv)} ${inv}${ready !== null ? `, ציון צפוי ${ready}` : ""}`)}">
+    <span class="st-head"><b dir="ltr">${first(c.email)}</b>${!c.signed_in ? `<span class="tag">לא נכנס/ה</span>` : ""}${c.behind ? `<span class="tag late">⏰ ${c.behind} בפיגור</span>` : ""}</span>
+    <span class="st-scores">
+      <span class="st-score lv-${level(inv)}"><b>${inv}</b><small>השקעה</small></span>
+      <span class="st-score lv-${ready === null ? "none" : level(ready)}"><b>${ready ?? "—"}</b><small>${ready === null ? "אין מבחן קרוב" : "מוכנות (ציון צפוי)"}</small></span>
+    </span>
+    <span class="st-week"><span>${w.answers} תרגילים · ${percent(w.correct, w.answers)} נכון · ${minutes(w.minutes)} · ${w.days}/7 ימ׳</span>
+      <span class="act-bars" aria-hidden="true">${w.daily.map(d => `<i style="height:${d.answers ? Math.max(8, Math.round(100 * d.answers / top)) : 0}%"></i>`).join("")}</span></span>
+  </button></li>`;
+}
+
+function cardsPage(data) {
+  if (!data.students.length) return `<p class="muted">אין עדיין תלמידים בכיתה.</p>`;
+  const list = data.students, active = list.filter(c => c.week.answers || c.week.tests).length;
+  const avg = xs => xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null;
+  const readies = list.map(readyOf).filter(x => x !== null);
+  const shown = sorted(list);
+  return `<div class="st-summary" id="st-summary">
+      <span><b>${active}/${list.length}</b><small>תרגלו השבוע</small></span>
+      <span><b>${avg(list.map(c => c.investment.score)) ?? "—"}</b><small>השקעה ממוצעת</small></span>
+      <span><b>${avg(readies) ?? "—"}</b><small>${data.test ? `מוכנות ממוצעת · מבחן ${data.test.days_left === 0 ? "היום" : `בעוד ${data.test.days_left} ימים`}` : "אין מבחן קרוב"}</small></span></div>
+    <p class="st-sort"><label for="st-sort">מיון</label> <select id="st-sort">${SORTS.map(([id, label]) => `<option value="${id}"${id === chosen.sort ? " selected" : ""}>${label}</option>`).join("")}</select></p>
+    <ul class="plain st-cards" id="st-cards">${shown.map(c => card(c, list.indexOf(c))).join("")}</ul>
+    <p class="muted legend">השקעה (0–100) ב־7 הימים האחרונים: ימים פעילים (5 = 40), זמן (90 דק׳ = 35), תרגילים (70 = 25). מוכנות: הציון הצפוי במבחן הקרוב.</p>`;
+}
+
+function detailSheet(c, data) {
+  const inv = c.investment, t = c.test, w = c.week, tg = inv.targets;
+  const part = (key, label, value, unit) => `<li><span class="grow">${label}: <b>${value}</b>${unit} מתוך ${tg[key].target}${unit}</span><b>${inv.parts[key]}/${tg[key].points}</b></li>`;
+  const STATES = { completed: "✓ הושלם", learning: "◐ בלמידה", not_started: "○ לא התחיל/ה" };
+  const layer = document.createElement("div");
+  layer.className = "mx-layer fb-layer st-layer";
+  layer.innerHTML = `<div class="mx-scrim" data-close></div>
+    <div class="mx-sheet" role="dialog" aria-modal="true" aria-labelledby="st-title">
+      <div class="mx-shtop"><h3 id="st-title" dir="ltr">${esc(c.email)}</h3><div class="mx-shacts"><button type="button" class="mx-x" data-close aria-label="סגירה">✕</button></div></div>
+      ${!c.signed_in ? `<p class="muted">עוד לא נכנס/ה לאפליקציה.</p>` : ""}
+      <h4>השקעה: ${inv.score} · ${investWord(inv.score)}</h4>
+      <ul class="plain st-parts">${part("days", "ימים פעילים", w.days, "")}${part("minutes", "זמן תרגול", w.minutes, " דק׳")}${part("answers", "תרגילים", w.answers, "")}</ul>
+      <h4>מוכנות למבחן</h4>
+      ${t ? `<p>${t.forecast ? `ציון צפוי <b>${t.forecast.grade}</b> <span class="muted">(טווח ${t.forecast.low}–${t.forecast.high}, לפי ${t.forecast.answers} תשובות)</span>` : "אין עדיין מספיק נתונים לציון צפוי."}</p>
+        <ul class="plain st-parts"><li><span class="grow">שליטה בחומר המבחן</span><b>${dash(t.mastery)}${t.mastery === null ? "" : "%"}</b></li>
+          <li><span class="grow">מבחני תרגול: הטוב ביותר${t.practices ? ` (${t.practices})` : ""}</span><b>${dash(t.practice)}</b></li>
+          <li><span class="grow">סימולציות: הטובה ביותר${t.simulations ? ` (${t.simulations})` : ""}</span><b>${dash(t.simulation)}</b></li>
+          <li><span class="grow">מדד המוכנות</span><b>${t.readiness.number} · ${esc(t.readiness.label)}</b></li></ul>` : `<p class="muted">עוד לא נקבע מבחן קרוב לכיתה.</p>`}
+      <h4>7 הימים האחרונים</h4>${dayTable(c.week.daily.length ? { daily: c.week.daily } : { daily: [] })}
+      <p class="muted">מתחילת השנה: ${c.total.answers} תרגילים, ${minutes(c.total.minutes)}${c.last_day ? ` · פעילות אחרונה ${shortDate(c.last_day)}` : ""}</p>
+      <h4>שיעורים: ${c.completed} מתוך ${c.lessons.length} הושלמו${c.behind ? ` · ${c.behind} בפיגור` : ""}</h4>
+      <ul class="plain st-lessons">${[...c.lessons.filter(l => l.behind), ...c.lessons.filter(l => !l.behind && l.state !== "not_started")].map(l =>
+        `<li class="${l.behind ? "behind" : ""}"><span class="grow">${fmt(l.name)}${l.behind ? ` <span class="warn">⏰ בפיגור</span>` : ""}</span>
+        <span class="muted">${STATES[l.state]}${l.state === "learning" ? ` · ${l.percent}%` : ""}</span></li>`).join("")}</ul>
+      ${(() => { const rest = c.lessons.filter(l => !l.behind && l.state === "not_started"); return rest.length ? `<p class="muted">עוד ${rest.length} שיעורים שלא התחילו (ושעוד לא הגיע מועדם).</p>` : ""; })()}
+    </div>`;
+  document.body.append(layer);
+  const close = () => { layer.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  layer.addEventListener("click", e => { if (e.target.closest("[data-close]")) close(); });
+  document.addEventListener("keydown", onKey);
+  layer.querySelector(".mx-x").focus();
+}
+
+async function showStudents(classId) {
+  await swr(`/api/classes/${classId}/students`, data => {
+    const here = document.getElementById("students-view");
+    if (!here || chosen.view !== "students") return;
+    const draw = () => {
+      here.innerHTML = cardsPage(data);
+      here.querySelector("#st-sort")?.addEventListener("change", e => { chosen.sort = e.target.value; draw(); });
+      here.querySelectorAll("[data-card]").forEach(b => b.addEventListener("click", () => detailSheet(data.students[Number(b.dataset.card)], data)));
+    };
+    draw();
+  });
+}
+
 async function showActivity(classId) {
   const slot = document.getElementById("activity-view");
   if (!slot) return;
@@ -90,7 +179,8 @@ async function showActivity(classId) {
 function page(ctx, classes, data) {
   const periodTabs = chosen.view !== "lessons" ? "" : `<div class="subtabs" id="period-tabs" role="group" aria-label="תקופה">${data.periods.map(p =>
     `<button type="button" data-period="${p.id}" aria-pressed="${p.id === data.period}">${p.label}${p.current ? " (עכשיו)" : ""}</button>`).join("")}</div>`;
-  const body = chosen.view === "readiness" ? readiness(data) : chosen.view === "activity" ? `<div id="activity-view"><p class="muted">טוענים…</p></div>` : lessonsView(data);
+  const body = chosen.view === "students" ? `<div id="students-view"><p class="muted">טוענים…</p></div>`
+    : chosen.view === "readiness" ? readiness(data) : chosen.view === "activity" ? `<div id="activity-view"><p class="muted">טוענים…</p></div>` : lessonsView(data);
   ctx.draw(`${ctx.tabs("progress")}<section id="progress"><h2>התקדמות</h2>
     ${classes.length > 1 ? `<label for="class-pick">כיתה</label><select id="class-pick">${classes.map(c => `<option value="${c.id}"${c.id === data.class.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<p class="muted">${esc(data.class.name)}</p>`}
     <div class="subtabs" id="view-tabs" role="group" aria-label="תצוגה">${VIEWS.map(([id, label]) => `<button type="button" data-view="${id}" aria-pressed="${id === chosen.view}">${label}</button>`).join("")}</div>
@@ -102,6 +192,7 @@ function page(ctx, classes, data) {
     if (view) { chosen.view = view; page(ctx, classes, data); }                       // the same data, another view
   });
   if (chosen.view === "activity") showActivity(data.class.id);
+  if (chosen.view === "students") showStudents(data.class.id);
   document.getElementById("period-tabs")?.addEventListener("click", e => {
     const period = Number(e.target.closest("[data-period]")?.dataset.period);
     if (period) show(ctx, data.class.id, period);

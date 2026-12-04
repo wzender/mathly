@@ -144,12 +144,20 @@ def class_activity(class_id: int, request: Request, days: int = 14, user: dict =
     if days not in ACTIVITY_DAYS:
         raise HTTPException(422, "טווח לא מוכר")
     klass = _my_class(request, user, class_id)
-    store, here, today = request.app.state.store, reads.of(request), clock.school_day()
+    today = clock.school_day()
+    members = request.app.state.store.members(klass["id"])
+    prime_students(request, [m["user_id"] for m in members if m["user_id"]], kinds=TEST_KINDS)
+    students = activity_rows(request, members, days, today)
+    students.sort(key=lambda s: (-s["recent"]["answers"], s["email"]))
+    return {"class": {"id": klass["id"], "name": klass["name"]}, "days": days, "since": date(school_year(today), 9, 1).isoformat(), "students": students}
+
+
+def activity_rows(request: Request, members: list[dict], days: int, today: date) -> list[dict]:
+    """Each member's activity (as class_activity): the totals since the school year began, the last `days` days and each of those days."""
+    store, here = request.app.state.store, reads.of(request)
     start = date(school_year(today), 9, 1)
     first = today - timedelta(days=days - 1)
-    members = store.members(klass["id"])
     ids = [m["user_id"] for m in members if m["user_id"]]
-    prime_students(request, ids, kinds=TEST_KINDS)
     practice: dict[str, dict[date, dict]] = {}
     for r in store.daily_practice(ids, start):
         practice.setdefault(r["user_id"], {})[r["day"]] = r
@@ -182,5 +190,74 @@ def class_activity(class_id: int, request: Request, days: int = 14, user: dict =
                          "recent": total([by_day.get(d, empty) for d in recent]), "last_day": max(active).isoformat() if active else None,
                          "daily": [{"day": d.isoformat(), **{k: v for k, v in by_day.get(d, empty).items() if k != "seconds"},
                                     "minutes": round(by_day.get(d, empty)["seconds"] / 60)} for d in recent]})
-    students.sort(key=lambda s: (-s["recent"]["answers"], s["email"]))
-    return {"class": {"id": klass["id"], "name": klass["name"]}, "days": days, "since": start.isoformat(), "students": students}
+    return students
+
+
+# ---- the students as cards: a summary of each (the teacher's "תלמידים" view) ----
+
+WEEK = 7
+INVEST = {"days": (5, 40), "minutes": (90, 35), "answers": (70, 25)}   # over the week: (the target, its points); 100 in all
+
+
+def investment(week: dict) -> dict:
+    """How much the student put in over the last week, 0-100: active days (5 for 40 points), time (90 minutes for 35) and practice
+    (70 answers for 25), each up to its target. With each part, so the teacher sees what it is made of."""
+    parts = {k: round(points * min(1.0, week[k] / target)) for k, (target, points) in INVEST.items()}
+    return {"score": sum(parts.values()), "parts": parts, "targets": {k: {"target": t, "points": pts} for k, (t, pts) in INVEST.items()}}
+
+
+@router.get("/{class_id}/students")
+def class_students(class_id: int, request: Request, user: dict = Depends(need("class.teach"))) -> dict:
+    """A card for each student: the last 7 days (answers, right ones, time, active days, each day), the investment score, the forecast
+    grade for the class's nearest test with the readiness, and the lessons (completed, behind). The weakest first."""
+    from .realtests import forecast_for
+    klass = _my_class(request, user, class_id)
+    store, bank, here, today = request.app.state.store, request.app.state.bank, reads.of(request), clock.school_day()
+    members = store.members(klass["id"])
+    ids = [m["user_id"] for m in members if m["user_id"]]
+    here.prefetch(("curriculum",), ("tests_of_classes", [klass["id"]]))
+    prime_students(request, ids, kinds=TEST_KINDS)
+    activity = {a["email"]: a for a in activity_rows(request, members, WEEK, today)}
+    dates = here.curriculum()
+    wanted = set(klass.get("lessons") or [])
+    lessons = [l for l in bank.lessons_with_skills() if not wanted or l["id"] in wanted]
+    nearest = next((t for t in sorted(store.tests_of_classes([klass["id"]]), key=lambda t: t["date"]) if t["date"] >= today), None)
+    names = {l["id"]: l["name"] for l in bank.lessons}
+    cards = []
+    for m in members:
+        uid, act = m["user_id"], activity[m["email"]]
+        states = {p["skill_id"]: skill_state(p) for p in here.progress_of(uid)} if uid else {}
+        passed = {r["scope"] for r in (here.attempts_of(uid, "quiz") if uid else [])
+                  if r.get("submitted_at") and r["grade"] is not None and r["grade"] >= attempts.PASS_GRADE}
+        rows = []
+        for lesson in lessons:
+            skills = [s["id"] for s in lesson["skills"]]
+            mastered = sum(1 for s in skills if states.get(s) == MASTERED)
+            completed = lesson["id"] in passed or (bool(skills) and mastered == len(skills))
+            due = dates.get(lesson["id"])
+            started = completed or any(states.get(s, NOT_STARTED) != NOT_STARTED for s in skills)
+            rows.append({"id": lesson["id"], "name": lesson["name"], "state": "completed" if completed else "learning" if started else "not_started",
+                         "percent": round(100 * mastered / len(skills)) if skills else 0, "due_date": due.isoformat() if due else None,
+                         "behind": bool(due and due < today and not completed)})
+        test = None
+        if nearest:
+            facts = facts_for(request, uid, nearest, today)
+            f = forecast_for(request, uid, facts, today)
+            ready = readiness_for(facts)
+            covered = len(facts["covered"])
+            test = {"forecast": {k: f[k] for k in ("grade", "low", "high", "answers")} if f else None, "readiness": ready,
+                    "mastery": round(100 * facts["mastered"] / covered) if covered else None,
+                    "practice": ready["practice_best"], "practices": ready["practices"],
+                    "simulation": ready["simulation_best"], "simulations": ready["simulations"]}
+        week = {**act["recent"], "daily": act["daily"]}
+        cards.append({"email": m["email"], "signed_in": bool(uid), "week": week, "investment": investment(week),
+                      "last_day": act["last_day"], "total": act["total"], "test": test, "lessons": rows,
+                      "completed": sum(1 for r in rows if r["state"] == "completed"), "behind": sum(1 for r in rows if r["behind"])})
+    def needs_attention(c):                                              # the lower of investment and readiness first
+        f = (c["test"] or {}).get("forecast")
+        return (min(c["investment"]["score"], f["grade"] if f else 100), c["email"])
+    cards.sort(key=needs_attention)
+    return {"class": {"id": klass["id"], "name": klass["name"]}, "days": WEEK, "lessons": len(lessons),
+            "test": {"id": nearest["id"], "date": nearest["date"].isoformat(), "days_left": (nearest["date"] - today).days,
+                     "lessons": [names.get(i, i) for i in nearest["lessons"]]} if nearest else None,
+            "students": cards}
