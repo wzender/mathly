@@ -151,10 +151,10 @@ def test_home_shows_the_current_lesson_and_folds_the_past_and_the_coming_ones(br
         page.wait_for_selector("#lesson-map")
         assert page.locator("#play").get_attribute("href") == f"#/round/{lessons[2]}"            # the current lesson is the big button
         assert "השיעור הנוכחי" in page.inner_text("#play") and page.locator("#lesson-now").count() == 0   # and not again below it
-        assert "שיעור אחד בפיגור" in page.inner_text("#home-gaps") and page.get_attribute("#home-gaps", "href") == "#/gaps"
+        assert "שיעור אחד להשלמה" in page.inner_text("#home-gaps") and page.get_attribute("#home-gaps", "href") == "#/gaps"
         past = page.locator("#lessons-past")
         assert [n.get_attribute("data-lesson") for n in past.locator(".lnode").all()] == lessons[:2]
-        assert "שיעורים שעברו (2)" in past.locator("summary").inner_text() and "⏰ 1 בפיגור" in past.locator("summary").inner_text()
+        assert "שיעורים שעברו (2)" in past.locator("summary").inner_text() and "⏰ 1 להשלמה" in past.locator("summary").inner_text()
         assert not past.locator(".lnode").first.is_visible()                                    # folded until opened
         past.locator("summary").click()
         assert past.locator(".lnode").first.is_visible()
@@ -197,10 +197,10 @@ def test_closing_the_gaps_from_home_is_a_practice_test_and_a_lesson_at_90_is_no_
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        assert "שיעור אחד בפיגור" in page.inner_text("#home-gaps") and f"{n} שאלות" in page.inner_text("#home-gaps")
+        assert "שיעור אחד להשלמה" in page.inner_text("#home-gaps") and f"{n} שאלות" in page.inner_text("#home-gaps")
         page.click("#home-gaps")
         page.wait_for_selector("#qz-q")
-        assert "מבחן השלמת פיגור" in page.inner_text(".mx-sheet") and f"מתוך {n}" in page.inner_text("#qz-count")
+        assert "מבחן השלמה" in page.inner_text(".mx-sheet") and f"מתוך {n}" in page.inner_text("#qz-count")
         assert page.evaluate("location.hash").startswith("#/gaps/")
         for i in range(n):
             key = page.get_attribute("#qz-q", "data-key")
@@ -217,4 +217,58 @@ def test_closing_the_gaps_from_home_is_a_practice_test_and_a_lesson_at_90_is_no_
         page.click(".qz-actions [data-close]")
         page.wait_for_function("!document.querySelector('#home-gaps')")                             # nothing behind any more
         assert all(store.get_progress(KID_ID, s["id"])["mastered_at"] for s in small.skills if s["unit"] == lessons[1])
+        assert page.errors == []
+
+
+def welcome_page(browser, url):
+    page = offline_formulas(browser.new_page(viewport=PHONE))
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script("window.__welcome = true;")                                           # tests see no welcome unless they ask
+    page.goto(url)
+    page.fill("#email", KID)
+    page.click("#dev button")
+    page.errors = errors
+    return page
+
+
+def test_a_new_visit_welcomes_with_completing_and_readiness_and_the_ones_not_chosen_stay_on_top(browser, bank):
+    app, store, small, lessons = world(bank)
+    store.set_lesson_dates({lessons[1]: clock.school_day() - timedelta(days=3)})               # one lesson to complete
+    klass = store.classes()[0]
+    store.create_test(klass["id"], clock.school_day() + timedelta(days=6), lessons[:2], TEACHER, created_at=clock.now() - timedelta(days=20))
+    with running(app) as url:
+        page = welcome_page(browser, url)
+        to_home(page)
+        page.wait_for_selector("#welcome")
+        sheet = page.inner_text("#welcome")
+        assert "שיעור אחד להשלמה" in sheet and "מבחן השלמה" in sheet and "פיגור" not in sheet
+        assert page.locator("#welcome a[data-suggest=catchup]").get_attribute("href") == "#/gaps"
+        assert page.locator("#welcome a[data-suggest=ready]").get_attribute("href").startswith("#/round/")
+        page.click("#welcome .sg-later button")                                                 # later: both stay at the top of home
+        page.wait_for_selector("#home-suggest")
+        assert page.locator("#home-suggest [data-suggest]").count() == 2 and page.locator("#home-gaps").count() == 0   # not twice
+        page.click("#home-suggest [data-suggest=ready]")                                       # one chosen: it goes
+        page.wait_for_selector(".round-layer #ex-q")
+        page.click(".mx-x")
+        page.wait_for_function("!document.querySelector('.round-layer')")
+        page.wait_for_selector("#home-suggest")
+        assert [a.get_attribute("data-suggest") for a in page.locator("#home-suggest [data-suggest]").all()] == ["catchup"]
+        page.reload()                                                                           # the same visit: no sheet again
+        page.wait_for_selector("#lesson-map")
+        page.wait_for_timeout(300)
+        assert page.locator("#welcome").count() == 0 and page.locator("#home-suggest [data-suggest=catchup]").count() == 1
+        assert page.errors == []
+
+
+def test_with_nothing_to_complete_the_welcome_compliments(browser, bank):
+    app, store, small, lessons = world(bank)
+    with running(app) as url:
+        page = welcome_page(browser, url)
+        to_home(page)
+        page.wait_for_selector("#welcome")
+        assert "כל השיעורים בקצב" in page.inner_text("#welcome") and page.locator("#welcome a[data-suggest=catchup]").count() == 0
+        page.click("#welcome .mx-x")
+        page.wait_for_selector("#home-suggest")
+        assert [a.get_attribute("data-suggest") for a in page.locator("#home-suggest [data-suggest]").all()] == ["ready"]   # the compliment is not a task
         assert page.errors == []

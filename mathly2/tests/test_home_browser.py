@@ -601,7 +601,7 @@ def test_the_raise_the_grade_button_lists_the_ways_with_their_points_and_links_t
         page.click("#home-improve")
         page.wait_for_selector("#imp-list")
         sheet = page.inner_text(".imp-layer")
-        assert "המשימה של היום" in sheet and "0/10 תשובות" in sheet and "מבחן השלמת פיגור" in sheet
+        assert "המשימה של היום" in sheet and "0/10 תשובות" in sheet and "מבחן השלמה" in sheet
         assert "מבחן תרגול" in sheet and "מבחן סימולציה" in sheet and "תרגול מהיר" in sheet
         rounds = page.locator(".imp-item[href^='#/round/']")
         assert rounds.count() >= 2 and "+" in rounds.nth(1).inner_text()                         # the rounds with their points
