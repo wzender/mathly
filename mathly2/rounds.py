@@ -281,7 +281,7 @@ def onthego_start(request: Request, user: dict = Depends(learner), subject: str 
             return view(request, row)
     today = clock.school_day()
     class_ids = [c["id"] for c in my_classes(request, user)]
-    nearest = next((t for t in here.tests_of_classes(class_ids) if t["date"] >= today and t.get("subject_id", "math") == subject), None)
+    nearest = next((t for t in here.tests_of_classes(class_ids, False, uid) if t["date"] >= today and t.get("subject_id", "math") == subject), None)
     states = {p["skill_id"]: skill_state(p) for p in here.progress_of(uid)}
     used = Counter(q["key"] for row in mine for q in row["questions"])
     drawn = onthego.draw(bank, request.app.state.onthego, onthego_lessons(request, user, subject), states,

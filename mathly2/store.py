@@ -73,7 +73,7 @@ TEST_FIELDS = {"date", "lessons", "note", "questions", "minutes", "subject_id"}
 CLASS_FIELDS = {"name", "lessons", "teacher_email", "ai_enabled", "ai_daily_checks", "subjects"}
 SUBJECT_FIELDS = {"name", "icon", "position"}
 LESSON_FIELDS = {"subject_id", "position", "draft", "published", "status", "failure", "files", "published_at"}
-AI_FEATURES = ("photo", "check", "worksheet", "prompter")      # m2_ai_usage.feature (the database checks the same list)
+AI_FEATURES = ("photo", "check", "worksheet", "prompter", "notice")      # m2_ai_usage.feature (the database checks the same list)
 PROMPTER_FIELDS = {"title", "body", "outline"}
 MATH = {"id": "math", "name": "מתמטיקה", "icon": "∑", "position": 0, "created_by": "setup"}
 
@@ -95,11 +95,16 @@ def _check_test(fields: dict) -> None:
         raise ValueError("a test covers at least one lesson")
 
 
+def _shown(row: dict, owner: str | None) -> bool:
+    """A class's test is everyone's; a personal test (owner_id) is only its owner's."""
+    return not row.get("owner_id") or row["owner_id"] == owner
+
+
 def _test_row(row: dict) -> dict:
     """A database row as the in-memory store gives it: a real date and datetimes, a plain list."""
     day = row["date"] if isinstance(row["date"], date) else date.fromisoformat(str(row["date"])[:10])
     return {**row, "date": day, "lessons": list(row.get("lessons") or []), "subject_id": row.get("subject_id") or "math",
-            "created_at": _when(row["created_at"]), "removed_at": _when(row.get("removed_at"))}
+            "owner_id": row.get("owner_id"), "created_at": _when(row["created_at"]), "removed_at": _when(row.get("removed_at"))}
 
 
 PICTURE_KINDS = ("page", "answer", "help", "work")
@@ -552,12 +557,12 @@ class InMemoryStore:
     # --- real tests (a teacher sets them for a class) ---
 
     def create_test(self, class_id: int, test_day: date, lessons: list[str], created_by: str, *, note: str = "", questions: int = 12,
-                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math") -> dict:
+                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math", owner_id: str | None = None) -> dict:
         fields = {"lessons": list(lessons), "questions": questions, "minutes": minutes, "subject_id": subject_id}
         _check_test(fields)
         with self._lock:
             row = {"id": next(self._ids), "class_id": class_id, "date": test_day, **fields, "note": note, "created_by": created_by,
-                   "created_at": created_at or datetime.now(timezone.utc), "removed_at": None}
+                   "created_at": created_at or datetime.now(timezone.utc), "removed_at": None, "owner_id": owner_id}
             self._tests[row["id"]] = row
             return dict(row, lessons=list(row["lessons"]))
 
@@ -587,11 +592,11 @@ class InMemoryStore:
             row["removed_at"] = at or datetime.now(timezone.utc)
             return True
 
-    def tests_of_classes(self, class_ids, include_removed: bool = False) -> list[dict]:
-        """The tests of these classes, the nearest date first."""
+    def tests_of_classes(self, class_ids, include_removed: bool = False, owner: str | None = None) -> list[dict]:
+        """The tests of these classes, the nearest date first: the class's own, and the personal tests of `owner` (none by default)."""
         wanted = set(class_ids)
         with self._lock:
-            rows = [r for r in self._tests.values() if r["class_id"] in wanted and (include_removed or not r["removed_at"])]
+            rows = [r for r in self._tests.values() if r["class_id"] in wanted and (include_removed or not r["removed_at"]) and _shown(r, owner)]
             return [dict(r, lessons=list(r["lessons"])) for r in sorted(rows, key=lambda r: (r["date"], r["id"]))]
 
     # --- pictures, assignments and submissions (written work) ---
@@ -829,6 +834,10 @@ class InMemoryStore:
     def ai_usage_rows(self) -> list[dict]:
         with self._lock:
             return [dict(r) for r in self._ai_usage]
+
+    def ai_usage_count(self, user_id: str, feature: str, since: datetime) -> int:
+        with self._lock:
+            return sum(1 for r in self._ai_usage if r.get("user_id") == user_id and r["feature"] == feature and r["created_at"] >= since)
 
     # --- photo requests and push subscriptions ---
 
@@ -1421,10 +1430,12 @@ class SupabaseStore:
     # --- real tests ---
 
     def create_test(self, class_id: int, test_day: date, lessons: list[str], created_by: str, *, note: str = "", questions: int = 12,
-                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math") -> dict:
+                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math", owner_id: str | None = None) -> dict:
         fields = {"lessons": list(lessons), "questions": questions, "minutes": minutes}
         _check_test(fields)
         body = {"class_id": class_id, "date": test_day.isoformat(), **fields, "note": note, "created_by": created_by}
+        if owner_id:                                          # a personal test (the column comes with 20261207090000_m2_personal_tests)
+            body["owner_id"] = owner_id
         if subject_id != "math":                              # math is the column's default (tests work before the migration too)
             body["subject_id"] = subject_id
         if created_at:
@@ -1450,14 +1461,15 @@ class SupabaseStore:
         stamp = (at or datetime.now(timezone.utc)).isoformat()
         return bool(self._request("PATCH", "m2_tests", {"id": self._eq(test_id), "removed_at": "is.null"}, {"removed_at": stamp}, returning=True))
 
-    def tests_of_classes(self, class_ids, include_removed: bool = False) -> list[dict]:
+    def tests_of_classes(self, class_ids, include_removed: bool = False, owner: str | None = None) -> list[dict]:
         ids = sorted(set(class_ids))
         if not ids:
             return []
         params = {"class_id": f"in.({','.join(str(i) for i in ids)})", "select": "*", "order": "date,id"}
         if not include_removed:
             params["removed_at"] = "is.null"
-        return [_test_row(r) for r in self._request("GET", "m2_tests", params)]
+        # filtered here, not in the query: it works before the owner_id column exists
+        return [_test_row(r) for r in self._request("GET", "m2_tests", params) if _shown(r, owner)]
 
     # --- pictures, assignments and submissions (written work) ---
 
@@ -1666,6 +1678,11 @@ class SupabaseStore:
 
     def ai_usage_rows(self) -> list[dict]:
         return self._request("GET", "m2_ai_usage", {"select": "*", "order": "created_at"})
+
+    def ai_usage_count(self, user_id: str, feature: str, since: datetime) -> int:
+        rows = self._request("GET", "m2_ai_usage", {"user_id": self._eq(user_id), "feature": self._eq(feature),
+                                                    "created_at": f"gte.{since.isoformat()}", "select": "id"})
+        return len(rows)
 
     # --- photo requests and push subscriptions ---
 
