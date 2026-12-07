@@ -55,7 +55,7 @@ export async function show(me, rawView) {
       } else if (where === "/photoq" || where.startsWith("/photoq/")) {        // a photographed question (photoq.js), over the home
         exercise.close(); quiz.close();
         photoq = await import("./photoq.js");
-        if (!document.getElementById("lesson-map")) await home.show(view);
+        if (!document.getElementById("lesson-map") && !document.getElementById("shared-page")) await home.show(view);   // a share's exercise: over its page
         if (where === "/photoq") await photoq.showList(); else await photoq.open(decodeURIComponent(where.slice(8)));
       } else if (where === "/gaps" || where.startsWith("/gaps/")) {           // closing the gaps: a practice test over the home
         exercise.close();
@@ -94,6 +94,9 @@ export async function show(me, rawView) {
       } else if (where === "/share") {                                       // a message shared from WhatsApp (share.js), or pasted
         exercise.close(); quiz.close();
         await (await import("./share.js")).show(view);
+      } else if (where.startsWith("/shared/")) {                              // homework or material saved from a share: its exercises
+        exercise.close(); quiz.close();
+        await (await import("./share.js")).showOne(view, decodeURIComponent(where.slice(8)));
       } else if (where === "/submissions") {
         exercise.close(); quiz.close();
         await (await import("./submissions.js")).show(view);

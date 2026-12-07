@@ -2,6 +2,7 @@
 // request in one of three modes (balanced, focused on the skills that were hard, or skills picked by hand), and the trail of the tests
 // handed in with what each one added.
 import { api } from "./api.js";
+import { sharedBody, wirePages } from "./share.js";
 import { esc, fmt } from "./math.js";
 import { countUp, forecastMeter, readinessMeter } from "./home.js";
 import { daysText, forSubject, homeHref, setSubject, shortDate, tabs } from "./ui.js";
@@ -99,12 +100,14 @@ export async function show(view, id, focus = "") {
       ${test.personal ? `<p class="muted" id="personal-test">📩 הוספתם את המבחן הזה מהודעה של המורה · רק אתם רואים אותו
         <button type="button" class="link" id="personal-remove">מחיקה</button></p>` : ""}
       ${test.forecast ? forecastMeter(test.forecast, test.id, { id: "card-forecast", detail: true }) : ""}${readinessMeter(test)}${how(test.readiness)}</section>
+    ${(test.material || []).map(m => `<section class="card share-material" data-shared="${esc(m.id)}"><h3>📎 ${fmt(m.title)}</h3>${sharedBody(m)}</section>`).join("")}
     ${simulationCard(test)}
     ${practiceCard(test)}
     ${trailCard(test)}
     ${others.length ? `<section class="card"><h3>מבחנים נוספים</h3><ul class="plain" id="other-tests">${others.map(t => `<li><a href="#/test/${t.id}">${shortDate(t.date)} · ${t.lessons.map(l => fmt(l.name)).join(", ")}</a>
       <span class="muted">${daysText(t.days_left)} · מוכנות ${t.readiness.number}</span></li>`).join("")}</ul></section>` : ""}`);
   wire(test);
+  document.querySelectorAll(".share-material").forEach(wirePages);
   document.getElementById("personal-remove")?.addEventListener("click", async () => {
     if (!confirm("למחוק את המבחן שהוספתם?")) return;
     await api(`/api/my-tests/${encodeURIComponent(test.id)}`, { method: "DELETE" });

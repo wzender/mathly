@@ -170,6 +170,22 @@ PHOTO_QUESTION_DEFAULTS = {"class_id": None, "subject_id": "math", "picture_id":
                            "revealed": 0, "max_grade": 100}
 
 
+SHARED_FIELDS = {"subject_id", "state", "kind", "title", "note", "text", "due_date", "test_id", "pictures", "exercises", "questions", "removed_at"}
+SHARED_DEFAULTS = {"subject_id": "math", "state": "draft", "kind": "other", "title": "", "note": "", "text": "", "due_date": None, "test_id": None,
+                   "pictures": [], "exercises": [], "questions": [], "removed_at": None}
+
+
+def _shared_row(r: dict) -> dict:
+    due = r.get("due_date")
+    return {**SHARED_DEFAULTS, **r, "due_date": due if isinstance(due, date) or due is None else date.fromisoformat(str(due)[:10]),
+            "pictures": [str(x) for x in r.get("pictures") or []], "questions": [str(x) for x in r.get("questions") or []],
+            "exercises": list(r.get("exercises") or []), "created_at": _when(r.get("created_at")), "removed_at": _when(r.get("removed_at"))}
+
+
+def _shared_body(fields: dict) -> dict:
+    return {k: (v.isoformat() if isinstance(v, (date, datetime)) else v) for k, v in fields.items()}
+
+
 def _photo_question_row(r: dict) -> dict:
     return {**PHOTO_QUESTION_DEFAULTS, **r, "created_at": _when(r.get("created_at")), "decided_at": _when(r.get("decided_at")),
             "checked_at": _when(r.get("checked_at"))}
@@ -199,6 +215,7 @@ class InMemoryStore:
         self._answers: list[dict] = []
         self._feedback: list[dict] = []
         self._photo_questions: dict[str, dict] = {}
+        self._shared: dict[str, dict] = {}
         self._tutor_chats: dict[tuple, dict] = {}
         self._comets: dict[str, dict[str, str]] = {}       # user_id -> {comet_id: caught_at}
         self._attempts: dict[str, dict] = {}                # attempt id -> row
@@ -474,6 +491,37 @@ class InMemoryStore:
         with self._lock:
             return sum(1 for r in self._photo_questions.values() if r["user_id"] == user_id and r["picture_id"] and r["created_at"] >= since)
 
+    # --- what a student shared from the teacher's WhatsApp (shared.py) ---
+
+    def create_shared(self, user_id: str, at: datetime, **fields) -> dict:
+        unknown = set(fields) - SHARED_FIELDS
+        if unknown:
+            raise ValueError(f"unknown shared fields {sorted(unknown)}")
+        with self._lock:
+            row = {**SHARED_DEFAULTS, **fields, "id": str(uuid.uuid4()), "user_id": user_id, "created_at": at}
+            self._shared[row["id"]] = row
+            return _shared_row(row)
+
+    def get_shared(self, shared_id: str) -> dict | None:
+        with self._lock:
+            row = self._shared.get(str(shared_id))
+            return _shared_row(row) if row else None
+
+    def save_shared(self, shared_id: str, **fields) -> dict:
+        unknown = set(fields) - SHARED_FIELDS
+        if unknown:
+            raise ValueError(f"unknown shared fields {sorted(unknown)}")
+        with self._lock:
+            row = self._shared[str(shared_id)]
+            row.update(fields)
+            return _shared_row(row)
+
+    def shared_of(self, user_id: str) -> list[dict]:
+        """The student's saved shares, not removed, the newest first."""
+        with self._lock:
+            rows = [_shared_row(r) for r in self._shared.values() if r["user_id"] == user_id and r["state"] == "saved" and not r["removed_at"]]
+        return sorted(rows, key=lambda r: r["created_at"], reverse=True)
+
     # --- the AI tutor's conversations on practice questions (practice_tutor.py) ---
 
     def add_tutor_messages(self, user_id: str, skill_id: str, question_key: str, day: date, messages: list[dict], helped: bool, at: datetime) -> dict:
@@ -636,7 +684,8 @@ class InMemoryStore:
                     "submissions": sorted(s["id"] for s in self._submissions.values() if pid in s["pictures"]),
                     "requests": sorted(r["id"] for r in self._requests.values() if r["picture_id"] == pid),
                     "ai_requests": sorted(r["id"] for r in self._ai.values() if r["picture_id"] == pid),
-                    "work": sorted(f"{w['ref']}:{w['question_key']}" for w in self._work.values() if w["picture_id"] == pid)}
+                    "work": sorted(f"{w['ref']}:{w['question_key']}" for w in self._work.values() if w["picture_id"] == pid),
+                    "shared": sorted(r["id"] for r in self._shared.values() if pid in r["pictures"] and not r["removed_at"])}
 
     # --- the work on the board: one picture per student, attempt (or "practice") and question ---
 
@@ -1510,7 +1559,15 @@ class SupabaseStore:
                 "submissions": sorted(r["id"] for r in self._request("GET", "m2_submissions", {"pictures": f"cs.{{{pid}}}", "select": "id"})),
                 "requests": sorted(r["id"] for r in self._request("GET", "m2_photo_requests", {"picture_id": self._eq(pid), "select": "id"})),
                 "ai_requests": sorted(r["id"] for r in self._request("GET", "m2_ai_requests", {"picture_id": self._eq(pid), "select": "id"})),
-                "work": sorted(f"{r['ref']}:{r['question_key']}" for r in self._request("GET", "m2_work", {"picture_id": self._eq(pid), "select": "ref,question_key"}))}
+                "work": sorted(f"{r['ref']}:{r['question_key']}" for r in self._request("GET", "m2_work", {"picture_id": self._eq(pid), "select": "ref,question_key"})),
+                "shared": self._shared_refs(pid)}
+
+    def _shared_refs(self, pid: str) -> list[str]:
+        """The shares that keep a picture. Before the m2_shared migration the question fails: the picture counts as kept, never as an orphan."""
+        try:
+            return sorted(str(r["id"]) for r in self._request("GET", "m2_shared", {"pictures": f"cs.{{{pid}}}", "removed_at": "is.null", "select": "id"}))
+        except Exception:
+            return ["unknown"]
 
     def save_work(self, user_id: str, ref: str, question_key: str, skill_id: str, picture_id: str, at: datetime | None = None) -> str | None:
         where = {"user_id": self._eq(user_id), "ref": self._eq(ref), "question_key": self._eq(question_key), "select": "picture_id"}
@@ -2039,6 +2096,36 @@ class SupabaseStore:
         rows = self._request("GET", "m2_photo_questions", {"user_id": self._eq(user_id), "picture_id": "not.is.null",
                                                            "created_at": f"gte.{since.isoformat()}", "select": "id"})
         return len(rows)
+
+    def create_shared(self, user_id: str, at: datetime, **fields) -> dict:
+        unknown = set(fields) - SHARED_FIELDS
+        if unknown:
+            raise ValueError(f"unknown shared fields {sorted(unknown)}")
+        rows = self._request("POST", "m2_shared", None, {**_shared_body(fields), "user_id": user_id, "created_at": at.isoformat()}, returning=True)
+        return _shared_row(rows[0])
+
+    def get_shared(self, shared_id: str) -> dict | None:
+        try:
+            rows = self._request("GET", "m2_shared", {"id": self._eq(shared_id), "select": "*"})
+        except urllib.error.HTTPError as exc:
+            if exc.code in (400, 404):                          # not a uuid
+                return None
+            raise
+        return _shared_row(rows[0]) if rows else None
+
+    def save_shared(self, shared_id: str, **fields) -> dict:
+        unknown = set(fields) - SHARED_FIELDS
+        if unknown:
+            raise ValueError(f"unknown shared fields {sorted(unknown)}")
+        rows = self._request("PATCH", "m2_shared", {"id": self._eq(shared_id)}, _shared_body(fields), returning=True)
+        if not rows:
+            raise KeyError(shared_id)
+        return _shared_row(rows[0])
+
+    def shared_of(self, user_id: str) -> list[dict]:
+        rows = self._request("GET", "m2_shared", {"user_id": self._eq(user_id), "state": "eq.saved", "removed_at": "is.null",
+                                                  "select": "*", "order": "created_at.desc", "limit": "100"})
+        return [_shared_row(r) for r in rows]
 
     def add_tutor_messages(self, user_id: str, skill_id: str, question_key: str, day: date, messages: list[dict], helped: bool, at: datetime) -> dict:
         where = {"user_id": self._eq(user_id), "skill_id": self._eq(skill_id), "question_key": self._eq(question_key), "day": self._eq(day.isoformat())}

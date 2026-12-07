@@ -16,12 +16,16 @@ self.addEventListener("fetch", event => {
     try {
       const form = await event.request.formData();
       const cache = await caches.open(SHARED);
-      await cache.delete("/share/photo");
+      for (const old of await cache.keys()) await cache.delete(old);
       const text = ["title", "text", "url"].map(k => String(form.get(k) || "").trim()).filter(Boolean)
         .filter((v, i, all) => all.indexOf(v) === i).join("\n");
-      await cache.put("/share/data", new Response(JSON.stringify({ text, at: Date.now() }), { headers: { "Content-Type": "application/json" } }));
-      const photo = form.getAll("photo").find(f => f && f.size);
-      if (photo) await cache.put("/share/photo", new Response(photo, { headers: { "Content-Type": photo.type || "image/jpeg" } }));
+      const files = form.getAll("files").filter(f => f && f.size).slice(0, 10);    // photos and PDFs
+      for (const [i, f] of files.entries()) {
+        const type = f.type || (/\.pdf$/i.test(f.name || "") ? "application/pdf" : "image/jpeg");
+        await cache.put(`/share/file/${i}`, new Response(f, { headers: { "Content-Type": type } }));
+      }
+      const listed = files.map((f, i) => ({ path: `/share/file/${i}`, name: f.name || "" }));
+      await cache.put("/share/data", new Response(JSON.stringify({ text, files: listed, at: Date.now() }), { headers: { "Content-Type": "application/json" } }));
     } catch { /* nothing kept: the page says so */ }
     return Response.redirect("/#/share", 303);
   })());

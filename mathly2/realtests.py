@@ -403,7 +403,9 @@ def _student_test(request: Request, user: dict, test_id: int) -> dict:
 @router.get("/tests/{test_id}")
 def test_card(test_id: int, request: Request, user: dict = Depends(learner)) -> dict:
     reads.of(request).prefetch(("get_test", test_id), *_student_reads(user["id"]))
-    return card(request, user["id"], _student_test(request, user, test_id), clock.school_day())
+    test = _student_test(request, user, test_id)
+    from . import shared
+    return {**card(request, user["id"], test, clock.school_day()), "material": shared.of_test(request, user["id"], test["id"]) if test.get("owner_id") else []}
 
 
 # ---- starting a practice test or a simulation (reading, answering and submitting use the /api/attempts routes) ----

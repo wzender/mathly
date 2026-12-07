@@ -60,6 +60,11 @@ NEEDS = {   # (method, path) -> permission
     ("POST", "/api/shared/read"): "path.use",
     ("POST", "/api/my-tests"): "path.use",
     ("DELETE", "/api/my-tests/{test_id}"): "path.use",
+    ("POST", "/api/shared/files"): "path.use",
+    ("POST", "/api/shared/{shared_id}/save"): "path.use",
+    ("GET", "/api/shared"): "path.use",
+    ("GET", "/api/shared/{shared_id}"): "path.use",
+    ("DELETE", "/api/shared/{shared_id}"): "path.use",
     ("POST", "/api/photo-questions/from-bank/{question_id}"): "path.use",
     ("GET", "/api/photo-questions/{question_id}"): "path.use",
     ("POST", "/api/photo-questions/{question_id}/submit"): "path.use",
@@ -170,7 +175,7 @@ def world():
 
 
 def call(client, method, path, email):
-    url = path.format(skill_id="t_ext", lesson_id="t", attempt_id="x", round_id="x", test_id="1", number="1", picture_id="x", assignment_id="1", submission_id="1", request_id="x", class_id="1", subject_id="math", index="0", text_id="00000000-0000-0000-0000-000000000000", feedback_id="1", question_id="00000000-0000-0000-0000-000000000000", email="someone@school.test", role="teacher")
+    url = path.format(skill_id="t_ext", lesson_id="t", attempt_id="x", round_id="x", test_id="1", number="1", picture_id="x", assignment_id="1", submission_id="1", request_id="x", class_id="1", subject_id="math", index="0", text_id="00000000-0000-0000-0000-000000000000", feedback_id="1", question_id="00000000-0000-0000-0000-000000000000", email="someone@school.test", role="teacher", shared_id="00000000-0000-0000-0000-000000000000")
     sends = method in ("POST", "PUT", "PATCH")
     return client.request(method, url, headers={"Authorization": f"Bearer dev:{email}"}, json={} if sends else None)
 

@@ -646,3 +646,17 @@ def test_a_personal_test_has_its_owner_and_a_notice_reading_is_counted(db):
     as_role(db, "service_role", f"insert into public.m2_tests(class_id, date, lessons, created_by) values ({cid}, '2026-12-21', '{{u1}}', 't@x')")
     assert as_role(db, "service_role", f"select owner_id::text from public.m2_tests where class_id = {cid} order by date") == [(u,), (None,)]
     as_role(db, "service_role", "insert into public.m2_ai_usage(feature, model, input_tokens, output_tokens, cost_usd) values ('notice', 'm', 1, 1, 0)")
+
+
+# --- what a student shared from the teacher's WhatsApp (20261208090000) ---
+
+def test_a_share_is_a_draft_then_saved_its_kinds_are_checked_and_it_is_server_only(db):
+    u = "00000000-0000-0000-0000-0000000000c2"
+    as_role(db, "service_role", f"insert into public.m2_shared(user_id, pictures) values ('{u}', '{{p1,p2}}')")
+    assert as_role(db, "service_role", f"select state, kind, exercises::text, questions from public.m2_shared where user_id = '{u}'") == [("draft", "other", "[]", [])]
+    assert as_role(db, "service_role", "select count(*) from public.m2_shared where pictures @> '{p2}'") == [(1,)]
+    with pytest.raises(psycopg.errors.CheckViolation):
+        as_role(db, "service_role", f"insert into public.m2_shared(user_id, kind) values ('{u}', 'party')")
+    for role in ("authenticated", "anon"):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            as_role(db, role, "select * from public.m2_shared")
