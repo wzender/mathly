@@ -150,6 +150,7 @@ SCHEMA_PROBES = [
     ("20261127090000_m2_tutor_chats", "m2_tutor_chats", "messages,helped"),
     ("20261207090000_m2_personal_tests", "m2_tests", "owner_id"),
     ("20261208090000_m2_shared", "m2_shared", "id,exercises,questions"),
+    ("20261209090000_m2_reminders", "m2_reminders", "user_id,day"),
 ]
 
 
@@ -218,6 +219,7 @@ class InMemoryStore:
         self._feedback: list[dict] = []
         self._photo_questions: dict[str, dict] = {}
         self._shared: dict[str, dict] = {}
+        self._reminders: dict[tuple[str, date], str] = {}
         self._tutor_chats: dict[tuple, dict] = {}
         self._comets: dict[str, dict[str, str]] = {}       # user_id -> {comet_id: caught_at}
         self._attempts: dict[str, dict] = {}                # attempt id -> row
@@ -939,6 +941,19 @@ class InMemoryStore:
     def push_subscriptions_of(self, user_id: str) -> list[dict]:
         with self._lock:
             return [dict(r) for r in self._subs.values() if r["user_id"] == user_id]
+
+    def push_subscribers(self) -> set[str]:
+        """The accounts with at least one phone subscribed to notifications."""
+        with self._lock:
+            return {r["user_id"] for r in self._subs.values()}
+
+    def claim_reminder(self, user_id: str, day: date, kind: str) -> bool:
+        """Take the evening's reminder for this student and day: False when it was already taken (sent, or decided against)."""
+        with self._lock:
+            if (user_id, day) in self._reminders:
+                return False
+            self._reminders[(user_id, day)] = kind
+            return True
 
     def delete_push_subscription(self, endpoint: str) -> bool:
         with self._lock:
@@ -1785,6 +1800,14 @@ class SupabaseStore:
 
     def push_subscriptions_of(self, user_id: str) -> list[dict]:
         return [_stamped(r, "created_at") for r in self._request("GET", "m2_push_subscriptions", {"user_id": self._eq(user_id), "select": "*"})]
+
+    def push_subscribers(self) -> set[str]:
+        return {str(r["user_id"]) for r in self._request("GET", "m2_push_subscriptions", {"select": "user_id"})}
+
+    def claim_reminder(self, user_id: str, day: date, kind: str) -> bool:
+        rows = self._request("POST", "m2_reminders", {"on_conflict": "user_id,day"}, {"user_id": user_id, "day": day.isoformat(), "kind": kind},
+                             returning=True, upsert="ignore")
+        return bool(rows)
 
     def delete_push_subscription(self, endpoint: str) -> bool:
         return bool(self._request("DELETE", "m2_push_subscriptions", {"endpoint": self._eq(endpoint)}, returning=True))

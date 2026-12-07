@@ -660,3 +660,15 @@ def test_a_share_is_a_draft_then_saved_its_kinds_are_checked_and_it_is_server_on
     for role in ("authenticated", "anon"):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             as_role(db, role, "select * from public.m2_shared")
+
+
+# --- the evening reminder (20261209090000) ---
+
+def test_an_evening_reminder_is_claimed_once_a_student_and_day(db):
+    u = "00000000-0000-0000-0000-0000000000c3"
+    as_role(db, "service_role", f"insert into public.m2_reminders(user_id, day, kind) values ('{u}', '2026-12-08', 'mission')")
+    as_role(db, "service_role", f"insert into public.m2_reminders(user_id, day) values ('{u}', '2026-12-08') on conflict do nothing")
+    assert as_role(db, "service_role", f"select kind from public.m2_reminders where user_id = '{u}'") == [("mission",)]
+    for role in ("authenticated", "anon"):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            as_role(db, role, "select * from public.m2_reminders")
