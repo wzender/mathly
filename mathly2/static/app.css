@@ -944,6 +944,8 @@ body:has(#lesson-map) p:has(> #to-subjects) { margin-block: 0 4px; }
 .fc-way b { font-size: 24px; color: var(--ok, #6ee7a0); }
 .fc-way b::before { content: "↗ "; font-size: 16px; }
 .fc-mission { margin: 0; font-size: 13.5px; text-align: center; }
+.fc-gap { margin: 0; font-size: 13px; text-align: center; color: var(--muted); }
+.fc-gap b { color: var(--text); }
 .fc-mission b { color: var(--phase); }
 @media (prefers-reduced-motion: no-preference) {
   .fc-hero-strip.phase-sprint { animation: fc-pulse 2.4s ease-in-out infinite; }

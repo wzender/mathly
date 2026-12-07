@@ -143,8 +143,9 @@ function gradeRise(testId, grade) {
   return typeof before === "number" && grade > before ? grade - before : 0;
 }
 
-/** The nearest test as the home's hero: the days left and the held grade big (forecast.held: it starts 25 above the forecast, the
- *  daily mission keeps it, a day without it loses a quarter of the lead, and it meets the forecast by the test). Beside it, what today
+/** The nearest test as the home's hero: the days left and the held grade big (forecast.held: a target 25 above the forecast when the
+ *  test is set, the daily mission keeps it, a day without it loses a quarter of the gap; in the last week the forecast and the points
+ *  left to close show under it, and on the day the grade is the forecast itself). Beside it, what today
  *  decides: "✓ נשמר" once today's mission is done, else the grade tomorrow without it. The closer the test, the stronger the colours
  *  and the bigger the mission. The practice test and the simulation under it. */
 function forecastStrip(test, gaps = "") {
@@ -159,12 +160,14 @@ function forecastStrip(test, gaps = "") {
     : loss > 1 ? `<span class="fc-way fc-risk" id="home-way"><small>בלי המשימה</small><b>${h.tomorrow}</b><small>מחר, ${loss} פחות</small></span>`
     : `<span class="fc-way fc-risk" id="home-way"><small>משימת היום</small><b>${Math.min(h.done, h.need)}/${h.need}</b><small>תשובות</small></span>`;   // a loss of a point pulls nobody: the progress
   const days = test.days_left <= 0 ? "היום" : test.days_left === 1 ? "מחר" : test.days_left;
-  const label = `המבחן ${daysText(test.days_left)}. ציון משוער ${h.grade}. ${h.safe ? "הציון נשמר היום." : loss > 0 ? `בלי המשימה של היום הוא יירד מחר ל־${h.tomorrow}.` : ""}`;
+  const gap = h.gap > 0 ? `<p class="fc-gap" id="home-gap">מחזיקים <b>${h.grade}</b> · כרגע <b>${h.real}</b> · עוד ${h.gap === 1 ? "נקודה אחת" : `${h.gap} נקודות`} לסגור</p>` : "";
+  const label = `המבחן ${daysText(test.days_left)}. ציון משוער ${h.grade}${h.gap > 0 ? `, כרגע ${h.real}` : ""}. ${h.safe ? "הציון נשמר היום." : loss > 0 ? `בלי המשימה של היום הוא יירד מחר ל־${h.tomorrow}.` : ""}`;
   return `<section class="strip test-strip fc-hero-strip phase-${phase.id}${!h.safe && loss > 0 ? " at-risk" : ""}" id="nearest-test" data-test="${test.id}" data-phase="${phase.id}">
     <a class="strip-main fc-hero" href="#/test/${test.id}" aria-label="${esc(label)}">
       <span class="fc-days" id="home-days"><b>${days}</b><small>${typeof days === "number" ? "ימים למבחן" : "המבחן"}</small></span>
       <span class="fc-grade" id="home-forecast" data-grade="${h.grade}"><small>ציון משוער</small><b class="fc-num">${h.grade}</b>${rise ? `<small class="fc-rise">▲ +${rise}</small>` : ""}</span>
       ${side}</a>
+    ${gap}
     <p class="fc-mission" id="home-mission"><span aria-hidden="true">${phase.icon}</span> <b>${phase.text}</b> · ${mission}</p>
     ${phase.id === "today" ? "" : `<button type="button" class="fc-improve" id="home-improve">📈 איך מעלים את הציון?${(f.boost?.gains || []).length ? ` <span class="imp-chip">עד <bdi dir="ltr">+${f.boost.gains.reduce((a, b) => a + b, 0)}</bdi></span>` : ""}</button>`}
     ${gaps ? `<hr class="fc-sep">${gaps}` : ""}

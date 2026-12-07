@@ -29,7 +29,7 @@ export function open(test, data) {
   const total = [...byLesson.values()].reduce((a, b) => a + b, 0);
   const keep = test.days_left <= 0 ? "" : item(best ? `#/round/${encodeURIComponent(best)}` : "#/onthego", h.safe ? "✅" : "🎯",
     h.safe ? "המשימה של היום הושלמה" : "המשימה של היום",
-    h.safe ? "הציון נשמר להיום. כל סבב נוסף רק מעלה." : `${Math.min(h.done, h.need)}/${h.need} תשובות. בלעדיה הציון יורד מחר ל־${h.tomorrow}.`,
+    h.safe ? "הציון נשמר להיום. כל סבב נוסף רק מעלה." : `${Math.min(h.done, h.need)}/${h.need} תשובות. בלעדיה היעד יורד מחר ל־${h.tomorrow}.`,
     h.safe ? "✓" : `${h.need - Math.min(h.done, h.need)} נשארו`, h.safe ? " done" : " urgent");
   const rounds = [...byLesson].map(([lesson, gain]) => item(`#/round/${encodeURIComponent(lesson)}`, "▶", `סבב ב${fmt(names[lesson] || "שיעור")}`,
     "10 שאלות בנושא שהכי מעלה את הציון", `<bdi dir="ltr">+${gain}</bdi>`)).join("");

@@ -174,16 +174,34 @@ HELD_FROM = date(2026, 11, 25)          # the held grade began here: no test los
 
 
 def _with_held(request: Request, user_id: str | None, test: dict, f: dict | None, today: date) -> dict | None:
-    """The student's forecast with the held grade (forecast.held): the lead kept by the daily mission since the test was set."""
+    """The student's forecast with the held grade (forecast.held): the target kept by the daily mission, stored per student and test
+    (brought up to date once a day). Before the table exists: the target opens anew each time (forecast.opening)."""
     if not f or not user_id:
         return f
-    created = test.get("created_at")
-    start = max(HELD_FROM, created.date() if hasattr(created, "date") else today)
+    store = request.app.state.store
     try:
-        by_day = request.app.state.store.answers_per_day(user_id, start)
+        row = store.held_of(user_id, test["id"])
+        stored = True
+    except Exception:                                                     # no table yet: nothing is stored
+        row, stored = None, False
+    if row:
+        since, target = min(row["day"], today), row["target"]
+    else:
+        created = test.get("created_at")
+        since = min(max(HELD_FROM, created.date() if hasattr(created, "date") else today), today)
+    try:
+        by_day = store.answers_per_day(user_id, since)
     except Exception:                                                     # no daily counts: a day with no answers for each
         by_day = {}
-    return {**f, "held": forecast.held(f["grade"], min(start, today), test["date"], today, by_day)}
+    if not row:
+        target, since = forecast.opening(f["grade"], since, test["date"], today, by_day), today
+    h = forecast.held(f["grade"], target, since, test["date"], today, by_day)
+    if stored and (not row or row["day"] < today or abs(row["target"] - h["target"]) > 0.01):
+        try:
+            store.save_held(user_id, test["id"], h["target"], today)
+        except Exception:
+            pass
+    return {**f, "held": {k: v for k, v in h.items() if k != "target"} | {"target": round(h["target"])}}
 
 
 def card(request: Request, user_id: str | None, test: dict, today: date) -> dict:

@@ -44,13 +44,14 @@ def answers(world, n, day=TODAY, who=KID):
 
 
 def test_a_test_with_the_mission_left_reminds_how_many_answers_and_the_grade_at_stake(world):
-    world.store.create_test(world.class_id, TODAY + timedelta(days=5), world.lessons, TEACHER, created_at=EVENING - timedelta(days=3))
+    test = world.store.create_test(world.class_id, TODAY + timedelta(days=5), world.lessons, TEACHER, created_at=EVENING - timedelta(days=3))
     answers(world, 4)
     assert reminders.send_all(world.app_) == {"sent": 1, "quiet": 0, "skipped": 0, "failed": 0}
     [(endpoint, payload, ttl)] = world.recorder.sent
     assert endpoint.endswith("/1") and ttl == reminders.TTL
     assert payload["title"] == "⏳ עוד 5 ימים למבחן" and payload["body"].startswith("נשארו 16 תשובות למשימת היום.")  # 2 rounds of 10 in the last week
-    assert "יורד מ־" in payload["body"]
+    assert "בלעדיהן היעד יורד מ־" in payload["body"]
+    assert world.store.held_of(uid(KID), test["id"])["day"] == TODAY                        # the target is stored, counted up to today
 
 
 def test_never_twice_an_evening(world):
