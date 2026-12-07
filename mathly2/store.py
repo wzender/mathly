@@ -148,6 +148,8 @@ SCHEMA_PROBES = [
     ("20261125090000_m2_photo_questions", "m2_photo_requests", "purpose"),
     ("20261126090000_m2_photo_help", "m2_photo_questions", "chat,revealed,max_grade"),
     ("20261127090000_m2_tutor_chats", "m2_tutor_chats", "messages,helped"),
+    ("20261207090000_m2_personal_tests", "m2_tests", "owner_id"),
+    ("20261208090000_m2_shared", "m2_shared", "id,exercises,questions"),
 ]
 
 
