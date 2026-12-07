@@ -309,7 +309,7 @@ async function fromBank(id) {
 
 function onClick(event) {
   const t = event.target;
-  if (t.closest("[data-close]")) { location.hash = homeHref(); return; }
+  if (t.closest("[data-close]")) { location.hash = current?.shared ? `#/shared/${encodeURIComponent(current.shared)}` : homeHref(); return; }   // an exercise of a share: back to its page
   if (t.closest("[data-board-toggle]")) { window.MathlyBoard?.toggle(); return; }
   if (t.closest("[data-list]")) { location.hash = "#/photoq"; showList(); return; }
   if (t.closest("#pq-new") || t.closest("#pq-again")) { showCapture(); return; }

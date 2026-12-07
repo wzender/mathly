@@ -123,7 +123,7 @@ def check_job(app, question_id: str) -> None:
     try:
         work = store.work_of(row["user_id"], REF + row["id"])
         board = app.state.pictures.get(store.get_picture(work[KEY])["path"]) if KEY in work else None     # a proof table may come without one
-        kept = {k: v for k, v in (row["review"] or {}).items() if k in ("layout", "proof")}
+        kept = {k: v for k, v in (row["review"] or {}).items() if k in ("layout", "proof", "page", "shared")}   # page, shared: from a share (shared.py)
         got = reviewer(app).grade_open(row["question"], row["answer"], row["typed"] or None, board, proof_text(kept.get("proof")))
         raw = max(0, min(100, int(got.get("score", 0))))
         score = min(raw, row.get("max_grade", 100))                         # help taken lowers what the question can reach
@@ -176,7 +176,10 @@ def student_view(request: Request, row: dict, user: dict) -> dict:
     skills = subject_skills(bank, row["subject_id"], visible_lesson_ids(request, user))
     checked = row["state"] == "checked"
     names = {s["id"]: s["name"] for s in bank.skills}
-    out = {"id": row["id"], "state": row["state"], "question": tidy(row["question"]), "picture_id": row["picture_id"], "subject_id": row["subject_id"],
+    shared = row["review"] if isinstance(row.get("review"), dict) else {}
+    out = {"id": row["id"], "state": row["state"], "question": tidy(row["question"]), "subject_id": row["subject_id"],
+           "picture_id": row["picture_id"] or shared.get("page"),          # an exercise of a shared worksheet: its page
+           "shared": shared.get("shared"),
            "suggested_skill": row["suggested_skill"], "skill": {"id": row["skill_id"], "name": names.get(row["skill_id"], "")} if row["skill_id"] else None,
            "skills": skills, "final": final_box(tidy(row["answer"])) if row["state"] in ("ready", "checking", "checked") and not parts_of(row["answer"]) else None,
            "finals": finals(tidy(row["answer"])) if row["state"] in ("ready", "checking", "checked") else [],

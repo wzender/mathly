@@ -33,6 +33,18 @@ class FakeAI:
         return {"readable": self.readable, "question": "פתרו: $2x + 3 = 11$", "answer": "$x = 4$", "steps": ["$2x = 8$", "$x = 4$"],
                 "skill": self.skill if self.skill is not None else skills[0]["id"]}
 
+    shared = None                                   # what read_shared returns (a test sets it); else a homework sheet of two exercises
+
+    def read_shared(self, text, images, today, lessons, skills, subject=""):
+        self.read.append({"shared": text, "images": len(images), "today": today, "lessons": [l["id"] for l in lessons], "skills": [s["id"] for s in skills]})
+        if self.fail:
+            raise RuntimeError("down")
+        if self.shared is not None:
+            return self.shared
+        return {"kind": "homework", "title": "דף עבודה", "date": "", "lessons": [lessons[0]["id"]] if lessons else [], "note": "",
+                "exercises": [{"question": "פתרו: $2x + 3 = 11$", "answer": "$x = 4$", "steps": ["$2x = 8$", "$x = 4$"], "skill": skills[0]["id"] if skills else "", "page": 1},
+                              {"question": "פתרו: $3x = 12$", "answer": "$x = 4$", "steps": ["$x = 12/3$"], "skill": "", "page": 0}]}
+
     def tutor_reply(self, context, history, message, board=None):
         self.tutored.append({"context": context, "history": len(history), "message": message, "board": bool(board)})
         if self.fail:

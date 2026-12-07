@@ -38,9 +38,11 @@
       "url": "url",
       "files": [
         {
-          "name": "photo",
+          "name": "files",
           "accept": [
-            "image/*"
+            "image/*",
+            "application/pdf",
+            ".pdf"
           ]
         }
       ]
