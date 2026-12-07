@@ -1,7 +1,7 @@
 """The evening reminder (תזכורת ערב): at 18:00 Israel time, each student whose phone has notifications on gets at most one notification, and only
 when there is a reason:
 
-1. a coming test and today's mission is not done: how many answers are left and the grade tomorrow without them (forecast.held);
+1. a coming test and today's mission is not done: how many answers are left and the target tomorrow without them (forecast.held: with them it stays);
 2. homework saved from the teacher's WhatsApp (shared.py) due tomorrow with exercises left;
 3. no coming test and no answer at all today: one short round keeps the pace.
 
@@ -69,7 +69,7 @@ def message(app, user: dict, today: date) -> dict | None:
     if held and not held["safe"]:
         left = held["need"] - held["done"]
         days = "מחר המבחן" if near["days"] == 1 else "המבחן היום" if near["days"] == 0 else f"עוד {near['days']} ימים למבחן"
-        drop = f" בלעדיהן הציון המשוער יורד מ־{held['grade']} ל־{held['tomorrow']}." if held["tomorrow"] < held["grade"] else ""
+        drop = f" בלעדיהן היעד יורד מ־{held['grade']} ל־{held['tomorrow']}." if near["days"] > 1 and held["tomorrow"] < held["grade"] else ""
         body = f"נשארו {left} תשובות למשימת היום.{drop}" + (f"\n{due}" if due else "")
         return {"title": f"⏳ {days}", "body": body, "url": "/", "kind": "mission"}
     if homework:

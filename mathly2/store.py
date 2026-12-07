@@ -151,6 +151,7 @@ SCHEMA_PROBES = [
     ("20261207090000_m2_personal_tests", "m2_tests", "owner_id"),
     ("20261208090000_m2_shared", "m2_shared", "id,exercises,questions"),
     ("20261209090000_m2_reminders", "m2_reminders", "user_id,day"),
+    ("20261210090000_m2_held", "m2_held", "user_id,test_id,target,day"),
 ]
 
 
@@ -220,6 +221,7 @@ class InMemoryStore:
         self._photo_questions: dict[str, dict] = {}
         self._shared: dict[str, dict] = {}
         self._reminders: dict[tuple[str, date], str] = {}
+        self._held: dict[tuple[str, int], dict] = {}
         self._tutor_chats: dict[tuple, dict] = {}
         self._comets: dict[str, dict[str, str]] = {}       # user_id -> {comet_id: caught_at}
         self._attempts: dict[str, dict] = {}                # attempt id -> row
@@ -954,6 +956,16 @@ class InMemoryStore:
                 return False
             self._reminders[(user_id, day)] = kind
             return True
+
+    def held_of(self, user_id: str, test_id) -> dict | None:
+        """The student's stored held-grade target for a test: {"target", "day" (the day it is counted up to)}, or None."""
+        with self._lock:
+            row = self._held.get((user_id, int(test_id)))
+            return dict(row) if row else None
+
+    def save_held(self, user_id: str, test_id, target: float, day: date) -> None:
+        with self._lock:
+            self._held[(user_id, int(test_id))] = {"target": float(target), "day": day}
 
     def delete_push_subscription(self, endpoint: str) -> bool:
         with self._lock:
@@ -1808,6 +1820,14 @@ class SupabaseStore:
         rows = self._request("POST", "m2_reminders", {"on_conflict": "user_id,day"}, {"user_id": user_id, "day": day.isoformat(), "kind": kind},
                              returning=True, upsert="ignore")
         return bool(rows)
+
+    def held_of(self, user_id: str, test_id) -> dict | None:
+        rows = self._request("GET", "m2_held", {"user_id": self._eq(user_id), "test_id": self._eq(str(test_id)), "select": "target,day"})
+        return {"target": float(rows[0]["target"]), "day": date.fromisoformat(str(rows[0]["day"])[:10])} if rows else None
+
+    def save_held(self, user_id: str, test_id, target: float, day: date) -> None:
+        self._request("POST", "m2_held", {"on_conflict": "user_id,test_id"},
+                      {"user_id": user_id, "test_id": int(test_id), "target": round(float(target), 2), "day": day.isoformat()}, upsert=True)
 
     def delete_push_subscription(self, endpoint: str) -> bool:
         return bool(self._request("DELETE", "m2_push_subscriptions", {"endpoint": self._eq(endpoint)}, returning=True))

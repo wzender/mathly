@@ -672,3 +672,23 @@ def test_an_evening_reminder_is_claimed_once_a_student_and_day(db):
     for role in ("authenticated", "anon"):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             as_role(db, role, "select * from public.m2_reminders")
+
+
+def test_a_held_target_is_one_row_a_student_and_test_and_goes_with_its_test(db):
+    u = "00000000-0000-0000-0000-0000000000c4"
+    with psycopg.connect(db, autocommit=True) as c:
+        cid = _class(c, "יעד-1")
+        tid = c.execute("insert into public.m2_tests(class_id, date, lessons, created_by) values (%s, '2026-12-20', '{t}', 't@s') returning id",
+                        (cid,)).fetchone()[0]
+        c.execute("insert into public.m2_held(user_id, test_id, target, day) values (%s, %s, 90, '2026-12-08')", (u, tid))
+        c.execute("insert into public.m2_held(user_id, test_id, target, day) values (%s, %s, 86.5, '2026-12-09') "
+                  "on conflict (user_id, test_id) do update set target = excluded.target, day = excluded.day", (u, tid))
+        assert c.execute("select target, day::text from public.m2_held where user_id = %s", (u,)).fetchall() == [(86.5, "2026-12-09")]
+        with pytest.raises(psycopg.errors.CheckViolation):
+            c.execute("insert into public.m2_held(user_id, test_id, target, day) values (%s, %s, 101, '2026-12-08')",
+                      ("00000000-0000-0000-0000-0000000000c5", tid))
+        c.execute("delete from public.m2_tests where id = %s", (tid,))
+        assert c.execute("select count(*) from public.m2_held where user_id = %s", (u,)).fetchone() == (0,)
+    for role in ("authenticated", "anon"):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            as_role(db, role, "select * from public.m2_held")
