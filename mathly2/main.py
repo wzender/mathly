@@ -9,14 +9,14 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi import Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import RedirectResponse, FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .access import RoleResolver, learner, permissions_of, preview_classes
 from .auth import DevAuthenticator, SupabaseAuthenticator, current_user
 from .bank import Bank, load_bank
 
-from . import feedback, mcp_server, onthego, photoq, practice_tutor, report, accounts, ai, ai_help, assignments, boardreview, boardwork, classes, cleanup, content, progress, prompter, quizzes, reads, realtests, review, rounds, skills, status, subjects, worksheets, written
+from . import feedback, mcp_server, onthego, photoq, practice_tutor, report, shared, accounts, ai, ai_help, assignments, boardreview, boardwork, classes, cleanup, content, progress, prompter, quizzes, reads, realtests, review, rounds, skills, status, subjects, worksheets, written
 from .config import Settings, load_settings
 from .cached import CachedStore
 from .store import InMemoryStore, StoreUnavailable, SupabaseStore
@@ -133,6 +133,7 @@ def create_app(settings: Settings | None = None, bank: Bank | None = None, store
     app.include_router(mcp_server.router)
     app.include_router(photoq.router)
     app.include_router(practice_tutor.router)
+    app.include_router(shared.router)
     status.setup(app)
 
     @app.get("/api/health")
@@ -169,6 +170,11 @@ def create_app(settings: Settings | None = None, bank: Bank | None = None, store
         text = json.dumps(config).replace("<", "\\u003c")
         html = (STATIC / "index.html").read_text(encoding="utf-8").replace("__CONFIG__", text).replace("__BUILD__", build)
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+    @app.post("/share", include_in_schema=False)
+    def shared_without_worker() -> RedirectResponse:
+        """Something shared before the service worker was ready (it keeps what is shared): the page opens and says it did not arrive."""
+        return RedirectResponse("/#/share", status_code=303)
 
     @app.get("/service-worker.js", include_in_schema=False)
     def service_worker() -> FileResponse:

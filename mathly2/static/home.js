@@ -283,7 +283,7 @@ function draw(view, data, assignments, ai) {
   const fresh = (assignments || []).filter(isNew), newWork = fresh.length;
   view(`${tabs("home", { submissions: newWork, late: fresh.some(a => a.overdue) })}${backToSubjects()}
     <section class="home-simple" id="lesson-map">
-      ${first ? testStrip(first, gapsRow(data)) : `<p class="muted home-notest" id="home-notest">אין מבחן קרוב · כשייקבע, הציון המשוער יופיע כאן</p>${gapsRow(data)}`}
+      ${first ? testStrip(first, gapsRow(data)) : `<p class="muted home-notest" id="home-notest">אין מבחן קרוב · <a href="#/share" id="home-add-test">המורה הודיעה על מבחן? הוסיפו אותו</a></p>${gapsRow(data)}`}
       ${playButton(data.map)}
       ${data.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים</span><span class="muted">⭐ ${data.map.stars}/${data.map.max_stars}</span></summary>${board(data.map)}</details>` : ""}
     </section>`);

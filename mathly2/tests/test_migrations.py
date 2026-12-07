@@ -634,3 +634,15 @@ def test_the_one_day_mastery_fix_marks_only_skills_whose_last_three_counted_answ
     mastered = {who for who, uid in users.items()
                 if as_role(db, "service_role", f"select mastered_at is not null from public.m2_skill_progress where user_id = '{uid}'")[0][0]}
     assert mastered == {"done"}
+
+
+# --- personal tests and reading a shared message (20261207090000) ---
+
+def test_a_personal_test_has_its_owner_and_a_notice_reading_is_counted(db):
+    u = "00000000-0000-0000-0000-0000000000c1"
+    as_role(db, "service_role", "insert into public.m2_classes(name, teacher_email) values ('אישי', 't@x')")
+    cid = as_role(db, "service_role", "select id from public.m2_classes where name = 'אישי'")[0][0]
+    as_role(db, "service_role", f"insert into public.m2_tests(class_id, date, lessons, created_by, owner_id) values ({cid}, '2026-12-20', '{{u1}}', 'kid@x', '{u}')")
+    as_role(db, "service_role", f"insert into public.m2_tests(class_id, date, lessons, created_by) values ({cid}, '2026-12-21', '{{u1}}', 't@x')")
+    assert as_role(db, "service_role", f"select owner_id::text from public.m2_tests where class_id = {cid} order by date") == [(u,), (None,)]
+    as_role(db, "service_role", "insert into public.m2_ai_usage(feature, model, input_tokens, output_tokens, cost_usd) values ('notice', 'm', 1, 1, 0)")

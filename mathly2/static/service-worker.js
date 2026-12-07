@@ -1,10 +1,31 @@
-/* Mathly's service worker: push notifications only (app/push.py). It has no fetch handler and keeps no cache.
-   An older version served /static/ from its own cache forever; activating this one deletes those caches. */
+/* Mathly's service worker: push notifications (app/push.py) and what is shared to Mathly from Android's share sheet (the manifest's
+   share_target). It handles no other request and caches nothing else. An older version served /static/ from its own cache forever;
+   activating this one deletes those caches (not SHARED: something shared a moment ago waits there for #/share). */
+const SHARED = "mathly-share";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => event.waitUntil((async () => {
-  await Promise.all((await caches.keys()).map(key => caches.delete(key)));
+  await Promise.all((await caches.keys()).filter(key => key !== SHARED).map(key => caches.delete(key)));
   await self.clients.claim();
 })()));
+
+// a message or a photo shared to Mathly (from WhatsApp, say): kept for share.js, which reads and then deletes it, then #/share opens
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "POST" || url.origin !== self.location.origin || url.pathname !== "/share") return;
+  event.respondWith((async () => {
+    try {
+      const form = await event.request.formData();
+      const cache = await caches.open(SHARED);
+      await cache.delete("/share/photo");
+      const text = ["title", "text", "url"].map(k => String(form.get(k) || "").trim()).filter(Boolean)
+        .filter((v, i, all) => all.indexOf(v) === i).join("\n");
+      await cache.put("/share/data", new Response(JSON.stringify({ text, at: Date.now() }), { headers: { "Content-Type": "application/json" } }));
+      const photo = form.getAll("photo").find(f => f && f.size);
+      if (photo) await cache.put("/share/photo", new Response(photo, { headers: { "Content-Type": photo.type || "image/jpeg" } }));
+    } catch { /* nothing kept: the page says so */ }
+    return Response.redirect("/#/share", 303);
+  })());
+});
 
 // a photo request from the computer (or any later message): shown even when the app is closed
 self.addEventListener("push", event => {

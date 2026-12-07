@@ -208,6 +208,7 @@ def card(request: Request, user_id: str | None, test: dict, today: date) -> dict
                       "after": moved["after"], "at": row["submitted_at"].isoformat()})
     lessons = {l["id"]: l["name"] for l in bank.lessons}
     return {"id": test["id"], "date": test["date"].isoformat(), "days_left": days_left, "note": test["note"], "subject_id": test.get("subject_id", "math"),
+            "personal": bool(test.get("owner_id")),                    # added by the student (from a message of the teacher's), not by Mathly's teacher
             "lessons": [{"id": i, "name": n} for i, n in zip(test["lessons"], lesson_names(request, test["lessons"]))],
             "questions": test["questions"], "minutes": test["minutes"], "readiness": readiness_for(facts), "forecast": _with_held(request, user_id, test, forecast_for(request, user_id, facts, today), today),
             "practice": {"balanced": {"number": exam.BALANCED, "size": test["questions"], "open": open_of(by_mode["balanced"])},
@@ -345,8 +346,8 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
     from . import rounds
     from .skills import RECENT, behind_lessons, lesson_map, subject_param
     subject = subject_param(request, user, subject)
-    here.prefetch(("tests_of_classes", class_ids), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), *_student_reads(uid))       # the tests and the student's facts: one wait
-    tests = [t for t in here.tests_of_classes(class_ids) if t["date"] >= today and t.get("subject_id", "math") == subject]
+    here.prefetch(("tests_of_classes", class_ids, False, uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), *_student_reads(uid))       # the tests and the student's facts: one wait
+    tests = [t for t in here.tests_of_classes(class_ids, False, uid) if t["date"] >= today and t.get("subject_id", "math") == subject]
     cards = [card(request, user["id"], t, today) for t in tests]
     next_id = _next_path_skill(request, user, subject)
     next_skill_row = request.app.state.bank.skill(next_id) if next_id else None
@@ -379,8 +380,8 @@ def nearest_forecast(request: Request, user: dict = Depends(learner), subject: s
     from .skills import subject_param
     subject = subject_param(request, user, subject)
     class_ids = [c["id"] for c in my_classes(request, user)]
-    here.prefetch(("tests_of_classes", class_ids), *_student_reads(user["id"]))
-    test = next((t for t in here.tests_of_classes(class_ids) if t["date"] >= today and t.get("subject_id", "math") == subject), None)
+    here.prefetch(("tests_of_classes", class_ids, False, user["id"]), *_student_reads(user["id"]))
+    test = next((t for t in here.tests_of_classes(class_ids, False, user["id"]) if t["date"] >= today and t.get("subject_id", "math") == subject), None)
     if test is None:
         return {"test": None, "forecast": None}
     facts = facts_for(request, user["id"], test, today)
@@ -393,6 +394,8 @@ def _student_test(request: Request, user: dict, test_id: int) -> dict:
     test = here.get_test(test_id)
     mine = {c["id"] for c in my_classes(request, user)}
     if test is None or test["removed_at"] or not (test["class_id"] in mine or allowed(user["roles"], "*")):
+        raise HTTPException(404, "המבחן לא נמצא")
+    if test.get("owner_id") and test["owner_id"] != user["id"]:          # someone else's personal test
         raise HTTPException(404, "המבחן לא נמצא")
     return test
 

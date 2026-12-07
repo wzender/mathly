@@ -96,6 +96,8 @@ export async function show(view, id, focus = "") {
   view(`${tabs("home")}<p><a class="back" href="${homeHref()}">‹ הבית</a></p>
     <section class="card" id="test-card" data-test="${test.id}"><h2>מבחן ב־${shortDate(test.date)} <span class="muted">(${daysText(test.days_left)})</span></h2>
       <p class="muted">${test.lessons.map(l => fmt(l.name)).join(", ")}${test.note ? ` · ${esc(test.note)}` : ""}</p>
+      ${test.personal ? `<p class="muted" id="personal-test">📩 הוספתם את המבחן הזה מהודעה של המורה · רק אתם רואים אותו
+        <button type="button" class="link" id="personal-remove">מחיקה</button></p>` : ""}
       ${test.forecast ? forecastMeter(test.forecast, test.id, { id: "card-forecast", detail: true }) : ""}${readinessMeter(test)}${how(test.readiness)}</section>
     ${simulationCard(test)}
     ${practiceCard(test)}
@@ -103,6 +105,11 @@ export async function show(view, id, focus = "") {
     ${others.length ? `<section class="card"><h3>מבחנים נוספים</h3><ul class="plain" id="other-tests">${others.map(t => `<li><a href="#/test/${t.id}">${shortDate(t.date)} · ${t.lessons.map(l => fmt(l.name)).join(", ")}</a>
       <span class="muted">${daysText(t.days_left)} · מוכנות ${t.readiness.number}</span></li>`).join("")}</ul></section>` : ""}`);
   wire(test);
+  document.getElementById("personal-remove")?.addEventListener("click", async () => {
+    if (!confirm("למחוק את המבחן שהוספתם?")) return;
+    await api(`/api/my-tests/${encodeURIComponent(test.id)}`, { method: "DELETE" });
+    location.hash = homeHref();
+  });
   countUp();
   if (focus) document.getElementById(focus)?.scrollIntoView({ block: "start" });
 }

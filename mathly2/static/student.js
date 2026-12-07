@@ -91,6 +91,9 @@ export async function show(me, rawView) {
           await path.show(view);
         }
         if (attempt) await quiz.open(attempt); else await quiz.start(lesson);       // the node starts or resumes; the address then names the attempt
+      } else if (where === "/share") {                                       // a message shared from WhatsApp (share.js), or pasted
+        exercise.close(); quiz.close();
+        await (await import("./share.js")).show(view);
       } else if (where === "/submissions") {
         exercise.close(); quiz.close();
         await (await import("./submissions.js")).show(view);

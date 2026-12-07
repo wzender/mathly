@@ -14,6 +14,9 @@ const SCREENS = { student: "./student.js", teacher: "./teacher.js", manager: "./
 
 export const view = html => { app.innerHTML = html; };
 
+// the service worker on every visit, not only with notifications: it receives what is shared to Mathly (share.js), and it caches nothing
+if ("serviceWorker" in navigator && !navigator.webdriver) navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {});
+
 const remembered = () => { try { return localStorage.getItem(ROLE_KEY) || ""; } catch { return ""; } };
 const remember = role => { try { localStorage.setItem(ROLE_KEY, role); } catch { /* private window */ } };
 
