@@ -16,7 +16,7 @@ from .access import RoleResolver, learner, permissions_of, preview_classes
 from .auth import DevAuthenticator, SupabaseAuthenticator, current_user
 from .bank import Bank, load_bank
 
-from . import feedback, mcp_server, onthego, photoq, practice_tutor, report, shared, accounts, ai, ai_help, assignments, boardreview, boardwork, classes, cleanup, content, progress, prompter, quizzes, reads, realtests, review, rounds, skills, status, subjects, worksheets, written
+from . import feedback, mcp_server, onthego, photoq, practice_tutor, reminders, report, shared, accounts, ai, ai_help, assignments, boardreview, boardwork, classes, cleanup, content, progress, prompter, quizzes, reads, realtests, review, rounds, skills, status, subjects, worksheets, written
 from .config import Settings, load_settings
 from .cached import CachedStore
 from .store import InMemoryStore, StoreUnavailable, SupabaseStore
@@ -56,11 +56,15 @@ def create_app(settings: Settings | None = None, bank: Bank | None = None, store
         # Against the real database the pictures are tidied every hour (nothing runs without Supabase, so local runs and tests are quiet).
         stop = cleanup.start_hourly(application.state.store, application.state.pictures) if application.state.settings.supabase_on else None
         application.state.cleanup_stop = stop
+        # the evening reminder at 18:00 (reminders.py): only against the real database, and only with push notifications on
+        evening = reminders.start(application) if application.state.settings.supabase_on and application.state.pusher.on else None
         ai_help.requeue_after_restart(application.state.store)     # a request that was being processed when the server stopped waits again
         worksheets.recover_after_restart(application.state.store)  # a worksheet left drafting can be tried again
         yield
         if stop:
             stop.set()
+        if evening:
+            evening.set()
 
     app = FastAPI(title="Mathly 2", lifespan=lifespan)
     app.state.build = build = build_of()

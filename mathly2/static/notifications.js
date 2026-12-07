@@ -1,4 +1,4 @@
-// Notifications for photo requests, on a phone only: a switch on home. The service worker shows the notification when the app is closed and, on a
+// Notifications for photo requests and the evening reminder (reminders.py), on a phone only: a switch on home. The service worker shows the notification when the app is closed and, on a
 // tap, tells the open app to look for requests. Without a push key on the server the switch is not offered.
 import { api } from "./api.js";
 import { isTouch } from "./media.js";
@@ -16,7 +16,7 @@ export async function setup(box) {
   let subscription = await registration.pushManager.getSubscription();
   const draw = (note = "") => {
     box.hidden = false;
-    box.innerHTML = `<h3>התראות</h3><p class="muted">כשהמחשב מבקש תמונה של תשובה, הטלפון יקבל התראה גם כשהאפליקציה סגורה. באייפון זה עובד רק מהאפליקציה שהוספתם למסך הבית.</p>
+    box.innerHTML = `<h3>התראות</h3><p class="muted">🔔 תזכורת ב־18:00 רק כשנשארה משימה להיום או שיעורי בית למחר, וגם התראה כשהמחשב מבקש תמונה של תשובה. באייפון זה עובד רק מהאפליקציה שהוספתם למסך הבית.</p>
       <p>${subscription ? `<span class="tag" id="notif-state"><span aria-hidden="true">✓</span> התראות פועלות</span> <button type="button" id="notif-off">כיבוי</button>`
         : `<button type="button" class="primary" id="notif-on">הפעלת התראות</button>`}</p><p class="muted" id="notif-note" role="status">${note}</p>`;
     box.querySelector("#notif-on")?.addEventListener("click", enable);

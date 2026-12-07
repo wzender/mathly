@@ -74,4 +74,9 @@ def report(request: Request, day: str | None = Query(None, max_length=10)) -> di
         when = date.fromisoformat(day) if day else clock.school_day() - timedelta(days=1)
     except ValueError:
         raise HTTPException(422, "תאריך לא תקין") from None
-    return build(request.app.state.store, when)
+    out = build(request.app.state.store, when)
+    try:                                                    # the evening reminder needs push on and phones that turned notifications on
+        out["push"] = {"on": request.app.state.pusher.on, "phones": len(request.app.state.store.push_subscribers())}
+    except Exception:
+        out["push"] = None
+    return out
