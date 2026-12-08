@@ -1067,6 +1067,8 @@ ul.plain.st-cards > li { display: block; padding: 0; border: 0; }
 .st-score.lv-none b { color: var(--muted); }
 .st-week { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
 .st-week .act-bars { flex: none; }
+.st-last-test { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.st-last-test b { color: var(--text); }
 .st-parts li, .st-lessons li { display: flex; align-items: center; gap: 8px; }
 .st-lessons li.behind { color: var(--warn, #fbbf6a); }
 .st-layer h4 { margin: 14px 0 4px; }

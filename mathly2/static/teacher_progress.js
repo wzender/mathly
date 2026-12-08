@@ -89,6 +89,7 @@ function card(c, i) {
     </span>
     <span class="st-week"><span>${w.answers} תרגילים · ${percent(w.correct, w.answers)} נכון · ${minutes(w.minutes)} · ${w.days}/7 ימ׳</span>
       <span class="act-bars" aria-hidden="true">${w.daily.map(d => `<i style="height:${d.answers ? Math.max(8, Math.round(100 * d.answers / top)) : 0}%"></i>`).join("")}</span></span>
+    ${c.tests?.[0] ? `<span class="st-last-test">📝 ${esc(c.tests[0].title)} · ${shortDate(c.tests[0].date)}: <b>${dash(c.tests[0].grade)}</b></span>` : ""}
   </button></li>`;
 }
 
@@ -125,6 +126,10 @@ function detailSheet(c, data) {
           <li><span class="grow">מבחני תרגול: הטוב ביותר${t.practices ? ` (${t.practices})` : ""}</span><b>${dash(t.practice)}</b></li>
           <li><span class="grow">סימולציות: הטובה ביותר${t.simulations ? ` (${t.simulations})` : ""}</span><b>${dash(t.simulation)}</b></li>
           <li><span class="grow">מדד המוכנות</span><b>${t.readiness.number} · ${esc(t.readiness.label)}</b></li></ul>` : `<p class="muted">עוד לא נקבע מבחן קרוב לכיתה.</p>`}
+      <h4>מבחנים שהוגשו ב־30 הימים האחרונים</h4>
+      ${(c.tests || []).length ? `<ul class="plain st-parts st-tests" id="st-tests">${c.tests.map(t => `<li><span class="grow">${esc(t.title)} · ${t.questions} שאלות · ${shortDate(t.date)}${
+        (t.lessons || []).length ? `<br><span class="muted">${t.lessons.map(l => `${fmt(l.name)} ${l.right}/${l.total}${l.closed ? " ✓" : ""}`).join(" · ")}</span>` : ""}</span><b>${dash(t.grade)}</b></li>`).join("")}</ul>`
+        : `<p class="muted">לא הוגשו מבחנים.</p>`}
       <h4>7 הימים האחרונים</h4>${dayTable(c.week.daily.length ? { daily: c.week.daily } : { daily: [] })}
       <p class="muted">מתחילת השנה: ${c.total.answers} תרגילים, ${minutes(c.total.minutes)}${c.last_day ? ` · פעילות אחרונה ${shortDate(c.last_day)}` : ""}</p>
       <h4>שיעורים: ${c.completed} מתוך ${c.lessons.length} הושלמו${c.behind ? ` · ${c.behind} בפיגור` : ""}</h4>

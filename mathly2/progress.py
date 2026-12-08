@@ -132,7 +132,9 @@ def class_progress(class_id: int, request: Request, period: int | None = None, u
 # ---- each student's activity: how much and how long, in all and day by day ----
 
 ACTIVITY_DAYS = (7, 14, 30)
-TEST_KINDS = ("quiz", "exercise_test", "simulation")
+TEST_KINDS = ("quiz", "exercise_test", "simulation", "gaps_round")
+TEST_TITLES = {"quiz": "בוחן", "exercise_test": "מבחן תרגול", "simulation": "מבחן סימולציה", "gaps_round": "מבחן השלמת פערים"}
+RECENT_TESTS = 30                    # the student's card lists the tests handed in over this many days
 TEST_CAP = 120 * 60                  # a quiz or test counts at most two hours (one left open is not time spent)
 
 
@@ -193,6 +195,32 @@ def activity_rows(request: Request, members: list[dict], days: int, today: date)
     return students
 
 
+def handed_in(request: Request, uid: str | None, today: date) -> list[dict]:
+    """The quizzes and tests the student handed in over the last RECENT_TESTS days, newest first: kind, title, date, grade, questions,
+    and for closing the gaps each lesson with its score and whether it closed."""
+    if not uid:
+        return []
+    from .rounds import GAPS, _graded, gap_results
+    bank, here, since = request.app.state.bank, reads.of(request), today - timedelta(days=RECENT_TESTS - 1)
+    names = {l["id"]: l["name"] for l in bank.lessons}
+    out = []
+    for kind in TEST_KINDS:
+        for row in here.attempts_of(uid, kind):
+            done = _when(row.get("submitted_at"))
+            if not done or clock.school_day(done) < since:
+                continue
+            item = {"kind": kind, "title": TEST_TITLES[kind], "date": clock.school_day(done).isoformat(), "at": done.isoformat(),
+                    "grade": row.get("grade"), "questions": len(row.get("questions") or [])}
+            if kind == "quiz":
+                item["title"] = f"בוחן: {names.get(row['scope'], row['scope'])}"
+            if kind == GAPS:
+                item["lessons"] = [{"name": g["name"], "right": g["right"], "total": g["total"], "closed": g["closed"]}
+                                   for g in gap_results(bank, _graded(bank, row))]
+            out.append(item)
+    out.sort(key=lambda t: t["at"], reverse=True)
+    return out
+
+
 # ---- the students as cards: a summary of each (the teacher's "תלמידים" view) ----
 
 WEEK = 7
@@ -251,7 +279,7 @@ def class_students(class_id: int, request: Request, user: dict = Depends(need("c
                     "simulation": ready["simulation_best"], "simulations": ready["simulations"]}
         week = {**act["recent"], "daily": act["daily"]}
         cards.append({"email": m["email"], "signed_in": bool(uid), "week": week, "investment": investment(week),
-                      "last_day": act["last_day"], "total": act["total"], "test": test, "lessons": rows,
+                      "last_day": act["last_day"], "total": act["total"], "test": test, "lessons": rows, "tests": handed_in(request, uid, today),
                       "completed": sum(1 for r in rows if r["state"] == "completed"), "behind": sum(1 for r in rows if r["behind"])})
     def needs_attention(c):                                              # the lower of investment and readiness first
         f = (c["test"] or {}).get("forecast")
