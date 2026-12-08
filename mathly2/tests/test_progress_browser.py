@@ -127,6 +127,13 @@ def test_the_students_open_as_cards_with_investment_and_readiness_and_a_card_ope
         for i in range(14):
             store.add_answer(uid(KID), skill, f"{skill}:{d}:{i}", True, True, None, today - timedelta(days=d))
     store.create_test(klass["id"], today + timedelta(days=6), lessons[:1], TEACHER, created_at=clock.now() - timedelta(days=20))
+    from mathly2 import attempts
+    from mathly2.tests.test_skills_api import right_choice
+    keys = bank.question_keys(skill)[:4]
+    gaps = store.create_attempt(uid(KID), "gaps_round", "math", clock.now(), clock.now() + timedelta(days=365),
+                                [{"key": k, "skill_id": skill} for k in keys])
+    store.save_open_answers(gaps["id"], {k: right_choice(bank, skill, k) for k in keys})
+    attempts.submit(store, bank, store.get_attempt(gaps["id"]), clock.now())
     with running(app) as url:
         page = open_progress(browser, url, viewport, view="students")
         page.wait_for_selector("#st-cards")
@@ -135,12 +142,14 @@ def test_the_students_open_as_cards_with_investment_and_readiness_and_a_card_ope
         assert page.locator(".st-card").first.get_attribute("aria-label").startswith(f"{KID2}:")        # who needs attention first
         mine = page.locator(f".st-card[aria-label^='{KID}:']")
         assert "השקעה" in mine.inner_text() and "מוכנות" in mine.inner_text() and "70 תרגילים" in mine.inner_text()
+        assert "📝 מבחן השלמת פערים" in mine.locator(".st-last-test").inner_text() and "100" in mine.locator(".st-last-test").inner_text()
         page.select_option("#st-sort", "investment")
         assert page.locator(".st-card").first.get_attribute("aria-label").startswith(f"{KID}:")
         mine.click()
         page.wait_for_selector(".st-layer .mx-sheet")
         sheet = page.inner_text(".st-layer")
         assert "ימים פעילים" in sheet and "40/40" in sheet and "ציון צפוי" in sheet and "7 הימים האחרונים" in sheet and "שיעורים" in sheet
+        assert "מבחנים שהוגשו" in sheet and "מבחן השלמת פערים · 4 שאלות" in page.inner_text("#st-tests") and "100" in page.inner_text("#st-tests")
         page.click(".st-layer .mx-x")
         assert page.locator(".st-layer").count() == 0
         no_sideways(page)

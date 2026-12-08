@@ -220,3 +220,20 @@ def test_the_cards_are_for_the_classes_teacher_and_the_developer(world):
     assert students(world).status_code == 200 and students(world, DEV).status_code == 200
     assert students(world, OTHER_TEACHER).status_code in (403, 404) and students(world, KID).status_code == 403
     assert all(c["test"] is None for c in students(world).json()["students"])                 # no test yet
+
+
+def test_a_closing_the_gaps_test_the_student_handed_in_is_on_their_card(world, bank):
+    from mathly2.tests.test_skills_api import right_choice
+    world.store.set_lesson_dates({"t": clock.school_day() - timedelta(days=3)})
+    test = world.post("/api/gaps/start", headers=auth(KID)).json()
+    for q in world.store.get_attempt(test["id"])["questions"]:
+        world.put(f"/api/attempts/{test['id']}/answers", headers=auth(KID), json={"key": q["key"], "choice": right_choice(bank, q["skill_id"], q["key"])})
+    assert world.post(f"/api/attempts/{test['id']}/submit", headers=auth(KID)).json()["state"] == "submitted"
+    cards = {c["email"]: c for c in students(world).json()["students"]}
+    [mine] = cards[KID]["tests"]
+    assert mine["kind"] == "gaps_round" and mine["title"] == "מבחן השלמת פערים" and mine["grade"] == 100
+    assert mine["questions"] == len(test["questions"]) and mine["date"] == clock.school_day().isoformat()
+    assert [(l["right"], l["total"], l["closed"]) for l in mine["lessons"]] == [(mine["questions"], mine["questions"], True)]
+    assert cards[KID2]["tests"] == []
+    active = {s["email"]: s for s in activity(world).json()["students"]}
+    assert active[KID]["recent"]["tests"] == 1                                                  # counted with the tests in the activity view
