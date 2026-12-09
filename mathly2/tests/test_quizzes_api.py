@@ -170,7 +170,7 @@ def test_the_best_grade_stays_and_a_better_retake_replaces_it(world):
 def test_the_grades_screen_data_lists_only_lessons_with_a_submitted_quiz(world):
     client, _, bank = world
     lesson = lesson_id(bank)
-    assert client.get("/api/grades", headers=auth()).json() == {"quizzes": [], "exercise_tests": [], "simulations": [], "assignments": []}
+    assert client.get("/api/grades", headers=auth()).json() == {"quizzes": [], "exercise_tests": [], "simulations": [], "assignments": [], "gaps": []}
     take(client, bank, lesson, [True] * 10 + [False] * 5)
     other = lesson_id(bank, 3)
     abandoned = start(client, other).json()

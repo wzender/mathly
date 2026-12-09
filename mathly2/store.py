@@ -2093,6 +2093,8 @@ class SupabaseStore:
                 return None
             except urllib.error.HTTPError as exc:
                 return migration if exc.code in (400, 404) else None          # 400/404: no such table, view or column
+            except StoreUnavailable as exc:                                   # _request turns a 404 (no such table) into this
+                return migration if "answered 404" in str(exc) else None
         with ThreadPoolExecutor(max_workers=6) as pool:
             found = [m for m in pool.map(missing, SCHEMA_PROBES) if m]
         return sorted(set(found))

@@ -193,7 +193,7 @@ def test_the_supabase_store_reads_the_activity_view_in_pages_after_the_last_row_
 
 def test_the_schema_check_names_the_migrations_the_database_lacks():
     import urllib.error
-    from mathly2.store import SCHEMA_PROBES, SupabaseStore
+    from mathly2.store import SCHEMA_PROBES, StoreUnavailable, SupabaseStore
 
     class Partial(SupabaseStore):
         def __init__(self, missing_tables):
@@ -201,8 +201,12 @@ def test_the_schema_check_names_the_migrations_the_database_lacks():
 
         def _request(self, method, table, params=None, body=None, **kw):
             self.asked.append((table, params["select"]))
-            if table in self.missing_tables or (table, params["select"]) in self.missing_tables:
-                raise urllib.error.HTTPError("u", 404, "missing", {}, None)
+            if table in self.missing_tables:                                  # as the real _request: a 404 becomes StoreUnavailable
+                raise StoreUnavailable(f"supabase answered 404 for {method} {table}")
+            if (table, params["select"]) in self.missing_tables:            # a missing column: PostgREST's 400 stays an HTTPError
+                raise urllib.error.HTTPError("u", 400, "missing", {}, None)
+            if table == "m2_down":
+                raise StoreUnavailable("timed out")
             return []
 
     every = Partial(set())
