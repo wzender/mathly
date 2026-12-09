@@ -419,7 +419,7 @@ def answer_in_browser(page, bank, store, kind, scope, rights):
 def test_home_shows_the_held_grade_big_kept_by_the_daily_mission_and_warns_before_it_drops(browser, bank):
     from mathly2 import forecast
     app, store, klass, lessons = world(bank)
-    test = add_test(store, klass, lessons, 2)
+    test = add_test(store, klass, lessons, 2, set_days_ago=0)            # set today: its target opens 25 above
     skills = covered(bank, lessons)
     day = clock.school_day()
 
