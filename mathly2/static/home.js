@@ -138,8 +138,11 @@ export function phaseOf(days) {
 /** Stars in quarters as text: "9½", "¾", "10". */
 export function starText(value) {
   const whole = Math.floor(value + 1e-9), part = Math.round((value - whole) * 4), frac = ["", "¼", "½", "¾"][part] || "";
-  return `${whole || !frac ? whole : ""}${frac}`;
+  return `\u2066${whole || !frac ? whole : ""}${frac}\u2069`;           // isolated left to right: "8½" stays "8½" in Hebrew text
 }
+
+/** A change in stars with its sign, kept left to right: "−¾", "+¼". */
+export const starChange = n => `\u2066${n < 0 ? "−" : "+"}${starText(Math.abs(n)).replace(/[\u2066\u2069]/g, "")}\u2069`;
 
 /** Ten stars, each filled by how much of it is left (a quarter, a half…), in two rows of five. */
 export function starRow(value, id = "") {
@@ -156,10 +159,10 @@ function forecastStrip(test, gaps = "") {
   const st = f.stars || { stars: 10, need: 0, done: 0, safe: true, at_risk: 0, bonus: 0 };
   const rounds = phase.rounds === 1 ? "סבב אחד" : `${phase.rounds} סבבים`;
   const mission = phase.id === "today" ? "נשמו עמוק, אתם מוכנים יותר ממה שנדמה."
-    : st.safe ? `משימת היום הושלמה ✓${st.bonus ? ` · ‎+${starText(st.bonus)} ★ על הסבבים הנוספים` : " · כל סבב נוסף מחזיר ¼ ★"}` : `משימת היום: ${rounds}`;
+    : st.safe ? `משימת היום הושלמה ✓${st.bonus ? ` · ${starChange(st.bonus)} ★ על הסבבים הנוספים` : " · כל סבב נוסף מחזיר ¼ ★"}` : `משימת היום: ${rounds}`;
   const side = phase.id === "today" ? ""
     : st.safe ? `<span class="fc-way fc-safe" id="home-way"><small>היום</small><b>✓</b><small>הכוכבים נשמרו</small></span>`
-    : st.at_risk > 0 ? `<span class="fc-way fc-risk" id="home-way"><small>בלי המשימה</small><b>−${starText(st.at_risk)} ★</b><small>${Math.min(st.done, st.need)}/${st.need} תשובות</small></span>`
+    : st.at_risk > 0 ? `<span class="fc-way fc-risk" id="home-way"><small>בלי המשימה</small><b>${starChange(-st.at_risk)} ★</b><small>${Math.min(st.done, st.need)}/${st.need} תשובות</small></span>`
     : `<span class="fc-way fc-risk" id="home-way"><small>משימת היום</small><b>${Math.min(st.done, st.need)}/${st.need}</b><small>תשובות</small></span>`;
   const days = test.days_left <= 0 ? "היום" : test.days_left === 1 ? "מחר" : test.days_left;
   const label = `המבחן ${daysText(test.days_left)}. ${starText(st.stars)} כוכבים מתוך 10. ${st.safe ? "הכוכבים נשמרו היום." : st.at_risk > 0 ? `בלי המשימה של היום יירדו ${starText(st.at_risk)} כוכבים.` : ""}`;

@@ -116,7 +116,7 @@ def gain_of_round(skills: list[str], states: dict[str, str], faded: set[str], an
 
 # ---- the stars (what the student sees on home instead of a grade): 10 when the test is set, kept by the daily mission; a day without
 # it loses part of a star (more as the test nears, in proportion to what was left undone), and each round beyond the mission gives a
-# quarter back. Stored per student and test (store.held_of / save_held, `target` = stars * 10) ----
+# quarter back. Counted afresh from the test's start each time (realtests._with_stars) ----
 STARS = 10.0
 STAR_STEP = 0.25                 # stars move in quarters
 STAR_BONUS = 0.25                # each round beyond the day's mission gives this back (at most STARS)

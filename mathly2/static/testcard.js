@@ -4,7 +4,7 @@
 import { api } from "./api.js";
 import { sharedBody, wirePages } from "./share.js";
 import { esc, fmt } from "./math.js";
-import { countUp, forecastMeter, readinessMeter, starRow, starText } from "./home.js";
+import { countUp, forecastMeter, readinessMeter, starChange, starRow, starText } from "./home.js";
 import { daysText, forSubject, homeHref, setSubject, shortDate, tabs } from "./ui.js";
 
 const MODES = [
@@ -96,13 +96,13 @@ function gainsCard(test) {
   const rows = new Map((test.gains || []).map(g => [g.day, g]));
   const days = [...new Set([...rows.keys(), ...stars.keys()])].sort().reverse();
   const signed = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
-  const starWord = n => n > 0 ? `+${starText(n)} ★` : `−${starText(-n)} ★`;
+  const starWord = n => `${starChange(n)} ★`;
   const item = d => {
     const g = rows.get(d), s = stars.get(d);
     const what = g ? g.what.map(fmt).join(" · ") + (g.answers ? ` <span class="muted">(${g.answers} תשובות)</span>` : "") : "לא תרגלת";
     return `<li data-day="${d}"><span class="grow"><span class="muted">${shortDate(d)}</span> · ${what}</span>
       ${g ? `<b class="gain-pts${g.change > 0 ? " up" : ""}" title="לציון הצפוי"><bdi dir="ltr">${signed(g.change)}</bdi></b>` : ""}
-      ${s ? `<span class="gain-stars${s < 0 ? " down" : ""}"><bdi dir="ltr">${starWord(s)}</bdi></span>` : ""}</li>`;
+      ${s ? `<span class="gain-stars${s < 0 ? " down" : ""}">${starWord(s)}</span>` : ""}</li>`;
   };
   return `<section class="card" id="gains"><h3>⭐ הכוכבים שלך: ${starText(st.stars)} מתוך 10</h3>
     <p>${starRow(st.stars)}</p>

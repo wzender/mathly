@@ -49,7 +49,7 @@ def star_text(value: float) -> str:
     """Stars in quarters as words on a phone: "9½", "8¾", "½", "0"."""
     whole, part = int(value), round((value - int(value)) * 4)
     frac = {1: "¼", 2: "½", 3: "¾"}.get(part, "")
-    return f"{whole if whole or not frac else ''}{frac}"
+    return f"\u2066{whole if whole or not frac else ''}{frac}\u2069"            # isolated left to right: "8½" stays "8½" in Hebrew
 
 
 def _homework_tomorrow(request: Request, user: dict, today: date) -> dict | None:

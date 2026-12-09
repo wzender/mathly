@@ -186,32 +186,17 @@ ACTIVITY_NAMES = {"lesson_round": "סבב", "onthego_round": "תרגול מהי�
 
 
 def _with_stars(request: Request, user_id: str | None, test: dict, f: dict | None, today: date) -> dict | None:
-    """The student's forecast with the stars (forecast.stars): 10 when the test is set, kept by the daily mission, stored per student and
-    test (`target` = stars * 10, brought up to date once a day). Before the table exists: counted afresh from the test's start each time."""
+    """The student's forecast with the stars (forecast.stars): 10 from the day the test was set (or STARS_FROM), each day since counted
+    from the answers per day (one light read), so every day's change is known for the test's page."""
     if not f or not user_id:
         return f
-    store = request.app.state.store
+    created = test.get("created_at")
+    since = min(max(STARS_FROM, created.date() if hasattr(created, "date") else today), today)
     try:
-        row = store.held_of(user_id, test["id"])
-        stored = True
-    except Exception:                                                     # no table yet: nothing is stored
-        row, stored = None, False
-    if row and row["day"] >= STARS_FROM:
-        since, kept = min(row["day"], today), row["target"] / 10
-    else:                                                                 # a new test, or one stored before the stars: 10 from its start
-        created = test.get("created_at")
-        since, kept, row = min(max(STARS_FROM, created.date() if hasattr(created, "date") else today), today), forecast.STARS, None
-    try:
-        by_day = store.answers_per_day(user_id, since)
+        by_day = request.app.state.store.answers_per_day(user_id, since)
     except Exception:                                                     # no daily counts: a day with no answers for each
         by_day = {}
-    got = forecast.stars(kept, since, test["date"], today, by_day)
-    if stored and (not row or row["day"] < today or abs(row["target"] - 10 * got["kept"]) > 0.01):
-        try:
-            store.save_held(user_id, test["id"], 10 * got["kept"], today)
-        except Exception:
-            pass
-    return {**f, "stars": got}
+    return {**f, "stars": forecast.stars(forecast.STARS, since, test["date"], today, by_day)}
 
 
 def gains(request: Request, user_id: str | None, facts: dict, f: dict | None, today: date) -> list[dict]:
