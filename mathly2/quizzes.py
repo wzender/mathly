@@ -173,7 +173,8 @@ def grades(request: Request, user: dict = Depends(learner), subject: str = Query
     store, bank, now, here, uid = request.app.state.store, request.app.state.bank, clock.now(), reads.of(request), user["id"]
     from .skills import subject_param
     subject = subject_param(request, user, subject)
-    here.prefetch(("attempts_of", uid, "quiz"), ("attempts_of", uid, "exercise_test"), ("attempts_of", uid, "simulation"))      # one wait
+    here.prefetch(("attempts_of", uid, "quiz"), ("attempts_of", uid, "exercise_test"), ("attempts_of", uid, "simulation"),
+                  ("attempts_of", uid, "gaps_round"))      # one wait
     found = quiz.facts(store, bank, uid, now, here)
     lessons = []
     for lesson in bank.lessons_of_subject(subject):
@@ -206,4 +207,14 @@ def grades(request: Request, user: dict = Depends(learner), subject: str = Query
     exercise.sort(key=lambda g: (g["test"]["date"], g["test"]["id"], g["number"]))
     simulations.sort(key=lambda g: (g["test"]["date"], g["test"]["id"]))
     from .assignments import grade_rows
-    return {"quizzes": lessons, "exercise_tests": exercise, "simulations": simulations, "assignments": grade_rows(request, user)}
+    from .rounds import GAPS, _graded, gap_results
+    gaps = []
+    for row in here.attempts_of(uid, GAPS):                               # closing the gaps: each test handed in, newest first
+        if row["scope"] != subject or attempts.is_open(row) or row.get("grade") is None:
+            continue
+        done = _graded(bank, row)
+        gaps.append({"id": row["id"], "grade": row["grade"], "questions": len(row["questions"]), "answered": len(done),
+                     "at": _iso(row["submitted_at"]), "lessons": [{"name": g["name"], "right": g["right"], "total": g["total"], "closed": g["closed"]}
+                                                                  for g in gap_results(bank, done)]})
+    gaps.sort(key=lambda g: g["at"], reverse=True)
+    return {"quizzes": lessons, "exercise_tests": exercise, "simulations": simulations, "assignments": grade_rows(request, user), "gaps": gaps}

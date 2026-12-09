@@ -277,9 +277,14 @@ def test_exercise_tests_and_the_simulation_appear_on_the_grades_screen(browser, 
     finished(store, str(test["id"]), "simulation", 65)
     finished(store, f"{removed['id']}:1", "exercise_test", 90)
     store.remove_test(removed["id"])
+    skill = next(s for s in bank.skills if s["unit"] == lessons[0] and bank.question_keys(s["id"]))
+    keys = bank.question_keys(skill["id"])[:4]
+    gaps = finished(store, "math", "gaps_round", 0, [{"key": k, "skill_id": skill["id"]} for k in keys], {})   # handed in with nothing answered
     with running(app) as url:
         page = sign_in(browser, url, "#/grades")
         page.wait_for_selector("#exercise-grades")
+        mid = page.locator(f"#gaps-grades li[data-attempt='{gaps['id']}']")
+        assert mid.locator(".gr-num").inner_text() == "0" and "ענית על 0 מתוך 4 שאלות" in mid.inner_text()   # closing the gaps is listed too
         one = page.locator(f"#exercise-grades li[data-test='{test['id']}'][data-number='1']")
         assert one.locator(".gr-num").inner_text() == "80" and "3 ניסיונות" in one.inner_text() and "מבחן תרגול מאוזן" in one.inner_text()   # 1 and the old 2: balanced
         assert page.locator(f"#simulation-grades li[data-test='{test['id']}'] .gr-num").inner_text() == "65"

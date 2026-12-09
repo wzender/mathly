@@ -18,8 +18,8 @@ const testTitle = (t, suffix) => `מבחן ב־${shortDate(t.date)}: ${suffix}${
 
 export const show = view => swr(forSubject("/api/grades"), data => draw(view, data));
 
-function draw(view, { quizzes, exercise_tests: exercises = [], simulations = [], assignments = [] }) {
-  const none = !quizzes.length && !exercises.length && !simulations.length && !assignments.length;
+function draw(view, { quizzes, exercise_tests: exercises = [], simulations = [], assignments = [], gaps = [] }) {
+  const none = !quizzes.length && !exercises.length && !simulations.length && !assignments.length && !gaps.length;
   view(`${tabs("grades")}<section class="card" id="grades"><h2>הציונים שלי</h2>
     ${none ? `<p class="muted" id="no-grades">עוד אין ציונים. הבוחן של כל שיעור מחכה בסוף השיעור במסלול.</p>` : ""}
     ${quizzes.length ? `<h3>בחנים</h3><ul class="plain grades" id="quiz-grades">${quizzes.map(g => row({ attrs: `data-lesson="${esc(g.lesson.id)}"`, href: `#/quiz/${esc(g.lesson.id)}`,
@@ -31,6 +31,11 @@ function draw(view, { quizzes, exercise_tests: exercises = [], simulations = [],
         <span class="gr-num" aria-label="הציון ${g.grade}">${g.grade}</span>
         <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.grade}"><i style="width:${g.grade}%"></i></span>
         ${g.note ? `<span class="muted gr-note">הערת המורה: ${fmt(g.note)}</span>` : `<span class="muted">${g.assignment.kind === "exercise_test" ? "מבחן תרגול" : "משימה"}</span>`}</li>`).join("")}</ul>` : ""}
+    ${gaps.length ? `<h3>מבחני השלמת פערים</h3><ul class="plain grades" id="gaps-grades">${gaps.map(g => `<li data-attempt="${esc(g.id)}">
+        <b>${day(g.at)} · ${g.answered < g.questions ? `ענית על ${g.answered} מתוך ${g.questions} שאלות` : `${g.questions} שאלות`}</b>
+        <span class="gr-num" aria-label="הציון ${g.grade}">${g.grade}</span>
+        <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.grade}"><i style="width:${g.grade}%"></i></span>
+        <span class="muted">${g.lessons.map(l => `${fmt(l.name)} ${l.right}/${l.total}${l.closed ? " ✓" : ""}`).join(" · ")}</span></li>`).join("")}</ul>` : ""}
     ${simulations.length ? `<h3>מבחני סימולציה</h3><ul class="plain grades" id="simulation-grades">${simulations.map(g => row({ attrs: `data-test="${g.test.id}"`,
       href: `#/test/${g.test.id}`, title: testTitle(g.test, "מבחן סימולציה"), best: g.best, attempts: g.attempts, last: g.last })).join("")}</ul>` : ""}</section>`);
 }

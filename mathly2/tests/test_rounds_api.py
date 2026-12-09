@@ -170,6 +170,9 @@ def test_closing_the_gaps_is_a_practice_test_two_a_skill_and_a_lesson_at_90_is_n
     done = client.post(f"/api/attempts/{test['id']}/submit", headers=auth()).json()
     assert done["state"] == "submitted" and [(g["id"], g["closed"]) for g in done["gap_results"]] == [(two[0], True), (two[1], len(second) >= 20)]
     assert all(store.get_progress(KID_ID, s)["mastered_at"] for s in skills_of(bank, two[0]))
+    [graded] = client.get("/api/grades", headers=auth()).json()["gaps"]                          # on the student's grades page
+    assert graded["id"] == test["id"] and graded["grade"] == done["grade"] and graded["answered"] == graded["questions"] == len(rows)
+    assert [(l["right"] == l["total"], l["closed"]) for l in graded["lessons"]] == [(True, True), (False, len(second) >= 20)]
     assert [l["id"] for l in client.get("/api/home", headers=auth()).json()["behind"]] == [two[1]]   # the first is no longer behind
     assert {r["question_key"] for r in store.review_of(KID_ID)} >= {q["key"] for q in second[:2]}     # the wrong ones go to the review list
     again = client.post("/api/gaps/start", headers=auth()).json()
