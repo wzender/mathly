@@ -4,7 +4,7 @@
 import { api } from "./api.js";
 import { sharedBody, wirePages } from "./share.js";
 import { esc, fmt } from "./math.js";
-import { countUp, forecastMeter, readinessMeter } from "./home.js";
+import { countUp, forecastMeter, readinessMeter, starRow, starText } from "./home.js";
 import { daysText, forSubject, homeHref, setSubject, shortDate, tabs } from "./ui.js";
 
 const MODES = [
@@ -88,6 +88,30 @@ function wire(test) {
   });
 }
 
+/** The stars, and what each day of the last two weeks added to the forecast grade (realtests.gains) and did to the stars, newest first. */
+function gainsCard(test) {
+  const st = test.forecast?.stars;
+  if (!st) return "";
+  const stars = new Map((st.days || []).map(d => [d.day, d.change]));
+  const rows = new Map((test.gains || []).map(g => [g.day, g]));
+  const days = [...new Set([...rows.keys(), ...stars.keys()])].sort().reverse();
+  const signed = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0";
+  const starWord = n => n > 0 ? `+${starText(n)} ★` : `−${starText(-n)} ★`;
+  const item = d => {
+    const g = rows.get(d), s = stars.get(d);
+    const what = g ? g.what.map(fmt).join(" · ") + (g.answers ? ` <span class="muted">(${g.answers} תשובות)</span>` : "") : "לא תרגלת";
+    return `<li data-day="${d}"><span class="grow"><span class="muted">${shortDate(d)}</span> · ${what}</span>
+      ${g ? `<b class="gain-pts${g.change > 0 ? " up" : ""}" title="לציון הצפוי"><bdi dir="ltr">${signed(g.change)}</bdi></b>` : ""}
+      ${s ? `<span class="gain-stars${s < 0 ? " down" : ""}"><bdi dir="ltr">${starWord(s)}</bdi></span>` : ""}</li>`;
+  };
+  return `<section class="card" id="gains"><h3>⭐ הכוכבים שלך: ${starText(st.stars)} מתוך 10</h3>
+    <p>${starRow(st.stars)}</p>
+    <p class="muted">כל יום עם המשימה שומר על הכוכבים. יום בלי משימה מוריד חלק מכוכב, ויותר ככל שהמבחן קרוב. כל סבב מעבר למשימה מחזיר ¼ ★.</p>
+    <h4>מה כל יום הוסיף לציון הצפוי</h4>
+    ${days.length ? `<ul class="plain gains-list" id="gains-list">${days.map(item).join("")}</ul>`
+      : `<p class="muted" id="no-gains">עוד אין פעילות בשבועיים האחרונים. אחרי סבב ראשון יופיע כאן כמה הוא הוסיף.</p>`}</section>`;
+}
+
 /** `focus`: a section to scroll to ("practice" from the home's button). */
 export async function show(view, id, focus = "") {
   const test = await api(`/api/tests/${encodeURIComponent(id)}`);
@@ -103,6 +127,7 @@ export async function show(view, id, focus = "") {
     ${(test.material || []).map(m => `<section class="card share-material" data-shared="${esc(m.id)}"><h3>📎 ${fmt(m.title)}</h3>${sharedBody(m)}</section>`).join("")}
     ${simulationCard(test)}
     ${practiceCard(test)}
+    ${gainsCard(test)}
     ${trailCard(test)}
     ${others.length ? `<section class="card"><h3>מבחנים נוספים</h3><ul class="plain" id="other-tests">${others.map(t => `<li><a href="#/test/${t.id}">${shortDate(t.date)} · ${t.lessons.map(l => fmt(l.name)).join(", ")}</a>
       <span class="muted">${daysText(t.days_left)} · מוכנות ${t.readiness.number}</span></li>`).join("")}</ul></section>` : ""}`);

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from . import attempts, clock, exam, forecast, nextstep, readiness, reads, writtentest
 from .access import allowed, learner, my_classes, need
 from .learning import MASTERED, is_faded, next_skill, skill_state
+from .store import _when
 
 router = APIRouter(prefix="/api")
 
@@ -94,14 +95,22 @@ def forecast_inputs(request: Request, user_id: str, facts: dict, today: date) ->
     here, bank, store = reads.of(request), request.app.state.bank, request.app.state.store
     last = here.last_answered(user_id)
     faded = {s for s in facts["covered"] if is_faded(facts["states"].get(s, "not_started"), last.get(s), today)}
-    tests: list[tuple[str, bool]] = []
+    tests = [(skill, ok) for skill, ok, _ in _test_answers(request, facts)]
+    return faded, forecast.answers_by_skill(here.recent_answers(user_id), tests)
+
+
+def _test_answers(request: Request, facts: dict) -> list[tuple[str, bool, date | None]]:
+    """Each handed-in practice test's and simulation's questions, newest test first: (skill, right, the day it was handed in)."""
+    store, bank = request.app.state.store, request.app.state.bank
+    out = []
     for row in reversed(facts["graded"]):                                     # the newest test first
         work = store.work_of(row["user_id"], row["id"]) if writtentest.is_written(row) else None
+        done = _when(row.get("submitted_at"))
         for q in row["questions"]:
             got = writtentest.question_points(row, q["key"], q["key"] in work) if work is not None \
                 else attempts.points(bank, q, row["answers"], row.get("credit"))
-            tests.append((q["skill_id"], (got or 0.0) >= 1.0))
-    return faded, forecast.answers_by_skill(here.recent_answers(user_id), tests)
+            out.append((q["skill_id"], (got or 0.0) >= 1.0, clock.school_day(done) if done else None))
+    return out
 
 
 def _kind_of(row: dict) -> str:
@@ -170,12 +179,15 @@ def _title(row: dict) -> str:
     return "מבחן סימולציה" if row["kind"] == "simulation" else exam.TITLES[exam.mode_of_scope(row["scope"])]
 
 
-HELD_FROM = date(2026, 11, 25)          # the held grade began here: no test loses its lead for the days before it
+STARS_FROM = date(2026, 12, 10)        # the stars began here: a test set before starts with 10 on this day (rows stored before held a grade)
+GAINS_DAYS = 14                        # the test card lists what each day of the last two weeks added to the forecast
+ACTIVITY_NAMES = {"lesson_round": "סבב", "onthego_round": "תרגול מהיר", "mistakes_round": "חזרה על הטעויות", "gaps_round": "מבחן השלמת פערים",
+                  "quiz": "בוחן", "exercise_test": "מבחן תרגול", "simulation": "מבחן סימולציה"}
 
 
-def _with_held(request: Request, user_id: str | None, test: dict, f: dict | None, today: date) -> dict | None:
-    """The student's forecast with the held grade (forecast.held): the target kept by the daily mission, stored per student and test
-    (brought up to date once a day). Before the table exists: the target opens anew each time (forecast.opening)."""
+def _with_stars(request: Request, user_id: str | None, test: dict, f: dict | None, today: date) -> dict | None:
+    """The student's forecast with the stars (forecast.stars): 10 when the test is set, kept by the daily mission, stored per student and
+    test (`target` = stars * 10, brought up to date once a day). Before the table exists: counted afresh from the test's start each time."""
     if not f or not user_id:
         return f
     store = request.app.state.store
@@ -184,27 +196,65 @@ def _with_held(request: Request, user_id: str | None, test: dict, f: dict | None
         stored = True
     except Exception:                                                     # no table yet: nothing is stored
         row, stored = None, False
-    if row:
-        since, target = min(row["day"], today), row["target"]
-    else:
+    if row and row["day"] >= STARS_FROM:
+        since, kept = min(row["day"], today), row["target"] / 10
+    else:                                                                 # a new test, or one stored before the stars: 10 from its start
         created = test.get("created_at")
-        since = min(max(HELD_FROM, created.date() if hasattr(created, "date") else today), today)
+        since, kept, row = min(max(STARS_FROM, created.date() if hasattr(created, "date") else today), today), forecast.STARS, None
     try:
         by_day = store.answers_per_day(user_id, since)
     except Exception:                                                     # no daily counts: a day with no answers for each
         by_day = {}
-    if not row:
-        target, since = forecast.opening(f["grade"], since, test["date"], today, by_day), today
-    h = forecast.held(f["grade"], target, since, test["date"], today, by_day)
-    if stored and (not row or row["day"] < today or abs(row["target"] - h["target"]) > 0.01):
+    got = forecast.stars(kept, since, test["date"], today, by_day)
+    if stored and (not row or row["day"] < today or abs(row["target"] - 10 * got["kept"]) > 0.01):
         try:
-            store.save_held(user_id, test["id"], h["target"], today)
+            store.save_held(user_id, test["id"], 10 * got["kept"], today)
         except Exception:
             pass
-    return {**f, "held": {k: v for k, v in h.items() if k != "target"} | {"target": round(h["target"])}}
+    return {**f, "stars": got}
 
 
-def card(request: Request, user_id: str | None, test: dict, today: date) -> dict:
+def gains(request: Request, user_id: str | None, facts: dict, f: dict | None, today: date) -> list[dict]:
+    """What each day of the last GAINS_DAYS added to the test's forecast, newest first: the grade without that day's answers, handed-in
+    tests and skills mastered (closing the gaps, a quiz) against the grade now, with what was done that day."""
+    if not user_id or not f:
+        return []
+    here, bank = reads.of(request), request.app.state.bank
+    first = today - timedelta(days=GAINS_DAYS - 1)
+    recent = here.recent_answers(user_id)
+    tests = _test_answers(request, facts)
+    mastered: dict[date, set[str]] = {}
+    for p in here.progress_of(user_id):
+        at = _when(p.get("mastered_at"))
+        if at and p["skill_id"] in facts["states"]:
+            mastered.setdefault(clock.school_day(at), set()).add(p["skill_id"])
+    what: dict[date, list[str]] = {}
+    names = {l["id"]: l["name"] for l in bank.lessons}
+    for kind, label in ACTIVITY_NAMES.items():
+        for row in here.attempts_of(user_id, kind):
+            done = _when(row.get("submitted_at"))
+            if done and clock.school_day(done) >= first:
+                name = f"{label} ב{names[row['scope']]}" if kind in ("lesson_round", "quiz") and row["scope"] in names else label
+                what.setdefault(clock.school_day(done), [])
+                if name not in what[clock.school_day(done)]:
+                    what[clock.school_day(done)].append(name)
+    count: dict[date, int] = {}
+    for a in recent:
+        if a["day"] >= first:
+            count[a["day"]] = count.get(a["day"], 0) + 1
+    days = sorted({*count, *what, *(d for d in mastered if d >= first), *(d for _, _, d in tests if d and d >= first)}, reverse=True)
+    faded, _ = forecast_inputs(request, user_id, facts, today)
+    out = []
+    for d in days:
+        states = {s: ("learning" if s in mastered.get(d, set()) and v == MASTERED else v) for s, v in facts["states"].items()}
+        answers = forecast.answers_by_skill([a for a in recent if a["day"] != d], [(s, ok) for s, ok, when in tests if when != d])
+        without = forecast.compute(facts["covered"], states, faded, answers)
+        out.append({"day": d.isoformat(), "change": f["grade"] - without["grade"] if without else 0, "answers": count.get(d, 0),
+                    "what": what.get(d) or (["תרגול"] if count.get(d) else [])})
+    return out
+
+
+def card(request: Request, user_id: str | None, test: dict, today: date, with_gains: bool = False) -> dict:
     """A test as its student sees it: the readiness number and what moves it, the practice tests by mode, the simulations, and the trail
     of handed-in tests with what each added."""
     bank = request.app.state.bank
@@ -228,7 +278,7 @@ def card(request: Request, user_id: str | None, test: dict, today: date) -> dict
     return {"id": test["id"], "date": test["date"].isoformat(), "days_left": days_left, "note": test["note"], "subject_id": test.get("subject_id", "math"),
             "personal": bool(test.get("owner_id")),                    # added by the student (from a message of the teacher's), not by Mathly's teacher
             "lessons": [{"id": i, "name": n} for i, n in zip(test["lessons"], lesson_names(request, test["lessons"]))],
-            "questions": test["questions"], "minutes": test["minutes"], "readiness": readiness_for(facts), "forecast": _with_held(request, user_id, test, forecast_for(request, user_id, facts, today), today),
+            "questions": test["questions"], "minutes": test["minutes"], "readiness": readiness_for(facts), "forecast": _with_stars(request, user_id, test, forecast_for(request, user_id, facts, today), today),
             "practice": {"balanced": {"number": exam.BALANCED, "size": test["questions"], "open": open_of(by_mode["balanced"])},
                          "focus": {"number": exam.FOCUS, "size": exam.FOCUS_SIZE, "open": open_of(by_mode["focus"]),
                                    "skills": [skill_row(i) for i in facts["focus_skills"]]},
@@ -237,7 +287,7 @@ def card(request: Request, user_id: str | None, test: dict, today: date) -> dict
                                                 "state": facts["states"].get(i, "not_started")} for i in facts["covered"]]}},
             "simulation": {"open": open_of(facts["simulations"]), "taken": sum(1 for r in facts["done"] if r["kind"] == "simulation"),
                            "best": readiness_for(facts)["simulation_best"]},
-            "trail": trail[::-1]}
+            "trail": trail[::-1], **({"gains": gains(request, user_id, facts, forecast_for(request, user_id, facts, today), today)} if with_gains else {})}
 
 
 # ---- the teacher: set, change, remove, and see who took the simulation ----
@@ -423,7 +473,7 @@ def test_card(test_id: int, request: Request, user: dict = Depends(learner)) -> 
     reads.of(request).prefetch(("get_test", test_id), *_student_reads(user["id"]))
     test = _student_test(request, user, test_id)
     from . import shared
-    return {**card(request, user["id"], test, clock.school_day()), "material": shared.of_test(request, user["id"], test["id"]) if test.get("owner_id") else []}
+    return {**card(request, user["id"], test, clock.school_day(), with_gains=True), "material": shared.of_test(request, user["id"], test["id"]) if test.get("owner_id") else []}
 
 
 # ---- starting a practice test or a simulation (reading, answering and submitting use the /api/attempts routes) ----

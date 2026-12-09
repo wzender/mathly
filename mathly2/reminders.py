@@ -1,7 +1,7 @@
 """The evening reminder (תזכורת ערב): at 18:00 Israel time, each student whose phone has notifications on gets at most one notification, and only
 when there is a reason:
 
-1. a coming test and today's mission is not done: how many answers are left and the target tomorrow without them (forecast.held: with them it stays);
+1. a coming test and today's mission is not done: how many answers are left and the stars lost without them (forecast.stars: with them they stay);
 2. homework saved from the teacher's WhatsApp (shared.py) due tomorrow with exercises left;
 3. no coming test and no answer at all today: one short round keeps the pace.
 
@@ -32,7 +32,7 @@ def _request(app) -> Request:
 
 
 def _nearest(request: Request, user: dict, today: date) -> dict | None:
-    """The student's nearest coming test (a class's or their own) with its held grade, or None."""
+    """The student's nearest coming test (a class's or their own) with its stars, or None."""
     from . import realtests
     from .access import my_classes
     class_ids = [c["id"] for c in my_classes(request, user)]
@@ -41,8 +41,15 @@ def _nearest(request: Request, user: dict, today: date) -> dict | None:
         return None
     test = min(tests, key=lambda t: (t["date"], t["id"]))
     facts = realtests.facts_for(request, user["id"], test, today)
-    f = realtests._with_held(request, user["id"], test, realtests.forecast_for(request, user["id"], facts, today), today)
-    return {"test": test, "days": (test["date"] - today).days, "held": (f or {}).get("held")}
+    f = realtests._with_stars(request, user["id"], test, realtests.forecast_for(request, user["id"], facts, today), today)
+    return {"test": test, "days": (test["date"] - today).days, "stars": (f or {}).get("stars")}
+
+
+def star_text(value: float) -> str:
+    """Stars in quarters as words on a phone: "9½", "8¾", "½", "0"."""
+    whole, part = int(value), round((value - int(value)) * 4)
+    frac = {1: "¼", 2: "½", 3: "¾"}.get(part, "")
+    return f"{whole if whole or not frac else ''}{frac}"
 
 
 def _homework_tomorrow(request: Request, user: dict, today: date) -> dict | None:
@@ -65,11 +72,11 @@ def message(app, user: dict, today: date) -> dict | None:
     near = _nearest(request, user, today)
     homework = _homework_tomorrow(request, user, today)
     due = f"📝 מחר מגישים: {homework['title']} · נשארו {homework['exercises'] - homework['done']} תרגילים" if homework else ""
-    held = near and near["held"]
-    if held and not held["safe"]:
-        left = held["need"] - held["done"]
+    stars = near and near["stars"]
+    if stars and not stars["safe"]:
+        left = stars["need"] - stars["done"]
         days = "מחר המבחן" if near["days"] == 1 else "המבחן היום" if near["days"] == 0 else f"עוד {near['days']} ימים למבחן"
-        drop = f" בלעדיהן היעד יורד מ־{held['grade']} ל־{held['tomorrow']}." if near["days"] > 1 and held["tomorrow"] < held["grade"] else ""
+        drop = f" בלעדיהן יירדו {star_text(stars['at_risk'])} ★ (יש לך עכשיו {star_text(stars['stars'])} ★)." if stars["at_risk"] > 0 else ""
         body = f"נשארו {left} תשובות למשימת היום.{drop}" + (f"\n{due}" if due else "")
         return {"title": f"⏳ {days}", "body": body, "url": "/", "kind": "mission"}
     if homework:
