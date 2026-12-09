@@ -416,10 +416,9 @@ def answer_in_browser(page, bank, store, kind, scope, rights):
 
 # --- readiness: the home's block, the test's page, practice tests by mode and simulations on request ---
 
-def test_home_shows_the_held_grade_big_kept_by_the_daily_mission_and_warns_before_it_drops(browser, bank):
-    from mathly2 import forecast
+def test_home_shows_ten_stars_kept_by_the_daily_mission_and_warns_before_part_of_one_goes(browser, bank):
     app, store, klass, lessons = world(bank)
-    test = add_test(store, klass, lessons, 2, set_days_ago=0)            # set today: its target opens 25 above
+    test = add_test(store, klass, lessons, 2, set_days_ago=0)
     skills = covered(bank, lessons)
     day = clock.school_day()
 
@@ -433,21 +432,20 @@ def test_home_shows_the_held_grade_big_kept_by_the_daily_mission_and_warns_befor
         to_home(page)
         strip = page.locator("#nearest-test")
         assert page.inner_text("#home-days b") == "2" and strip.get_attribute("data-phase") == "sprint"     # two days: the sprint
-        held = int(page.get_attribute("#home-forecast", "data-grade"))
-        real = client_forecast(app, test)["grade"]
-        assert held > real and page.inner_text("#home-forecast .fc-num") == str(held)                   # it starts above the forecast
-        gap = page.inner_text("#home-gap")                                                          # the last week: the gap to close
-        assert gap.startswith(f"מחזיקים {held} · כרגע {real} · עוד ") and gap.endswith("לסגור")
+        assert page.get_attribute("#home-stars", "data-stars") == "10" and page.locator("#home-stars .gstar").count() == 10
+        plain = lambda sel: page.inner_text(sel).replace("\u2066", "").replace("\u2069", "")
+        assert "10 מתוך 10 כוכבים" in plain("#home-stars") and page.locator("#home-forecast").count() == 0   # no grade on home
         assert "ספרינט" in page.inner_text("#home-mission") and "משימת היום: 3 סבבים" in page.inner_text("#home-mission")
-        way = page.inner_text("#home-way")
-        assert ("בלי המשימה" in way or "0/30" in way) and "fc-risk" in page.get_attribute("#home-way", "class")   # the loss, or (when it is a point) the progress
+        way = plain("#home-way")
+        assert "בלי המשימה" in way and "−1½ ★" in way and "0/30" in way and "fc-risk" in page.get_attribute("#home-way", "class")
         assert page.get_attribute("#nearest-test .strip-main", "href") == f"#/test/{test['id']}"
-        assert page.locator("#home-onthego").count() == 0                                           # quick practice: in the improve sheet now
         answer(4)                                                                                     # today's mission done
         page.reload()
         page.wait_for_selector("#home-way.fc-safe")
-        assert "הציון נשמר" in page.inner_text("#home-way") and "הושלמה" in page.inner_text("#home-mission")
-        assert int(page.get_attribute("#home-forecast", "data-grade")) >= held                         # right answers: it can only go up
+        assert "הכוכבים נשמרו" in page.inner_text("#home-way") and "הושלמה" in page.inner_text("#home-mission")
+        row = page.evaluate("""async () => { const m = await import('/static/home.js'); const d = document.createElement('div');
+            d.innerHTML = m.starRow(8.75); return [[...d.querySelectorAll('.gstar i')].map(i => i.style.width), m.starText(8.75), m.starText(0.5)]; }""")
+        assert row == [["100%"] * 8 + ["75%", "0%"], "\u20668¾\u2069", "\u2066½\u2069"]                                       # partial stars, filled in part
         page.click("#home-practice")                                                                # straight to choosing a practice test
         page.wait_for_selector("#practice .modes")
         no_sideways_scroll(page)
@@ -619,3 +617,18 @@ def test_the_raise_the_grade_button_lists_the_ways_with_their_points_and_links_t
         page.wait_for_selector(".round-layer #ex-q")
         assert page.locator(".imp-layer").count() == 0 and page.evaluate("location.hash") == target
         assert page.errors == []
+
+
+def test_the_test_page_shows_the_stars_and_what_each_day_added(browser, bank):
+    app, store, klass, lessons = world(bank)
+    test = add_test(store, klass, lessons, 10, set_days_ago=0)
+    skill = covered(bank, lessons)[0]
+    for n in range(5):
+        store.add_answer(KID_ID, skill, f"{skill}:{n}", True, True, None, clock.school_day() - timedelta(days=1))
+    with running(app) as url:
+        page = card_page(browser, url, test["id"])
+        page.wait_for_selector("#gains")
+        assert "10 מתוך 10" in page.inner_text("#gains h3").replace("\u2066", "").replace("\u2069", "") and page.locator("#gains .gstar").count() == 10
+        day = page.locator("#gains-list li").first
+        assert "תרגול" in day.inner_text() and "5 תשובות" in day.inner_text() and day.locator(".gain-pts").inner_text().startswith("+")
+        no_sideways_scroll(page)

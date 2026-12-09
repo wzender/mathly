@@ -114,13 +114,12 @@ def gain_of_round(skills: list[str], states: dict[str, str], faded: set[str], an
     return compute(skills, states, faded, after)["grade"] - before
 
 
-# ---- the held grade (what the student sees on home): a target set 25 above the forecast when the test is set, kept by the daily
-# mission, a day without it loses a quarter of the gap to the forecast; the target follows the forecast up past it, and on the test
-# day the grade shown is the forecast itself. The target is stored per student and test (store.held_of / save_held) ----
-HELD_START = 25                  # the target over the forecast to begin with (the target is at most 100)
-HELD_DECAY = 0.25                # a day without the daily mission loses this share of the gap between the target and the forecast
-HELD_SHOW_GAP = 7                # in the last week the forecast and the gap to close are shown beside the target
-HELD_CLOSE = 14                  # the old capped lead (opening() only): within this many days the lead shrank to 0 on the day
+# ---- the stars (what the student sees on home instead of a grade): 10 when the test is set, kept by the daily mission; a day without
+# it loses part of a star (more as the test nears, in proportion to what was left undone), and each round beyond the mission gives a
+# quarter back. Counted afresh from the test's start each time (realtests._with_stars) ----
+STARS = 10.0
+STAR_STEP = 0.25                 # stars move in quarters
+STAR_BONUS = 0.25                # each round beyond the day's mission gives this back (at most STARS)
 ROUND_ANSWERS = 10               # the daily mission counts rounds of this many answers
 
 
@@ -129,41 +128,41 @@ def mission_rounds(days_left: int) -> int:
     return 0 if days_left <= 0 else 3 if days_left <= 3 else 2 if days_left <= 7 else 1
 
 
-def _missed(day, test_day, answers_by_day: dict) -> bool:
-    return answers_by_day.get(day, 0) < mission_rounds((test_day - day).days) * ROUND_ANSWERS
+def day_stake(days_left: int) -> float:
+    """What a day with nothing done costs: half a star while more than a week is left, a star in the last week, 1.5 in the last three days."""
+    return 0.0 if days_left <= 0 else 1.5 if days_left <= 3 else 1.0 if days_left <= 7 else 0.5
 
 
-def opening(real: int, start, test_day, today, answers_by_day: dict) -> float:
-    """The first stored target for a test. A test set today: 25 above the forecast. A test set before the target was stored: the grade
-    the student saw until now (the old capped lead, from `start`), so the number does not jump."""
+def _quarter(value: float) -> float:
+    return round(value / STAR_STEP) * STAR_STEP
+
+
+def day_change(days_left: int, answers: int) -> float:
+    """A day's change in stars: minus the stake in proportion to the mission left undone, or plus a quarter for each round beyond it."""
+    need = mission_rounds(days_left) * ROUND_ANSWERS
+    if not need:
+        return 0.0
+    if answers < need:
+        return -_quarter(day_stake(days_left) * (1 - answers / need))
+    return STAR_BONUS * ((answers - need) // ROUND_ANSWERS)
+
+
+def stars(stored: float, since, test_day, today, answers_by_day: dict) -> dict:
+    """The stars for a test: {"stars" (now, with today's extra rounds), "kept" (to store: counted up to today, today not yet), "need",
+    "done" (today's mission in answers), "safe", "at_risk" (what tomorrow costs if nothing more is done today), "bonus" (today's
+    extra rounds' quarters), "days" (each counted day's change, newest first)}. `stored`: the stars as of `since`."""
     from datetime import timedelta
-    if start >= today:
-        return float(min(100, real + HELD_START))
-    lead, day = float(HELD_START), start
+    kept, day, days = min(STARS, max(0.0, float(stored))), since, []
     while day < today:
-        if _missed(day, test_day, answers_by_day):
-            lead *= 1 - HELD_DECAY
+        change = day_change((test_day - day).days, answers_by_day.get(day, 0))
+        before = kept
+        kept = min(STARS, max(0.0, kept + change))
+        if kept != before:
+            days.append({"day": day.isoformat(), "change": kept - before})
         day += timedelta(days=1)
-    cap = HELD_START * max(0.0, min(1.0, (test_day - today).days / HELD_CLOSE))
-    return float(min(100, real + min(lead, cap)))
-
-
-def held(real: int, target: float, since, test_day, today, answers_by_day: dict) -> dict:
-    """The held grade for a test: {"grade", "real", "target" (to store, as of today), "need" (today's mission in answers), "done"
-    (answers today), "safe" (the mission is done), "tomorrow" (the target tomorrow without today's mission), "gap" (the points left to
-    close, shown in the last week)}. `target`: the stored target as of `since` (the days before `since` are already counted);
-    `answers_by_day`: date -> answers that day, from `since` on."""
-    from datetime import timedelta
-    target, day = min(100.0, max(float(target), real)), since
-    while day < today:
-        if _missed(day, test_day, answers_by_day):
-            target -= HELD_DECAY * (target - real)
-        day += timedelta(days=1)
-    target = min(100.0, max(target, real))                       # the target follows the forecast up past it
     left = (test_day - today).days
     need, done = mission_rounds(left) * ROUND_ANSWERS, answers_by_day.get(today, 0)
-    grade = real if left <= 0 else round(target)                   # on the test day: the forecast itself
-    tomorrow = max(real, round(target - HELD_DECAY * (target - real)))
-    gap = grade - real if 0 < left <= HELD_SHOW_GAP else 0
-    return {"grade": grade, "real": real, "target": target, "need": need, "done": done, "safe": done >= need,
-            "tomorrow": tomorrow if left > 0 else real, "gap": gap}
+    today_change = day_change(left, done)
+    bonus = max(0.0, min(STARS - kept, today_change))
+    return {"stars": kept + bonus, "kept": kept, "need": need, "done": done, "safe": done >= need,
+            "at_risk": min(kept, -today_change) if today_change < 0 else 0.0, "bonus": bonus, "days": days[::-1]}

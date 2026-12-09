@@ -101,48 +101,53 @@ def test_the_way_up_picks_the_best_rounds_one_after_another():
     assert forecast.boost(skills, states, set(), answers, {}) == {"gains": [], "rounds": [], "grade": now}
 
 
-# --- the held grade: a target 25 above the forecast, kept by the daily mission, the forecast itself on the test day ---
+# --- the stars: 10 when the test is set, kept by the daily mission, part of a star lost on a day without it ---
 
-def test_the_held_target_opens_25_above_and_loses_a_quarter_of_the_gap_a_day_without_the_mission():
+def test_the_stars_start_at_ten_and_a_day_without_the_mission_costs_more_as_the_test_nears():
     from datetime import date, timedelta
     from mathly2 import forecast
-    start, test = date(2026, 12, 1), date(2027, 1, 30)                 # far: the mission is one round (10 answers)
-    day = lambda n: start + timedelta(days=n)
-    target = forecast.opening(60, start, test, start, {})
-    assert target == 85 and forecast.held(60, target, start, test, start, {})["grade"] == 85
-    idle = forecast.held(60, target, start, test, day(2), {})
-    assert idle["grade"] == round(60 + 25 * 0.75 ** 2) and idle["need"] == 10 and not idle["safe"]
-    kept = forecast.held(60, target, start, test, day(2), {day(0): 10, day(1): 12, day(2): 10})
-    assert kept["grade"] == 85 and kept["safe"] and kept["done"] == 10                     # the mission each day keeps it
-    assert idle["tomorrow"] == round(60 + 25 * 0.75 ** 3)                                  # what is lost without today's mission
-    assert forecast.opening(90, start, test, start, {}) == 100                             # never above 100
-    assert forecast.held(70, 85, start, test, day(30), {})["grade"] >= 70                 # never below the forecast
+    test = date(2027, 1, 30)
+    far, week, sprint = test - timedelta(days=20), test - timedelta(days=6), test - timedelta(days=2)
+    assert forecast.stars(10, far, test, far, {})["stars"] == 10
+    assert [forecast.day_change(d, 0) for d in (20, 6, 2, 0)] == [-0.5, -1.0, -1.5, 0.0]       # nothing done: more as the test nears
+    assert forecast.day_change(6, 10) == -0.5 and forecast.day_change(2, 10) == -1.0          # half or a third of the mission: in proportion
+    assert forecast.day_change(6, 4) == -0.75                                                 # 0.8 of a star, in quarters
+    assert forecast.day_change(20, 10) == 0 and forecast.day_change(20, 30) == 0.5            # the mission keeps; each extra round, ¼ back
+    idle = forecast.stars(10, week - timedelta(days=2), test, week, {})
+    assert idle["stars"] == 8.5 and idle["kept"] == 8.5 and [d["change"] for d in idle["days"]] == [-1.0, -0.5]   # 7 days left, then 8
+    assert idle["need"] == 20 and not idle["safe"] and idle["at_risk"] == 1.0
+    kept = forecast.stars(9, sprint, test, sprint, {sprint: 50})
+    assert kept["safe"] and kept["bonus"] == 0.5 and kept["stars"] == 9.5 and kept["kept"] == 9   # today's extra rounds show now, count tomorrow
+    assert forecast.stars(10, far, test, far, {far: 60})["stars"] == 10                       # never above 10
+    assert forecast.stars(0.25, sprint - timedelta(days=1), test, sprint, {})["stars"] == 0   # never below 0
+    assert [forecast.mission_rounds(d) for d in (20, 10, 5, 2, 0)] == [1, 1, 2, 3, 0]
 
 
-def test_a_diligent_student_keeps_the_target_to_the_last_day_and_sees_the_gap_to_close():
+def test_a_diligent_student_keeps_all_ten_stars_to_the_test():
     from datetime import date, timedelta
     from mathly2 import forecast
     test = date(2026, 12, 31)
     set_on = test - timedelta(days=14)
-    every_day = {test - timedelta(days=n): 40 for n in range(40)}
-    target = forecast.opening(65, set_on, test, set_on, every_day)
-    shown = []
-    for left, real in ((14, 65), (10, 69), (7, 72), (3, 76), (1, 79)):
-        h = forecast.held(real, target, set_on, test, test - timedelta(days=left), every_day)
-        shown.append((h["grade"], h["gap"]))
-    assert shown == [(90, 0), (90, 0), (90, 18), (90, 14), (90, 11)]                      # it never drops; the last week shows the gap
-    on_the_day = forecast.held(80, target, set_on, test, test, every_day)
-    assert on_the_day["grade"] == 80 and on_the_day["gap"] == 0                           # the test day: the forecast itself
-    past = forecast.held(95, target, set_on, test, test - timedelta(days=5), every_day)
-    assert past["grade"] == 95 and past["target"] == 95 and past["gap"] == 0              # the target follows the forecast up
-    assert forecast.held(80, 95, set_on, test, test - timedelta(days=4), every_day)["grade"] == 95   # and keeps it
+    every_day = {test - timedelta(days=n): forecast.mission_rounds(n) * 10 for n in range(15)}
+    for left in (14, 10, 7, 3, 1, 0):
+        assert forecast.stars(10, set_on, test, test - timedelta(days=left), every_day)["stars"] == 10
 
 
-def test_a_test_set_before_the_target_was_stored_opens_at_the_grade_already_shown():
-    from datetime import date, timedelta
-    from mathly2 import forecast
-    test = date(2026, 12, 31)
-    today = test - timedelta(days=7)
-    assert forecast.opening(60, test - timedelta(days=30), test, today, {}) == 60 + min(25 * 0.75 ** 23, 25 * 7 / 14)
-    assert [forecast.mission_rounds(d) for d in (20, 10, 5, 2, 0)] == [1, 1, 2, 3, 0]
-    assert forecast.held(60, 85, today, test, today, {})["need"] == 20 and forecast.held(60, 85, today, test, test - timedelta(days=2), {})["need"] == 30
+def test_the_test_card_says_what_each_day_added_to_the_forecast(world):
+    client, store, lessons = world
+    client.get("/api/me", headers=auth(KID))
+    test = set_test(client, lessons, days=14).json()
+    skills = covered(client.app.state.bank, lessons[:2])
+    today = clock.school_day()
+    assert client.get(f"/api/tests/{test['id']}", headers=auth(KID)).json()["gains"] == []      # nothing done yet
+    for s in skills:
+        for n in range(3):
+            store.add_answer(uid(KID), s, f"{s}:{n}", True, True, None, today - timedelta(days=1))
+        store.add_answer(uid(KID), s, f"{s}:w", False, True, None, today)
+    card = client.get(f"/api/tests/{test['id']}", headers=auth(KID)).json()
+    yesterday, now = card["gains"][1], card["gains"][0]
+    assert now["day"] == today.isoformat() and yesterday["day"] == (today - timedelta(days=1)).isoformat()
+    assert yesterday["change"] > 0 and yesterday["what"] == ["תרגול"] and yesterday["answers"] == 3 * len(skills)   # right answers added
+    assert now["change"] < 0 and now["answers"] == len(skills)                                   # honest: wrong ones took away
+    assert card["forecast"]["stars"]["stars"] == 10                                              # a test set today starts with ten stars
+    assert "gains" not in client.get("/api/forecast", headers=auth(KID)).json()["forecast"]      # only the test's page counts them
