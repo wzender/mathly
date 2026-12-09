@@ -210,7 +210,10 @@ def gains(request: Request, user_id: str | None, facts: dict, f: dict | None, to
     tests = _test_answers(request, facts)
     mastered: dict[date, set[str]] = {}
     for p in here.progress_of(user_id):
-        at = _when(p.get("mastered_at"))
+        try:
+            at = _when(p.get("mastered_at"))
+        except (TypeError, ValueError):                                  # a date that cannot be read: not a day that mastered it
+            at = None
         if at and p["skill_id"] in facts["states"]:
             mastered.setdefault(clock.school_day(at), set()).add(p["skill_id"])
     what: dict[date, list[str]] = {}
