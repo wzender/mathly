@@ -104,9 +104,9 @@ function gainsCard(test) {
       ${g ? `<b class="gain-pts${g.change > 0 ? " up" : ""}" title="לציון הצפוי"><bdi dir="ltr">${signed(g.change)}</bdi></b>` : ""}
       ${s ? `<span class="gain-stars${s < 0 ? " down" : ""}">${starWord(s)}</span>` : ""}</li>`;
   };
-  return `<section class="card" id="gains"><h3>⭐ הכוכבים שלך: ${starText(st.stars)} מתוך 10</h3>
+  return `<section class="card" id="gains"><h3>⭐ הכוכבים שלך: ${starText(st.stars)} מתוך 5</h3>
     <p>${starRow(st.stars)}</p>
-    <p class="muted">כל יום עם המשימה שומר על הכוכבים. יום בלי משימה מוריד חלק מכוכב, ויותר ככל שהמבחן קרוב. כל סבב מעבר למשימה מחזיר ¼ ★.</p>
+    <p class="muted">כל יום עם המשימה שומר על הכוכבים. יום בלי משימה מוריד חצי כוכב, ובשבוע האחרון כוכב שלם (חצי מזה אם נעשתה לפחות חצי משימה). כל 2 סבבים מעבר למשימה מחזירים ½ ★.</p>
     <h4>מה כל יום הוסיף לציון הצפוי</h4>
     ${days.length ? `<ul class="plain gains-list" id="gains-list">${days.map(item).join("")}</ul>`
       : `<p class="muted" id="no-gains">עוד אין פעילות בשבועיים האחרונים. אחרי סבב ראשון יופיע כאן כמה הוא הוסיף.</p>`}</section>`;

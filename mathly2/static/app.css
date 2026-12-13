@@ -947,8 +947,8 @@ body:has(#lesson-map) p:has(> #to-subjects) { margin-block: 0 4px; }
 .fc-stars { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.1; text-align: center; min-width: 0; }
 .fc-stars small { font-size: 12px; color: var(--muted); }
 .fc-stars small b { color: var(--text); font-size: 15px; }
-.stars-row { display: inline-grid; grid-template-columns: repeat(5, auto); gap: 1px 2px; direction: rtl; }
-.gstar { position: relative; display: inline-block; font-size: 22px; line-height: 1; color: color-mix(in srgb, var(--muted) 35%, transparent); }
+.stars-row { display: inline-flex; gap: 3px; direction: rtl; }
+.gstar { position: relative; display: inline-block; font-size: 28px; line-height: 1; color: color-mix(in srgb, var(--muted) 35%, transparent); }
 .gstar i { position: absolute; inset-block: 0; inset-inline-start: 0; overflow: hidden; font-style: normal; color: var(--sky-gold, #f5c542); white-space: nowrap; }
 .imp-now .stars-row { vertical-align: middle; }
 .imp-now .gstar { font-size: 14px; }
@@ -1103,7 +1103,7 @@ ul.plain.st-cards > li { display: block; padding: 0; border: 0; }
 .home-simple #nearest-test { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .home-simple .fc-hero { grid-template-columns: 1fr auto 1fr; }
 .home-simple .fc-grade .fc-num { font-size: 50px; }
-.home-simple .gstar { font-size: 24px; }
+.home-simple .gstar { font-size: 30px; }
 .home-simple .fc-days b { font-size: 32px; }
 .fc-sep { border: 0; border-top: 1px solid var(--quiet-line); margin: 0; width: 100%; }
 .fc-gaps { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-block: 6px; padding-inline: 12px 6px; border-radius: 12px; text-decoration: none; color: var(--text);
