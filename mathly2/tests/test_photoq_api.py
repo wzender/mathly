@@ -182,6 +182,22 @@ def test_the_help_ladder_lowers_the_grade_it_can_reach_and_the_tutor_never_gets_
     assert teacher["max_grade"] == 40 and len(teacher["chat"]) == len(after["help"]["chat"])   # the teacher sees the conversation
 
 
+def test_a_photo_of_the_work_goes_to_the_tutor_in_the_conversation(world):
+    q = photograph(world).json()
+    up = world.post("/api/pictures", content=png(), headers={**auth(KID), "Content-Type": "image/png"}).json()
+    got = world.post(f"/api/photo-questions/{q['id']}/help", headers=auth(KID), json={"kind": "ask", "picture_id": up["id"]})
+    assert got.status_code == 200, got.text
+    sent = world.app.state.reviewer.tutored[-1]
+    assert sent["board"] is True and sent["message"] == photoq.PHOTO_ASKED and sent["context"]["note"] == photoq.PHOTO_NOTE
+    assert sent["context"]["full"] is False                                                  # before the check: nothing beyond what was shown
+    me = got.json()["help"]["chat"][-2]
+    assert me["role"] == "student" and me["picture_id"] == up["id"] and got.json()["help"]["chat"][-1]["role"] == "ai"
+    with_text = world.post(f"/api/photo-questions/{q['id']}/help", headers=auth(KID), json={"kind": "ask", "text": "זה נכון?", "picture_id": up["id"]})
+    assert with_text.json()["help"]["chat"][-2]["text"] == "זה נכון?"
+    other = world.post("/api/pictures", content=png(), headers={**auth(KID2), "Content-Type": "image/png"}).json()
+    assert world.post(f"/api/photo-questions/{q['id']}/help", headers=auth(KID), json={"kind": "ask", "picture_id": other["id"]}).status_code == 404   # only their own
+
+
 def test_help_has_limits_and_says_when_the_ai_is_down(world):
     from mathly2 import photoq
     q = photograph(world).json()
