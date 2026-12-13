@@ -32,6 +32,10 @@ function ensureLayer() {
       const text = q("#pq-ask-text").value.trim();
       if (text) askHelp("ask", text);
     });
+    layer.addEventListener("change", event => {                         // a photo of the work for the tutor, with the typed words if any
+      if (event.target.id !== "pq-snap" || !event.target.files?.[0]) return;
+      askHelp("ask", q("#pq-ask-text")?.value.trim() || "", event.target.files[0]);
+    });
   }
   layer.innerHTML = `<div class="mx-scrim" data-close></div><div class="mx-sheet" role="dialog" aria-modal="true" aria-labelledby="pq-title"></div>`;
 }
@@ -46,7 +50,11 @@ export function close() {
 
 const heading = (title, board = false) => `<div class="mx-shtop"><div><span class="ex-chip">📸 שאלה מצולמת</span><h3 id="pq-title">${title}</h3></div>
   <div class="mx-shacts">${board ? window.MathlyBoard?.button() || "" : ""}<button type="button" class="mx-x" data-close aria-label="סגירה">✕</button></div></div>`;
-const sheet = html => { q(".mx-sheet").innerHTML = html; };
+const sheet = html => {
+  q(".mx-sheet").innerHTML = html;
+  q(".mx-sheet").querySelectorAll("img[data-pic]").forEach(img => pictureUrl(img.dataset.pic)       // the photos sent in the conversation
+    .then(url => { img.src = url; img.hidden = false; }).catch(() => {}));
+};
 
 /** The list: a new photo, the student's questions, and the class's approved ones. */
 export async function showList() {
@@ -132,11 +140,13 @@ function helpHtml(d) {
   const before = d.state === "ready";
   return `<section class="pq-help" id="pq-help">
     ${open ? `${before ? `<p class="pq-cap" id="pq-cap">🎯 הציון שאפשר להגיע אליו בשאלה הזו: <b>${h.max_grade}</b></p>` : ""}
-      ${h.chat.length ? `<div class="pq-chat" id="pq-chat" aria-live="polite">${h.chat.map(m => `<p class="pq-msg ${m.role === "ai" ? "ai" : "me"}" dir="auto">${m.role === "ai" ? "🤖 " : ""}${fmt(m.text).replace(/\n/g, "<br>")}</p>`).join("")}</div>` : ""}
+      ${h.chat.length ? `<div class="pq-chat" id="pq-chat" aria-live="polite">${h.chat.map(m => `<p class="pq-msg ${m.role === "ai" ? "ai" : "me"}" dir="auto">${m.role === "ai" ? "🤖 " : ""}${fmt(m.text).replace(/\n/g, "<br>")}${m.picture_id ? `<img class="pq-chat-pic" data-pic="${esc(m.picture_id)}" alt="הצילום ששלחתם" hidden>` : ""}</p>`).join("")}</div>` : ""}
       ${before ? `<p class="pq-rungs" id="pq-rungs">${rung("direction", "🧭 איך מתחילים?", h.rungs.direction)}${rung("step", "👣 הצעד הבא", h.rungs.step)}${rung("full", "📖 הפתרון המלא", h.rungs.full)}</p>` : ""}
       ${h.can_ask ? `<form class="pq-ask" id="pq-ask"><label for="pq-ask-text" class="mx-sr">שאלה ל־AI</label>
         <input id="pq-ask-text" maxlength="500" dir="auto" placeholder="${before ? "מה לא ברור? למשל: מה זה שוקיים?" : "למשל: למה קיבלתי את הציון הזה?"}" autocomplete="off">
+        <label class="button pq-snap" for="pq-snap" title="צילום של מה שעשיתם" aria-label="צילום של מה שעשיתם">📷</label><input type="file" id="pq-snap" accept="image/*" capture="environment" hidden>
         <button type="submit">שליחה</button></form>
+        <p class="muted pq-note">📷 אפשר לצלם את מה שכתבתם על דף, וה־AI יסתכל ויגיד איפה אתם עומדים.</p>
         <p class="muted pq-note">נשארו ${h.left} הודעות בשאלה הזו · המורה יכול/ה לראות את השיחה</p>` : `<p class="muted">הגעתם למספר ההודעות בשאלה הזו.</p>`}
       <p id="pq-help-msg" role="status"></p>`
     : `<p><button type="button" id="pq-help-open">💬 עזרה</button> <span class="muted">${before ? "רמזים בהדרגה, או שאלה חופשית ל־AI" : "לא הבנתם את הבדיקה? שאלו"}</span></p>`}</section>`;
@@ -214,12 +224,17 @@ function stepIntoTable(d) {
   keepRows(d.id);
 }
 
-async function askHelp(kind, text = "") {
+async function askHelp(kind, text = "", picture = null) {
   const msg = q("#pq-help-msg");
   layer.querySelectorAll("#pq-help button").forEach(b => { b.disabled = true; });
-  if (msg) msg.textContent = kind === "ask" || kind === "direction" ? "🤖 חושב…" : "";
+  if (msg) msg.textContent = picture ? "📷 מעלים את הצילום…" : kind === "ask" || kind === "direction" ? "🤖 חושב…" : "";
   try {
-    current = await api(`/api/photo-questions/${current.id}/help`, { method: "POST", body: { kind, text } });
+    let picture_id = null;
+    if (picture) {
+      picture_id = (await sendPicture("/api/pictures", await prepare(picture))).id;
+      if (q("#pq-help-msg")) q("#pq-help-msg").textContent = "🤖 מסתכל על הצילום…";
+    }
+    current = await api(`/api/photo-questions/${current.id}/help`, { method: "POST", body: { kind, text, ...(picture_id ? { picture_id } : {}) } });
     if (kind === "step" && current.layout === "proof") stepIntoTable(current);
     helpOpen.add(current.id);
     draw();

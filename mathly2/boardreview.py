@@ -105,6 +105,7 @@ TUTOR_INSTRUCTIONS = """אתם מורים למתמטיקה סבלניים וחמ
 - עזרו לתלמיד לחשוב בעצמו: הסבירו מושג, שאלו שאלה מכוונת, הצביעו על הצעד הבא. אל תפתרו במקומו.
 - אם הפתרון המלא עוד לא נחשף לתלמיד: אסור לכתוב את התשובה הסופית או צעדים שהוא עוד לא קיבל. אם הוא מבקש את התשובה, הציעו לו את הכפתורים "הצעד הבא" או "הפתרון המלא".
 - אם הפתרון כבר נחשף או שהשאלה נבדקה: מותר להסביר את הפתרון, את המשוב ואת הטעויות בלוח.
+- אם התלמיד צירף צילום של העבודה שלו, התייחסו למה שכתוב בו. אם הוא רוצה להראות לכם פתרון ואין צילום, כתבו לו ללחוץ על 📷 ליד תיבת ההודעה ולצרף צילום. אל תכתבו שאין לכם אפשרות לראות תמונות.
 - אם התלמיד כותב משהו שלא קשור לשאלה או למתמטיקה, החזירו אותו בעדינות לשאלה. אל תבקשו ואל תשמרו פרטים אישיים."""
 
 TUTOR_SCHEMA = {"type": "OBJECT", "properties": {"reply": {"type": "STRING"}}, "required": ["reply"]}
@@ -243,7 +244,7 @@ class GeminiReviewer:
                           + (f"הטבלה שהתלמיד הגיש:\n{review['proof_text']}\n" if review.get("proof_text") else "")
                           + (f"\nהשיחה עד עכשיו:\n{talk}\n" if talk else "") + f"\nהתלמיד כותב עכשיו: {message}"}]
         if board:
-            parts += [{"text": "הלוח שהתלמיד הגיש:"}, {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(_small(board)).decode()}}]
+            parts += [{"text": "הצילום שהתלמיד צירף:" if context.get("note") else "הלוח שהתלמיד הגיש:"}, {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(_small(board)).decode()}}]
         return str(self._ask(parts, TUTOR_SCHEMA, lambda *a, **k: None).get("reply") or "").strip()
 
     def summarize(self, reviewed: list[dict], on_event=lambda step, **info: None) -> str:

@@ -317,7 +317,8 @@ def next_step_cap(row: dict) -> int:
 
 
 def _chat(row: dict) -> list[dict]:
-    return [{"role": m.get("role"), "text": tidy(m.get("text")), "kind": m.get("kind")} for m in row.get("chat") or []]
+    return [{"role": m.get("role"), "text": tidy(m.get("text")), "kind": m.get("kind"), **({"picture_id": m["picture_id"]} if m.get("picture_id") else {})}
+            for m in row.get("chat") or []]
 
 
 def help_state(row: dict) -> dict:
@@ -336,6 +337,24 @@ def help_state(row: dict) -> dict:
 class Help(BaseModel):
     kind: Literal["direction", "step", "full", "ask"]
     text: str = Field("", max_length=500)
+    picture_id: str | None = Field(None, max_length=80)        # "ask" only: a photo of the student's work (POST /api/pictures)
+
+
+PHOTO_ASKED = "📷 צילמתי את מה שעשיתי"
+PHOTO_NOTE = ("התלמיד צירף צילום של מה שהוא עשה בשאלה הזו (מצורף למטה). קראו אותו ותגידו לו מה נכון בו, איפה יש טעות אם יש, ומה הצעד הבא. "
+              "אם הפתרון המלא עוד לא נחשף: אל תכתבו את התשובה הסופית ואת הצעדים שהוא עוד לא קיבל. אם הצילום לא קריא, בקשו צילום חד יותר.")
+
+
+def _photo(request: Request, user: dict, picture_id: str) -> bytes:
+    """The bytes of a photo the student uploaded for the conversation (their own, not deleted)."""
+    store = request.app.state.store
+    picture = store.get_picture(picture_id)
+    if picture is None or picture["owner_id"] != user["id"] or picture["deleted_at"]:
+        raise HTTPException(404, "התמונה לא נמצאה")
+    try:
+        return request.app.state.pictures.get(picture["path"])
+    except Exception as exc:
+        raise HTTPException(503, "לא הצלחנו לקרוא את התמונה. נסו שוב.") from exc
 
 
 def _said_today(store, user_id: str) -> int:
@@ -380,12 +399,17 @@ def ask_help(question_id: str, body: Help, request: Request, user: dict = Depend
         asked = "📖 הפתרון המלא"
         reply = "\n".join(f"{i + 1}. {s}" for i, s in enumerate(steps)) + f"\nתשובה: {row['answer']}"
         fields.update(revealed=len(steps), max_grade=state["rungs"]["full"])
+    elif body.picture_id:                                                # a photo of the work: the tutor reads it
+        photo = _photo(request, user, body.picture_id)
+        asked = body.text.strip() or PHOTO_ASKED
+        reply = _tutor(tutor, row, asked, photo, note=PHOTO_NOTE)
     else:
         text = body.text.strip()
         if not text:
             raise HTTPException(422, "כתבו מה לא ברור")
         asked, reply = text, _tutor(tutor, row, text, _board(request.app, row) if row["state"] == "checked" else None)
-    chat = list(row.get("chat") or []) + [{"role": "student", "text": asked, "kind": body.kind, "at": now},
+    chat = list(row.get("chat") or []) + [{"role": "student", "text": asked, "kind": body.kind, "at": now,
+                                           **({"picture_id": body.picture_id} if body.kind == "ask" and body.picture_id else {})},
                                           {"role": "ai", "text": tidy(reply)[:1500], "kind": body.kind, "at": now}]
     store.save_photo_question(row["id"], chat=chat, **fields)
     return student_view(request, store.get_photo_question(row["id"]), user)
@@ -402,13 +426,14 @@ def _board(app, row: dict) -> bytes | None:
         return None
 
 
-def _tutor(tutor, row: dict, message: str, board: bytes | None = None) -> str:
+def _tutor(tutor, row: dict, message: str, board: bytes | None = None, note: str = "") -> str:
     """The AI tutor's reply, with the question, its hidden answer and steps, what was revealed, and after the check the board and feedback."""
     from .boardreview import ReviewFailure
     checked = row["state"] == "checked"
     context = {"question": row["question"], "answer": row["answer"], "steps": row.get("steps") or [], "shown": row.get("revealed", 0),
                "full": checked or row.get("revealed", 0) >= len(row.get("steps") or []) > 0,
-               "review": {**(row.get("review") or {}), "proof_text": proof_text((row.get("review") or {}).get("proof"))} if checked else None}
+               "review": {**(row.get("review") or {}), "proof_text": proof_text((row.get("review") or {}).get("proof"))} if checked else None,
+               **({"note": note} if note else {})}
     try:
         reply = tutor.tutor_reply(context, row.get("chat") or [], message, board)
     except ReviewFailure as exc:

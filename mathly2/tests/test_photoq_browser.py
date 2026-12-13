@@ -112,6 +112,10 @@ def test_help_gives_a_direction_and_a_step_answers_a_question_and_caps_the_grade
         page.click("#pq-ask button[type=submit]")
         page.wait_for_function("document.querySelectorAll('#pq-chat .pq-msg').length === 6")
         assert "נסו לבודד" in page.inner_text("#pq-chat") and "המורה יכול/ה לראות את השיחה" in page.inner_text("#pq-help")
+        page.set_input_files("#pq-snap", files=[{"name": "work.png", "mimeType": "image/png", "buffer": png()}])   # a photo of the work
+        page.wait_for_function("document.querySelectorAll('#pq-chat .pq-msg').length === 8")
+        page.wait_for_selector("#pq-chat img.pq-chat-pic:not([hidden])")
+        assert "צילמתי את מה שעשיתי" in page.inner_text("#pq-chat")
         page.click("#pq-submit")
         page.wait_for_selector("#pq-result")
         assert page.inner_text("#pq-result .qz-grade b") == "75"                              # 95 from the check, capped by the help taken
