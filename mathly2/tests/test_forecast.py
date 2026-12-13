@@ -103,34 +103,34 @@ def test_the_way_up_picks_the_best_rounds_one_after_another():
 
 # --- the stars: 10 when the test is set, kept by the daily mission, part of a star lost on a day without it ---
 
-def test_the_stars_start_at_ten_and_a_day_without_the_mission_costs_more_as_the_test_nears():
+def test_the_stars_start_at_five_and_move_in_halves():
     from datetime import date, timedelta
     from mathly2 import forecast
     test = date(2027, 1, 30)
     far, week, sprint = test - timedelta(days=20), test - timedelta(days=6), test - timedelta(days=2)
-    assert forecast.stars(10, far, test, far, {})["stars"] == 10
-    assert [forecast.day_change(d, 0) for d in (20, 6, 2, 0)] == [-0.5, -1.0, -1.5, 0.0]       # nothing done: more as the test nears
-    assert forecast.day_change(6, 10) == -0.5 and forecast.day_change(2, 10) == -1.0          # half or a third of the mission: in proportion
-    assert forecast.day_change(6, 4) == -0.75                                                 # 0.8 of a star, in quarters
-    assert forecast.day_change(20, 10) == 0 and forecast.day_change(20, 30) == 0.5            # the mission keeps; each extra round, ¼ back
-    idle = forecast.stars(10, week - timedelta(days=2), test, week, {})
-    assert idle["stars"] == 8.5 and idle["kept"] == 8.5 and [d["change"] for d in idle["days"]] == [-1.0, -0.5]   # 7 days left, then 8
+    assert forecast.stars(5, far, test, far, {})["stars"] == 5
+    assert [forecast.day_change(d, 0) for d in (20, 6, 2, 0)] == [-0.5, -1.0, -1.0, 0.0]      # nothing done: a star in the last week
+    assert forecast.day_change(20, 5) == 0 and forecast.day_change(6, 10) == -0.5 and forecast.day_change(2, 15) == -0.5   # half done: half
+    assert forecast.day_change(6, 9) == -1.0                                                  # under half: all of it
+    assert forecast.day_change(20, 10) == 0 and forecast.day_change(20, 20) == 0 and forecast.day_change(20, 30) == 0.5   # 2 extra rounds: ½
+    idle = forecast.stars(5, week - timedelta(days=2), test, week, {})
+    assert idle["stars"] == 3.5 and idle["kept"] == 3.5 and [d["change"] for d in idle["days"]] == [-1.0, -0.5]   # 7 days left, then 8
     assert idle["need"] == 20 and not idle["safe"] and idle["at_risk"] == 1.0
-    kept = forecast.stars(9, sprint, test, sprint, {sprint: 50})
-    assert kept["safe"] and kept["bonus"] == 0.5 and kept["stars"] == 9.5 and kept["kept"] == 9   # today's extra rounds show now, count tomorrow
-    assert forecast.stars(10, far, test, far, {far: 60})["stars"] == 10                       # never above 10
-    assert forecast.stars(0.25, sprint - timedelta(days=1), test, sprint, {})["stars"] == 0   # never below 0
+    kept = forecast.stars(4, sprint, test, sprint, {sprint: 50})
+    assert kept["safe"] and kept["bonus"] == 0.5 and kept["stars"] == 4.5 and kept["kept"] == 4   # today's extra rounds show now
+    assert forecast.stars(5, far, test, far, {far: 60})["stars"] == 5                         # never above 5
+    assert forecast.stars(0.5, sprint - timedelta(days=1), test, sprint, {})["stars"] == 0    # never below 0
     assert [forecast.mission_rounds(d) for d in (20, 10, 5, 2, 0)] == [1, 1, 2, 3, 0]
 
 
-def test_a_diligent_student_keeps_all_ten_stars_to_the_test():
+def test_a_diligent_student_keeps_all_five_stars_to_the_test():
     from datetime import date, timedelta
     from mathly2 import forecast
     test = date(2026, 12, 31)
     set_on = test - timedelta(days=14)
     every_day = {test - timedelta(days=n): forecast.mission_rounds(n) * 10 for n in range(15)}
     for left in (14, 10, 7, 3, 1, 0):
-        assert forecast.stars(10, set_on, test, test - timedelta(days=left), every_day)["stars"] == 10
+        assert forecast.stars(5, set_on, test, test - timedelta(days=left), every_day)["stars"] == 5
 
 
 def test_the_test_card_says_what_each_day_added_to_the_forecast(world):
@@ -149,5 +149,5 @@ def test_the_test_card_says_what_each_day_added_to_the_forecast(world):
     assert now["day"] == today.isoformat() and yesterday["day"] == (today - timedelta(days=1)).isoformat()
     assert yesterday["change"] > 0 and yesterday["what"] == ["תרגול"] and yesterday["answers"] == 3 * len(skills)   # right answers added
     assert now["change"] < 0 and now["answers"] == len(skills)                                   # honest: wrong ones took away
-    assert card["forecast"]["stars"]["stars"] == 10                                              # a test set today starts with ten stars
+    assert card["forecast"]["stars"]["stars"] == 5                                               # a test set today starts with five stars
     assert "gains" not in client.get("/api/forecast", headers=auth(KID)).json()["forecast"]      # only the test's page counts them

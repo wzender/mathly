@@ -135,23 +135,23 @@ export function phaseOf(days) {
   return { id: "calm", icon: "📅", text: "יש זמן להתכונן", rounds: 1 };
 }
 
-/** Stars in quarters as text: "9½", "¾", "10". */
+/** Stars in halves as text: "3½", "½", "5". */
 export function starText(value) {
-  const whole = Math.floor(value + 1e-9), part = Math.round((value - whole) * 4), frac = ["", "¼", "½", "¾"][part] || "";
+  const whole = Math.floor(value + 1e-9), frac = Math.round((value - whole) * 2) ? "½" : "";
   return `\u2066${whole || !frac ? whole : ""}${frac}\u2069`;           // isolated left to right: "8½" stays "8½" in Hebrew text
 }
 
-/** A change in stars with its sign, kept left to right: "−¾", "+¼". */
+/** A change in stars with its sign, kept left to right: "−1", "+½". */
 export const starChange = n => `\u2066${n < 0 ? "−" : "+"}${starText(Math.abs(n)).replace(/[\u2066\u2069]/g, "")}\u2069`;
 
-/** Ten stars, each filled by how much of it is left (a quarter, a half…), in two rows of five. */
+/** Five stars, each filled by how much of it is left (a half star is half filled). */
 export function starRow(value, id = "") {
   const one = i => `<span class="gstar"><i style="width:${Math.round(100 * Math.max(0, Math.min(1, value - i)))}%">★</i>★</span>`;
-  return `<span class="stars-row"${id ? ` id="${id}"` : ""} aria-hidden="true">${Array.from({ length: 10 }, (_, i) => one(i)).join("")}</span>`;
+  return `<span class="stars-row"${id ? ` id="${id}"` : ""} aria-hidden="true">${Array.from({ length: 5 }, (_, i) => one(i)).join("")}</span>`;
 }
 
-/** The nearest test as the home's hero: the days left and ten stars (forecast.stars: ten when the test is set, the daily mission keeps
- *  them, a day without it loses part of a star, more as the test nears, and each round beyond the mission gives a quarter back). Beside
+/** The nearest test as the home's hero: the days left and five stars (forecast.stars: five when the test is set, the daily mission keeps
+ *  them, a day without it loses half a star, a star in the last week, and every two rounds beyond the mission give half a star back). Beside
  *  them, what today decides: "✓ נשמרו" once today's mission is done, else what tomorrow costs without it. No grade here: the forecast
  *  grade is on the test's page. The closer the test, the stronger the colours and the bigger the mission. */
 function forecastStrip(test, gaps = "") {
@@ -159,17 +159,17 @@ function forecastStrip(test, gaps = "") {
   const st = f.stars || { stars: 10, need: 0, done: 0, safe: true, at_risk: 0, bonus: 0 };
   const rounds = phase.rounds === 1 ? "סבב אחד" : `${phase.rounds} סבבים`;
   const mission = phase.id === "today" ? "נשמו עמוק, אתם מוכנים יותר ממה שנדמה."
-    : st.safe ? `משימת היום הושלמה ✓${st.bonus ? ` · ${starChange(st.bonus)} ★ על הסבבים הנוספים` : " · כל סבב נוסף מחזיר ¼ ★"}` : `משימת היום: ${rounds}`;
+    : st.safe ? `משימת היום הושלמה ✓${st.bonus ? ` · ${starChange(st.bonus)} ★ על הסבבים הנוספים` : " · כל 2 סבבים נוספים מחזירים ½ ★"}` : `משימת היום: ${rounds}`;
   const side = phase.id === "today" ? ""
     : st.safe ? `<span class="fc-way fc-safe" id="home-way"><small>היום</small><b>✓</b><small>הכוכבים נשמרו</small></span>`
     : st.at_risk > 0 ? `<span class="fc-way fc-risk" id="home-way"><small>בלי המשימה</small><b>${starChange(-st.at_risk)} ★</b><small>${Math.min(st.done, st.need)}/${st.need} תשובות</small></span>`
     : `<span class="fc-way fc-risk" id="home-way"><small>משימת היום</small><b>${Math.min(st.done, st.need)}/${st.need}</b><small>תשובות</small></span>`;
   const days = test.days_left <= 0 ? "היום" : test.days_left === 1 ? "מחר" : test.days_left;
-  const label = `המבחן ${daysText(test.days_left)}. ${starText(st.stars)} כוכבים מתוך 10. ${st.safe ? "הכוכבים נשמרו היום." : st.at_risk > 0 ? `בלי המשימה של היום יירדו ${starText(st.at_risk)} כוכבים.` : ""}`;
+  const label = `המבחן ${daysText(test.days_left)}. ${starText(st.stars)} כוכבים מתוך 5. ${st.safe ? "הכוכבים נשמרו היום." : st.at_risk > 0 ? `בלי המשימה של היום יירדו ${starText(st.at_risk)} כוכבים.` : ""}`;
   return `<section class="strip test-strip fc-hero-strip phase-${phase.id}${!st.safe && st.at_risk > 0 ? " at-risk" : ""}" id="nearest-test" data-test="${test.id}" data-phase="${phase.id}">
     <a class="strip-main fc-hero" href="#/test/${test.id}" aria-label="${esc(label)}">
       <span class="fc-days" id="home-days"><b>${days}</b><small>${typeof days === "number" ? "ימים למבחן" : "המבחן"}</small></span>
-      <span class="fc-stars" id="home-stars" data-stars="${st.stars}">${starRow(st.stars)}<small><b>${starText(st.stars)}</b> מתוך 10 כוכבים</small></span>
+      <span class="fc-stars" id="home-stars" data-stars="${st.stars}">${starRow(st.stars)}<small><b>${starText(st.stars)}</b> מתוך 5 כוכבים</small></span>
       ${side}</a>
     <p class="fc-mission" id="home-mission"><span aria-hidden="true">${phase.icon}</span> <b>${phase.text}</b> · ${mission}</p>
     ${phase.id === "today" ? "" : `<button type="button" class="fc-improve" id="home-improve">📈 איך מעלים את הציון?${(f.boost?.gains || []).length ? ` <span class="imp-chip">עד <bdi dir="ltr">+${f.boost.gains.reduce((a, b) => a + b, 0)}</bdi></span>` : ""}</button>`}

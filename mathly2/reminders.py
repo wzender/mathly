@@ -46,9 +46,9 @@ def _nearest(request: Request, user: dict, today: date) -> dict | None:
 
 
 def star_text(value: float) -> str:
-    """Stars in quarters as words on a phone: "9½", "8¾", "½", "0"."""
-    whole, part = int(value), round((value - int(value)) * 4)
-    frac = {1: "¼", 2: "½", 3: "¾"}.get(part, "")
+    """Stars in halves as words on a phone: "3½", "½", "0"."""
+    whole = int(value)
+    frac = "½" if round((value - whole) * 2) else ""
     return f"\u2066{whole if whole or not frac else ''}{frac}\u2069"            # isolated left to right: "8½" stays "8½" in Hebrew
 
 

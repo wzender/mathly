@@ -114,12 +114,13 @@ def gain_of_round(skills: list[str], states: dict[str, str], faded: set[str], an
     return compute(skills, states, faded, after)["grade"] - before
 
 
-# ---- the stars (what the student sees on home instead of a grade): 10 when the test is set, kept by the daily mission; a day without
-# it loses part of a star (more as the test nears, in proportion to what was left undone), and each round beyond the mission gives a
-# quarter back. Counted afresh from the test's start each time (realtests._with_stars) ----
-STARS = 10.0
-STAR_STEP = 0.25                 # stars move in quarters
-STAR_BONUS = 0.25                # each round beyond the day's mission gives this back (at most STARS)
+# ---- the stars (what the student sees on home instead of a grade): 5 when the test is set, kept by the daily mission; a day without
+# it loses half a star or a star (a star in the last week), half of that when at least half the mission was done, and every two rounds
+# beyond the mission give half a star back. Stars move in halves. Counted afresh from the test's start each time (realtests._with_stars) ----
+STARS = 5.0
+STAR_STEP = 0.5                  # stars move in halves
+STAR_BONUS = 0.5                 # every BONUS_ROUNDS rounds beyond the day's mission give this back (at most STARS)
+BONUS_ROUNDS = 2
 ROUND_ANSWERS = 10               # the daily mission counts rounds of this many answers
 
 
@@ -129,28 +130,26 @@ def mission_rounds(days_left: int) -> int:
 
 
 def day_stake(days_left: int) -> float:
-    """What a day with nothing done costs: half a star while more than a week is left, a star in the last week, 1.5 in the last three days."""
-    return 0.0 if days_left <= 0 else 1.5 if days_left <= 3 else 1.0 if days_left <= 7 else 0.5
-
-
-def _quarter(value: float) -> float:
-    return round(value / STAR_STEP) * STAR_STEP
+    """What a day with less than half the mission done costs: half a star while more than a week is left, a star in the last week."""
+    return 0.0 if days_left <= 0 else 1.0 if days_left <= 7 else 0.5
 
 
 def day_change(days_left: int, answers: int) -> float:
-    """A day's change in stars: minus the stake in proportion to the mission left undone, or plus a quarter for each round beyond it."""
+    """A day's change in stars: minus the stake (half of it, down to a half, when at least half the mission was done), or plus half a star
+    for every two rounds beyond it."""
     need = mission_rounds(days_left) * ROUND_ANSWERS
     if not need:
         return 0.0
     if answers < need:
-        return -_quarter(day_stake(days_left) * (1 - answers / need))
-    return STAR_BONUS * ((answers - need) // ROUND_ANSWERS)
+        stake = day_stake(days_left)
+        return -(stake if 2 * answers < need else STAR_STEP * int(stake / 2 / STAR_STEP))
+    return STAR_BONUS * ((answers - need) // (ROUND_ANSWERS * BONUS_ROUNDS))
 
 
 def stars(stored: float, since, test_day, today, answers_by_day: dict) -> dict:
     """The stars for a test: {"stars" (now, with today's extra rounds), "kept" (to store: counted up to today, today not yet), "need",
     "done" (today's mission in answers), "safe", "at_risk" (what tomorrow costs if nothing more is done today), "bonus" (today's
-    extra rounds' quarters), "days" (each counted day's change, newest first)}. `stored`: the stars as of `since`."""
+    extra rounds' halves), "days" (each counted day's change, newest first)}. `stored`: the stars as of `since`."""
     from datetime import timedelta
     kept, day, days = min(STARS, max(0.0, float(stored))), since, []
     while day < today:
