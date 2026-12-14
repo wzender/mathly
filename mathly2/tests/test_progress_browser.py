@@ -175,3 +175,33 @@ def test_the_card_of_a_mid_year_student_says_when_they_joined_and_their_catch_up
         assert "0 מתוך 1" in page.inner_text("#st-catchup") and "לא נספרות כפיגור" in page.inner_text("#st-catchup")
         no_sideways(page)
         assert not page.errors
+
+
+def test_the_teacher_adds_a_parent_in_the_sheet_and_the_parent_sees_the_childs_card_only(browser, bank):
+    app, store, klass, lessons = world(bank)
+    mom = "mom@family.test"
+    with running(app) as url:
+        page = open_progress(browser, url, view="students")
+        page.wait_for_selector("#st-cards")
+        page.locator(f".st-card[aria-label^='{KID}:']").click()
+        page.wait_for_selector("#st-parent-add")
+        page.fill("#st-parent-email", mom)
+        page.click("#st-parent-add button")
+        page.wait_for_selector("#st-parent-list")
+        assert mom in page.inner_text("#st-parent-list")
+        no_sideways(page)
+        assert not page.errors
+        page.close()
+        parent = offline_formulas(browser.new_page(viewport=PHONE))
+        errors = []
+        parent.on("pageerror", lambda e: errors.append(str(e)))
+        parent.goto(url)
+        parent.fill("#email", mom)
+        parent.click("#dev button")
+        parent.wait_for_selector("#parent .st-card")
+        assert parent.locator(".st-card").count() == 1 and KID.split("@")[0] in parent.inner_text("#parent")
+        assert KID2.split("@")[0] not in parent.inner_text("#parent")
+        parent.click("#parent .st-card")
+        parent.wait_for_selector(".st-layer .mx-sheet")
+        assert "השקעה" in parent.inner_text(".st-layer") and parent.locator("#st-parents").count() == 0      # no parents box for a parent
+        assert parent.evaluate("document.documentElement.scrollWidth <= window.innerWidth") and not errors

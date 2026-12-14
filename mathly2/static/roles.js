@@ -1,8 +1,9 @@
-// The five roles: their Hebrew names and what each allows (shown on the "my access" page).
-export const ROLE_ORDER = ["student", "teacher", "manager", "admin", "developer"];
-export const ROLE_NAMES = { student: "תלמיד", teacher: "מורה", manager: "מנהל כיתות", admin: "מנהל הרשאות", developer: "מפתח" };
+// The roles: their Hebrew names and what each allows (shown on the "my access" page).
+export const ROLE_ORDER = ["student", "parent", "teacher", "manager", "admin", "developer"];
+export const ROLE_NAMES = { student: "תלמיד", parent: "הורה", teacher: "מורה", manager: "מנהל כיתות", admin: "מנהל הרשאות", developer: "מפתח" };
 export const ROLE_ALLOWS = {
   student: "לתרגל במסלול, ולראות את ההתקדמות, הציונים והמשימות שלי.",
+  parent: "לעקוב אחרי ההתקדמות וההשקעה של הילד/ה (המורה מקשר/ת אותי), בלי לשנות דבר.",
   teacher: "לראות את הכיתות שאני מלמד/ת ואת התלמידים בהן, ולהוסיף ולהסיר תלמידים בכיתות שלי.",
   manager: "ליצור, לערוך ולמחוק כיתות (שיעורים, מורה ותלמידים), ולראות את כל התלמידים. בלי גישה לנתוני למידה.",
   admin: "לתת תפקידים לחשבונות ולהסיר אותם. בלי גישה לנתוני למידה.",

@@ -1175,3 +1175,10 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
 /* A photo of the work in the help conversation (photoq.js). */
 .pq-ask .pq-snap { flex: none; min-width: 44px; display: inline-grid; place-items: center; }
 .pq-chat-pic { display: block; max-width: min(220px, 100%); max-height: 260px; margin-top: 6px; border-radius: 10px; }
+
+/* parents (parents.py): the teacher adds a parent in the student's sheet; the parent's screen shows the child's card */
+.st-parent-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.st-parent-add input { flex: 1 1 180px; min-width: 0; }
+.parent-child h3 { margin: 0 0 4px; }
+.parent-child .st-cards { margin-top: 6px; }
+.st-unparent { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; }

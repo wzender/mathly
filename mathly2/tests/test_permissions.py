@@ -14,6 +14,10 @@ from mathly2.store import InMemoryStore
 PUBLIC = {("GET", "/api/health")}
 ANY_SIGNED_IN = {("GET", "/api/me"), ("POST", "/api/feedback")}
 NEEDS = {   # (method, path) -> permission
+    ("GET", "/api/parent/children"): "child.view",
+    ("GET", "/api/classes/{class_id}/parents"): "class.teach",
+    ("POST", "/api/classes/{class_id}/parents"): "class.teach",
+    ("DELETE", "/api/classes/{class_id}/parents"): "class.teach",
     ("GET", "/api/lessons"): "path.use",
     ("GET", "/api/dev/status"): "dev.status",
     ("GET", "/api/feedback"): "dev.status",
@@ -154,7 +158,7 @@ NEEDS = {   # (method, path) -> permission
     ("DELETE", "/api/accounts/{email}/roles/{role}"): "roles.manage",
 }
 WHO = {"student": "kid@school.test", "teacher": "t@school.test", "manager": "mgr@school.test",
-       "admin": "adm@school.test", "developer": "dev@school.test"}
+       "admin": "adm@school.test", "developer": "dev@school.test", "parent": "mom@family.test"}
 
 
 def api_routes(app):
@@ -171,6 +175,7 @@ def world():
     store.give_role(WHO["admin"], "admin", "setup")
     app = create_app(Settings(teachers=frozenset({WHO["teacher"]}), developers=frozenset({WHO["developer"]})), store=store)
     store.add_member(store.create_class("m@x.test", "A", lessons=["t"], teacher_email=WHO["teacher"])["id"], WHO["student"])
+    store.add_parent(WHO["student"], WHO["parent"], WHO["teacher"])
     return app, TestClient(app)
 
 

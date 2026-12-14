@@ -152,6 +152,7 @@ SCHEMA_PROBES = [
     ("20261208090000_m2_shared", "m2_shared", "id,exercises,questions"),
     ("20261209090000_m2_reminders", "m2_reminders", "user_id,day"),
     ("20261210090000_m2_held", "m2_held", "user_id,test_id,target,day"),
+    ("20261214090000_m2_parents", "m2_parents", "student_email,parent_email"),
 ]
 
 
@@ -215,6 +216,7 @@ class InMemoryStore:
         self._classes: dict[int, dict] = {}
         self._members: dict[tuple[int, str], dict] = {}   # (class_id, email) -> row
         self._roles: dict[tuple[str, str], dict] = {}     # (email, role) -> row
+        self._parents: dict[tuple[str, str], dict] = {}   # (student email, parent email) -> row
         self._progress: dict[tuple[str, str], dict] = {}   # (user_id, skill_id) -> row
         self._answers: list[dict] = []
         self._feedback: list[dict] = []
@@ -343,6 +345,25 @@ class InMemoryStore:
             return [{"email": e, "classes": sorted(names)} for e, names in sorted(found.items())]
 
     # --- roles (given by an admin; the settings add developers and the first admins) ---
+
+    # --- parents (a parent follows one student's progress; the student's teacher links them) ---
+
+    def parents_of(self, student_email: str) -> list[dict]:
+        with self._lock:
+            return sorted((dict(r) for (s, _), r in self._parents.items() if s == student_email), key=lambda r: (r["added_at"], r["parent_email"]))
+
+    def children_of(self, parent_email: str) -> list[str]:
+        with self._lock:
+            return sorted(s for (s, p) in self._parents if p == parent_email)
+
+    def add_parent(self, student_email: str, parent_email: str, added_by: str) -> None:
+        with self._lock:
+            self._parents.setdefault((student_email, parent_email), {"student_email": student_email, "parent_email": parent_email,
+                                                                     "added_by": added_by, "added_at": _now()})
+
+    def remove_parent(self, student_email: str, parent_email: str) -> bool:
+        with self._lock:
+            return self._parents.pop((student_email, parent_email), None) is not None
 
     def roles_of(self, email: str) -> set[str]:
         with self._lock:
@@ -1414,6 +1435,31 @@ class SupabaseStore:
         return [{"email": e, "classes": sorted(names)} for e, names in found.items()]
 
     # --- roles ---
+
+    # --- parents ---
+
+    def parents_of(self, student_email: str) -> list[dict]:
+        return self._request("GET", "m2_parents", {"student_email": self._eq(student_email),
+                             "select": "student_email,parent_email,added_by,added_at", "order": "added_at,parent_email"})
+
+    def children_of(self, parent_email: str) -> list[str]:
+        """Read on every sign-in (the parent role): before the m2_parents migration there are none, never an error."""
+        try:
+            rows = self._request("GET", "m2_parents", {"parent_email": self._eq(parent_email), "select": "student_email", "order": "student_email"})
+        except StoreUnavailable as exc:
+            if "answered 404" in str(exc):
+                return []
+            raise
+        return [r["student_email"] for r in rows]
+
+    def add_parent(self, student_email: str, parent_email: str, added_by: str) -> None:
+        self._request("POST", "m2_parents", {"on_conflict": "student_email,parent_email"},
+                      {"student_email": student_email, "parent_email": parent_email, "added_by": added_by}, upsert="ignore")
+
+    def remove_parent(self, student_email: str, parent_email: str) -> bool:
+        rows = self._request("DELETE", "m2_parents", {"student_email": self._eq(student_email), "parent_email": self._eq(parent_email)},
+                             returning=True)
+        return bool(rows)
 
     def roles_of(self, email: str) -> set[str]:
         return {r["role"] for r in self._request("GET", "m2_roles", {"email": self._eq(email), "select": "role"})}

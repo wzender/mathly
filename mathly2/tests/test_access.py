@@ -7,9 +7,9 @@ from mathly2.access import GRANTABLE, PERMISSIONS, ROLES, allowed, need, permiss
 KNOWN = set().union(*PERMISSIONS.values()) - {"*"}
 
 
-def test_there_are_five_roles_and_developer_is_never_grantable():
-    assert ROLES == ("student", "teacher", "manager", "admin", "developer")
-    assert "developer" not in GRANTABLE and set(GRANTABLE) < set(ROLES)
+def test_there_are_six_roles_and_developer_and_parent_are_never_grantable():
+    assert ROLES == ("student", "parent", "teacher", "manager", "admin", "developer")
+    assert "developer" not in GRANTABLE and "parent" not in GRANTABLE and set(GRANTABLE) < set(ROLES)   # a parent comes from a teacher's link
 
 
 @pytest.mark.parametrize("role,yes,no", [
@@ -17,6 +17,7 @@ def test_there_are_five_roles_and_developer_is_never_grantable():
     ("teacher", {"path.use", "class.teach", "class.roster"}, {"classes.manage", "students.list", "roles.manage", "content.manage"}),
     ("manager", {"classes.manage", "class.roster", "students.list", "content.manage"}, {"path.use", "class.teach", "roles.manage"}),
     ("admin", {"roles.manage"}, {"path.use", "class.teach", "class.roster", "classes.manage", "students.list", "content.manage"}),
+    ("parent", {"child.view"}, {"path.use", "class.teach", "class.roster", "classes.manage", "students.list", "roles.manage", "content.manage"}),
 ])
 def test_each_role_has_only_its_permissions(role, yes, no):
     for permission in yes:

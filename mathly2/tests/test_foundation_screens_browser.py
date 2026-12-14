@@ -142,7 +142,7 @@ def test_a_manager_who_is_also_a_teacher_gets_two_chips_and_the_last_choice_is_r
         page.wait_for_selector("#teaching")
 
 
-def test_a_person_with_one_role_sees_no_chips_and_a_developer_sees_all_five(browser):
+def test_a_person_with_one_role_sees_no_chips_and_a_developer_sees_all_six(browser):
     app, _ = seeded()
     with running(app) as url:
         page = page_for(browser, PHONE)
@@ -151,7 +151,7 @@ def test_a_person_with_one_role_sees_no_chips_and_a_developer_sees_all_five(brow
         assert page.locator("#nav .roles").count() == 0
         sign_out_and_in(page, DEV)
         page.wait_for_selector("#nav .roles")
-        assert page.locator("#nav .roles button").count() == 5
+        assert page.locator("#nav .roles button").count() == 6
 
 
 @pytest.mark.parametrize("viewport", [PHONE, DESKTOP])
