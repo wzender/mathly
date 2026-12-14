@@ -12,7 +12,7 @@ from mathly2.main import create_app
 from mathly2.store import InMemoryStore
 
 PUBLIC = {("GET", "/api/health")}
-ANY_SIGNED_IN = {("GET", "/api/me"), ("POST", "/api/feedback")}
+ANY_SIGNED_IN = {("GET", "/api/me"), ("POST", "/api/feedback"), ("GET", "/api/oauth/eligibility")}   # eligibility: may this person connect an MCP client
 NEEDS = {   # (method, path) -> permission
     ("GET", "/api/parent/children"): "child.view",
     ("GET", "/api/classes/{class_id}/parents"): "class.teach",

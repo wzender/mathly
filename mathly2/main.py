@@ -135,6 +135,7 @@ def create_app(settings: Settings | None = None, bank: Bank | None = None, store
     app.include_router(feedback.router)
     app.include_router(report.router)
     app.include_router(mcp_server.router)
+    app.include_router(mcp_server.public)
     app.include_router(photoq.router)
     app.include_router(practice_tutor.router)
     app.include_router(shared.router)
