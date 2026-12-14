@@ -96,6 +96,41 @@ def studied_subjects(request: Request, user: dict) -> list[str] | None:
     return [s["id"] for s in request.app.state.bank.subjects if s["id"] in mine]
 
 
+LATE_DAYS = 14     # a student added this many days or more after a class's first student joined it mid-year
+
+
+def late_join(added_at, first_added_at):
+    """The school day a student joined a class mid-year (LATE_DAYS or more after its first student), else None. Lessons whose date in the
+    curriculum came before it are catch-ups (השלמות): offered gently, never counted as behind."""
+    from .store import _when
+    try:
+        mine, first = _when(added_at), _when(first_added_at)
+        if not mine or not first:
+            return None
+        joined, started = clock.school_day(mine), clock.school_day(first)
+    except (TypeError, ValueError):
+        return None
+    return joined if (joined - started).days >= LATE_DAYS else None
+
+
+def joined_on(request: Request, user: dict):
+    """The day the student joined mid-year (late_join), for a student in their own classes; None for anyone on time in some class, or
+    for a teacher previewing a class. Lessons dated before it are catch-ups, not behind."""
+    here = reads.of(request)
+    own = here.classes_of_student(user["email"])
+    if not own:
+        return None
+    days = []
+    for c in own:
+        members = here.members(c["id"])
+        first = min((m["added_at"] for m in members if m.get("added_at")), default=None, key=str)
+        day = late_join(c.get("added_at"), first)
+        if day is None:
+            return None
+        days.append(day)
+    return min(days)
+
+
 def visible_lesson_ids(request: Request, user: dict) -> set[str] | None:
     """The lessons the student can see: every published lesson of the subjects their classes study, none before they are in a
     class. None means all (a teacher or a developer)."""
@@ -234,6 +269,7 @@ def lesson_rows(request: Request, user: dict, subject: str = "math") -> tuple[li
     last, today = here.last_answered(uid), clock.school_day()
     quizzes_facts = quiz.facts(store, request.app.state.bank, uid, clock.now(), here)
     shown, dates = visible_lesson_ids(request, user), here.curriculum()
+    joined = joined_on(request, user)
     lessons, order = [], []
     for lesson in request.app.state.bank.lessons_with_skills():
         if (shown is not None and lesson["id"] not in shown) or lesson["subject_id"] != subject:
@@ -247,9 +283,10 @@ def lesson_rows(request: Request, user: dict, subject: str = "math") -> tuple[li
         passed = bool(fact.get("passed"))
         completed = passed or (bool(skills) and mastered == len(skills))
         due = dates.get(lesson["id"])
+        catch_up = bool(due and joined and due < joined)              # dated before the student joined mid-year: offered, never behind
         lessons.append({"id": lesson["id"], "name": lesson["name"], "skills": skills, "mastered": mastered,
                         "completed": completed, "passed": passed, "due_date": due.isoformat() if due else None,
-                        "behind": bool(due and due < today and not completed),
+                        "behind": bool(due and due < today and not completed and not catch_up), "catch_up": catch_up,
                         "stars": rounds.stars([sk["state"] for sk in skills], round_facts.get(lesson["id"], {}).get("best")),
                         "round_open": bool(round_facts.get(lesson["id"], {}).get("open")),
                         "quiz": {"best": fact.get("best"), "open": bool(fact.get("open")), "due_at": fact["open"]["due_at"].isoformat() if fact.get("open") and fact["open"]["due_at"] else None}})
@@ -278,15 +315,27 @@ def lesson_map(request: Request, user: dict, subject: str = "math") -> dict:
     lessons, _, _ = lesson_rows(request, user, subject)
     playable = [l for l in lessons if l["skills"]]
     rows = [{"id": l["id"], "name": l["name"], "number": i + 1, "stars": l["stars"], "mastered": l["mastered"], "total": len(l["skills"]),
-             "completed": l["completed"], "behind": l["behind"], "due_date": l["due_date"], "round_open": l["round_open"]}
+             "completed": l["completed"], "behind": l["behind"], "catch_up": l["catch_up"], "due_date": l["due_date"], "round_open": l["round_open"]}
             for i, l in enumerate(playable)]
     behind = sorted((r for r in rows if r["behind"]), key=lambda r: (r["due_date"], r["number"]))
-    nxt = (next((r for r in rows if r["round_open"]), None) or (behind[0] if behind else None)
-           or next((r for r in rows if r["stars"] < 3), None))
+    nxt = (next((r for r in rows if r["round_open"]), None) or (behind[0] if behind else None)        # the current material before catch-ups
+           or next((r for r in rows if r["stars"] < 3 and not r["catch_up"]), None) or next((r for r in rows if r["stars"] < 3), None))
     current = when_due(rows, today)
     daily = here.daily_correct(uid)
     return {"lessons": rows, "next": nxt["id"] if nxt else None, "current": current, "stars": sum(r["stars"] for r in rows), "max_stars": 3 * len(rows),
             "perfect": sum(1 for r in rows if r["stars"] == 3), "today": today_progress(daily, today), "streak": streak(daily, today)}
+
+
+def catch_ups(request: Request, user: dict, subject: str = "math") -> dict | None:
+    """A student who joined mid-year: the lessons dated before they joined, how many are done, and the earliest one not completed (the
+    one to offer, one at a time). None for everyone else."""
+    lessons, _, _ = lesson_rows(request, user, subject)
+    mine = [l for l in lessons if l["catch_up"] and l["skills"]]
+    if not mine:
+        return None
+    left = sorted((l for l in mine if not l["completed"]), key=lambda l: (l["due_date"], l["id"]))
+    return {"done": len(mine) - len(left), "total": len(mine), "joined": joined_on(request, user).isoformat(),
+            "next": {"id": left[0]["id"], "name": left[0]["name"]} if left else None}
 
 
 def behind_lessons(request: Request, user: dict, subject: str = "math") -> list[dict]:

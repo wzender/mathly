@@ -82,7 +82,7 @@ function card(c, i) {
   const w = c.week, inv = c.investment.score, ready = readyOf(c);
   const top = Math.max(1, ...w.daily.map(d => d.answers));
   return `<li><button type="button" class="st-card" data-card="${i}" aria-label="${esc(`${c.email}: ${investWord(inv)} ${inv}${ready !== null ? `, ציון צפוי ${ready}` : ""}`)}">
-    <span class="st-head"><b dir="ltr">${first(c.email)}</b>${!c.signed_in ? `<span class="tag">לא נכנס/ה</span>` : ""}${c.behind ? `<span class="tag late">⏰ ${c.behind} בפיגור</span>` : ""}</span>
+    <span class="st-head"><b dir="ltr">${first(c.email)}</b>${!c.signed_in ? `<span class="tag">לא נכנס/ה</span>` : ""}${c.behind ? `<span class="tag late">⏰ ${c.behind} בפיגור</span>` : ""}${c.joined ? `<span class="tag st-joined">הצטרף/ה ב־${shortDate(c.joined)}</span>` : ""}</span>
     <span class="st-scores">
       <span class="st-score lv-${level(inv)}"><b>${inv}</b><small>השקעה</small></span>
       <span class="st-score lv-${ready === null ? "none" : level(ready)}"><b>${ready ?? "—"}</b><small>${ready === null ? "אין מבחן קרוב" : "מוכנות (ציון צפוי)"}</small></span>
@@ -136,7 +136,8 @@ function detailSheet(c, data) {
       <ul class="plain st-lessons">${[...c.lessons.filter(l => l.behind), ...c.lessons.filter(l => !l.behind && l.state !== "not_started")].map(l =>
         `<li class="${l.behind ? "behind" : ""}"><span class="grow">${fmt(l.name)}${l.behind ? ` <span class="warn">⏰ בפיגור</span>` : ""}</span>
         <span class="muted">${STATES[l.state]}${l.state === "learning" ? ` · ${l.percent}%` : ""}</span></li>`).join("")}</ul>
-      ${(() => { const rest = c.lessons.filter(l => !l.behind && l.state === "not_started"); return rest.length ? `<p class="muted">עוד ${rest.length} שיעורים שלא התחילו (ושעוד לא הגיע מועדם).</p>` : ""; })()}
+      ${(() => { const rest = c.lessons.filter(l => !l.behind && !l.catch_up && l.state === "not_started"); return rest.length ? `<p class="muted">עוד ${rest.length} שיעורים שלא התחילו (ושעוד לא הגיע מועדם).</p>` : ""; })()}
+      ${c.catch_up ? `<p class="st-catchup" id="st-catchup">📚 השלמות מלפני שהצטרף/ה (${shortDate(c.joined)}): ${c.catch_up.done} מתוך ${c.catch_up.total} הושלמו · לא נספרות כפיגור</p>` : ""}
     </div>`;
   document.body.append(layer);
   const close = () => { layer.remove(); document.removeEventListener("keydown", onKey); };

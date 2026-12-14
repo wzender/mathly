@@ -154,3 +154,24 @@ def test_the_students_open_as_cards_with_investment_and_readiness_and_a_card_ope
         assert page.locator(".st-layer").count() == 0
         no_sideways(page)
         assert not page.errors
+
+
+def test_the_card_of_a_mid_year_student_says_when_they_joined_and_their_catch_ups_apart_from_lateness(browser, bank):
+    from datetime import datetime, timezone
+    app, store, klass, lessons = world(bank)
+    today = clock.school_day()
+    at = lambda days: (datetime.combine(today - timedelta(days=days), datetime.min.time(), timezone.utc) + timedelta(hours=10)).isoformat()
+    store._members[(klass["id"], KID2)]["added_at"] = at(90)
+    store._members[(klass["id"], KID)]["added_at"] = at(20)
+    store.set_lesson_dates({lessons[0]: today - timedelta(days=40), lessons[1]: today - timedelta(days=2)})
+    with running(app) as url:
+        page = open_progress(browser, url, view="students")
+        page.wait_for_selector("#st-cards")
+        mine = page.locator(f".st-card[aria-label^='{KID}:']")
+        assert "הצטרף/ה ב־" in mine.inner_text() and "⏰ 1 בפיגור" in mine.inner_text()
+        assert "⏰ 2 בפיגור" in page.locator(f".st-card[aria-label^='{KID2}:']").inner_text()
+        mine.click()
+        page.wait_for_selector("#st-catchup")
+        assert "0 מתוך 1" in page.inner_text("#st-catchup") and "לא נספרות כפיגור" in page.inner_text("#st-catchup")
+        no_sideways(page)
+        assert not page.errors

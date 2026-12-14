@@ -313,8 +313,8 @@ class InMemoryStore:
     def classes_of_student(self, email: str) -> list[dict]:
         with self._lock:
             return [{"id": c["id"], "name": c["name"], "lessons": list(c["lessons"]), "ai_enabled": c["ai_enabled"], "ai_daily_checks": c["ai_daily_checks"],
-                     "subjects": list(c.get("subjects") or ["math"])}
-                    for (cid, e), _ in self._members.items() if e == email for c in [self._classes[cid]]]
+                     "subjects": list(c.get("subjects") or ["math"]), "added_at": m["added_at"]}
+                    for (cid, e), m in self._members.items() if e == email for c in [self._classes[cid]]]
 
     def add_member(self, class_id: int, email: str) -> None:
         with self._lock:
@@ -1377,8 +1377,8 @@ class SupabaseStore:
 
     def classes_of_student(self, email: str) -> list[dict]:
         def read(columns: str) -> list[dict]:
-            rows = self._request("GET", "m2_class_members", {"email": self._eq(email), "select": f"m2_classes({columns})"})
-            return [{**r["m2_classes"], "subjects": list(r["m2_classes"].get("subjects") or ["math"])} for r in rows]
+            rows = self._request("GET", "m2_class_members", {"email": self._eq(email), "select": f"added_at,m2_classes({columns})"})
+            return [{**r["m2_classes"], "subjects": list(r["m2_classes"].get("subjects") or ["math"]), "added_at": r.get("added_at")} for r in rows]
         base = "id,name,lessons,ai_enabled,ai_daily_checks"
         if self._has_subjects is False:
             return read(base)
