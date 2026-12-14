@@ -44,12 +44,21 @@ def build(store, day: date) -> dict:
         row["finished"] += 1 if a["submitted_at"] else 0
     answers_by = {r["user_id"]: r["answers"] for r in today}
     active = {r["user_id"] for r in today if r["answers"] or r["attempts"]}
+    from .progress import joined_days
+    try:
+        dates = store.curriculum()
+    except Exception:
+        dates = {}
     classes = []
     for klass in store.classes():
-        ids = {m["user_id"] for m in store.members(klass["id"]) if m.get("user_id")}
-        members = len(store.members(klass["id"]))
-        classes.append({"name": klass["name"], "students": members, "active": len(ids & active),
-                        "answers": sum(answers_by.get(u, 0) for u in ids)})
+        rows = store.members(klass["id"])
+        ids = {m["user_id"] for m in rows if m.get("user_id")}
+        wanted = set(klass.get("lessons") or dates)
+        late = sorted(joined_days(rows).values())                    # students who joined mid-year: the day each joined, no name
+        classes.append({"name": klass["name"], "students": len(rows), "active": len(ids & active),
+                        "answers": sum(answers_by.get(u, 0) for u in ids),
+                        "late_joiners": [{"joined": d.isoformat(), "catch_ups": sum(1 for l, due in dates.items() if l in wanted and due < d)}
+                                         for d in late]})
     per_day = Counter()
     people = Counter()
     for r in week:
