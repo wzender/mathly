@@ -11,12 +11,13 @@ from fastapi import Depends, HTTPException, Request
 from . import reads
 from .auth import current_user
 
-ROLES = ("student", "teacher", "manager", "admin", "developer")
+ROLES = ("student", "parent", "teacher", "manager", "admin", "developer")
 GRANTABLE = ("student", "teacher", "manager", "admin")   # roles an admin can give; developer comes only from the settings
 
 # What each role may do. "*" (developer) is every permission; a permission no role lists (dev.status, checked in status.py) is the developer's alone.
 PERMISSIONS: dict[str, frozenset[str]] = {
     "student": frozenset({"path.use"}),
+    "parent": frozenset({"child.view"}),            # a parent: their own children's progress only (parents.py); linked by a teacher
     "teacher": frozenset({"path.use", "class.teach", "class.roster"}),
     "manager": frozenset({"classes.manage", "class.roster", "students.list", "content.manage"}),   # content: subjects and lessons
     "admin": frozenset({"roles.manage"}),
@@ -74,6 +75,14 @@ def learner(request: Request, user: dict = Depends(need("path.use"))) -> dict:
     return user
 
 
+def _children(source, email: str) -> list[str]:
+    """The students this email is a parent of (a store without parents, as in some tests, has none)."""
+    try:
+        return source.children_of(email)
+    except AttributeError:
+        return []
+
+
 class RoleResolver:
     """The roles of an email, from the settings, the roles table and the classes (a class's teacher is a teacher,
     a class's student is a student). Cached per email for a few seconds so a page load costs a few store calls."""
@@ -103,6 +112,8 @@ class RoleResolver:
             roles.add("teacher")
         if source.classes_of_student(email):
             roles.add("student")
+        if _children(source, email):
+            roles.add("parent")
         if not roles:
             roles.add("student")
         found = frozenset(roles)

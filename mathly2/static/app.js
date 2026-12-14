@@ -10,7 +10,7 @@ const CFG = JSON.parse(document.getElementById("config").textContent);
 const app = document.getElementById("app");
 const nav = document.getElementById("nav");
 const ROLE_KEY = "mathly2.role";
-const SCREENS = { student: "./student.js", teacher: "./teacher.js", manager: "./manager.js", admin: "./admin.js", developer: "./developer.js" };
+const SCREENS = { student: "./student.js", parent: "./parent.js", teacher: "./teacher.js", manager: "./manager.js", admin: "./admin.js", developer: "./developer.js" };
 
 export const view = html => { app.innerHTML = html; };
 

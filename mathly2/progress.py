@@ -248,10 +248,15 @@ def investment(week: dict) -> dict:
 def class_students(class_id: int, request: Request, user: dict = Depends(need("class.teach"))) -> dict:
     """A card for each student: the last 7 days (answers, right ones, time, active days, each day), the investment score, the forecast
     grade for the class's nearest test with the readiness, and the lessons (completed, behind). The weakest first."""
+    return student_cards(request, _my_class(request, user, class_id))
+
+
+def student_cards(request: Request, klass: dict, only: str | None = None) -> dict:
+    """The students' cards of a class (class_students); with `only` (an email), that student's card alone (a parent's view, parents.py)."""
     from .realtests import forecast_for
-    klass = _my_class(request, user, class_id)
     store, bank, here, today = request.app.state.store, request.app.state.bank, reads.of(request), clock.school_day()
-    members = store.members(klass["id"])
+    everyone = store.members(klass["id"])
+    members = [m for m in everyone if only is None or m["email"] == only]
     ids = [m["user_id"] for m in members if m["user_id"]]
     here.prefetch(("curriculum",), ("tests_of_classes", [klass["id"]]))
     prime_students(request, ids, kinds=TEST_KINDS)
@@ -261,7 +266,7 @@ def class_students(class_id: int, request: Request, user: dict = Depends(need("c
     lessons = [l for l in bank.lessons_with_skills() if not wanted or l["id"] in wanted]
     nearest = next((t for t in sorted(store.tests_of_classes([klass["id"]]), key=lambda t: t["date"]) if t["date"] >= today), None)
     names = {l["id"]: l["name"] for l in bank.lessons}
-    joined = joined_days(members)
+    joined = joined_days(everyone)                                       # mid-year is against the whole class
     cards = []
     for m in members:
         uid, act, came = m["user_id"], activity[m["email"]], joined.get(m["email"])

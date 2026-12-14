@@ -78,7 +78,7 @@ function sorted(list) {
   return [...list].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.email.localeCompare(b.email)));
 }
 
-function card(c, i) {
+export function card(c, i) {
   const w = c.week, inv = c.investment.score, ready = readyOf(c);
   const top = Math.max(1, ...w.daily.map(d => d.answers));
   return `<li><button type="button" class="st-card" data-card="${i}" aria-label="${esc(`${c.email}: ${investWord(inv)} ${inv}${ready !== null ? `, ציון צפוי ${ready}` : ""}`)}">
@@ -108,7 +108,8 @@ function cardsPage(data) {
     <p class="muted legend">השקעה (0–100) ב־7 הימים האחרונים: ימים פעילים (5 = 40), זמן (90 דק׳ = 35), תרגילים (70 = 25). מוכנות: הציון הצפוי במבחן הקרוב.</p>`;
 }
 
-function detailSheet(c, data) {
+/** The student's sheet. With `classId` (the teacher's view) it ends with the student's parents: who follows them, add one, remove one. */
+export function detailSheet(c, data, { classId = null } = {}) {
   const inv = c.investment, t = c.test, w = c.week, tg = inv.targets;
   const part = (key, label, value, unit) => `<li><span class="grow">${label}: <b>${value}</b>${unit} מתוך ${tg[key].target}${unit}</span><b>${inv.parts[key]}/${tg[key].points}</b></li>`;
   const STATES = { completed: "✓ הושלם", learning: "◐ בלמידה", not_started: "○ לא התחיל/ה" };
@@ -138,6 +139,7 @@ function detailSheet(c, data) {
         <span class="muted">${STATES[l.state]}${l.state === "learning" ? ` · ${l.percent}%` : ""}</span></li>`).join("")}</ul>
       ${(() => { const rest = c.lessons.filter(l => !l.behind && !l.catch_up && l.state === "not_started"); return rest.length ? `<p class="muted">עוד ${rest.length} שיעורים שלא התחילו (ושעוד לא הגיע מועדם).</p>` : ""; })()}
       ${c.catch_up ? `<p class="st-catchup" id="st-catchup">📚 השלמות מלפני שהצטרף/ה (${shortDate(c.joined)}): ${c.catch_up.done} מתוך ${c.catch_up.total} הושלמו · לא נספרות כפיגור</p>` : ""}
+      ${classId ? `<h4>👪 הורים</h4><div id="st-parents"><p class="muted">טוענים…</p></div>` : ""}
     </div>`;
   document.body.append(layer);
   const close = () => { layer.remove(); document.removeEventListener("keydown", onKey); };
@@ -145,6 +147,33 @@ function detailSheet(c, data) {
   layer.addEventListener("click", e => { if (e.target.closest("[data-close]")) close(); });
   document.addEventListener("keydown", onKey);
   layer.querySelector(".mx-x").focus();
+  if (classId) parentsBox(layer.querySelector("#st-parents"), classId, c.email);
+}
+
+/** The student's parents in the teacher's sheet (parents.py): each with ✕, and an email to add. A parent signs in with that email and
+ *  sees this student's card only. */
+async function parentsBox(box, classId, student, message = "", error = "") {
+  const url = `/api/classes/${classId}/parents`, again = (m, e) => parentsBox(box, classId, student, m, e);
+  let data;
+  try { data = await api(`${url}?student=${encodeURIComponent(student)}`); } catch (e) { box.innerHTML = `<p class="error" role="alert">${esc(e.message)}</p>`; return; }
+  box.innerHTML = `${data.parents.length ? `<ul class="plain st-parts" id="st-parent-list">${data.parents.map(p =>
+      `<li><span class="grow" dir="ltr">${esc(p.email)}</span><button type="button" class="st-unparent" data-unparent="${esc(p.email)}" aria-label="הסרת ${esc(p.email)}">✕</button></li>`).join("")}</ul>`
+      : `<p class="muted">עוד לא נוסף הורה.</p>`}
+    <form id="st-parent-add" class="st-parent-add"><label for="st-parent-email" class="mx-sr">מייל של הורה</label>
+      <input id="st-parent-email" type="email" dir="ltr" required autocomplete="off" placeholder="parent@gmail.com">
+      <button type="submit">הוספת הורה</button></form>
+    ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}${message ? `<p role="status">${esc(message)}</p>` : ""}
+    <p class="muted">ההורה נכנס/ת עם המייל הזה (חשבון Google) ורואה רק את הכרטיס של התלמיד/ה: השקעה, התקדמות ומבחנים. בלי אפשרות לשנות דבר.</p>`;
+  box.querySelector("#st-parent-add").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = box.querySelector("#st-parent-email").value.trim();
+    try { await api(url, { method: "POST", body: { student, email } }); await again(`${email} נוסף/ה.`); }
+    catch (err) { await again("", err.message); }
+  });
+  box.querySelectorAll("[data-unparent]").forEach(b => b.addEventListener("click", async () => {
+    try { await api(`${url}?student=${encodeURIComponent(student)}&parent=${encodeURIComponent(b.dataset.unparent)}`, { method: "DELETE" }); await again(`${b.dataset.unparent} הוסר/ה.`); }
+    catch (err) { await again("", err.message); }
+  }));
 }
 
 async function showStudents(classId) {
@@ -154,7 +183,7 @@ async function showStudents(classId) {
     const draw = () => {
       here.innerHTML = cardsPage(data);
       here.querySelector("#st-sort")?.addEventListener("change", e => { chosen.sort = e.target.value; draw(); });
-      here.querySelectorAll("[data-card]").forEach(b => b.addEventListener("click", () => detailSheet(data.students[Number(b.dataset.card)], data)));
+      here.querySelectorAll("[data-card]").forEach(b => b.addEventListener("click", () => detailSheet(data.students[Number(b.dataset.card)], data, { classId })));
     };
     draw();
   });
