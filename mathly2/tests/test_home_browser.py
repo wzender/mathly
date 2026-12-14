@@ -632,3 +632,33 @@ def test_the_test_page_shows_the_stars_and_what_each_day_added(browser, bank):
         day = page.locator("#gains-list li").first
         assert "תרגול" in day.inner_text() and "5 תשובות" in day.inner_text() and day.locator(".gain-pts").inner_text().startswith("+")
         no_sideways_scroll(page)
+
+
+def test_a_mid_year_student_is_offered_one_catch_up_only_after_the_daily_goal(browser, bank):
+    from datetime import datetime, timezone
+    app, store, klass, lessons = world(bank)
+    store.add_member(klass["id"], "first@school.test")
+    today = clock.school_day()
+    at = lambda days: (datetime.combine(today - timedelta(days=days), datetime.min.time(), timezone.utc) + timedelta(hours=10)).isoformat()
+    store._members[(klass["id"], "first@school.test")]["added_at"] = at(90)
+    store._members[(klass["id"], KID)]["added_at"] = at(20)                                 # joined mid-year
+    store.set_lesson_dates({lessons[0]: today - timedelta(days=40), lessons[1]: today + timedelta(days=3)})
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#lesson-map")
+        assert page.locator("#home-catchup").count() == 0                                   # the current material first
+        assert page.get_attribute("#play", "href") == f"#/round/{lessons[1]}"
+        assert page.locator("#home-gaps").count() == 0 and page.locator("#home-gaps-ok").count() == 1      # nothing counted as behind
+        page.close()
+    skill = next(s["id"] for s in bank.skills if s["unit"] == lessons[1])
+    for i in range(5):
+        store.add_answer(KID_ID, skill, f"{skill}:{i}", True, True, None, today)
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#home-catchup")
+        assert page.get_attribute("#home-catchup", "href") == f"#/round/{lessons[0]}"
+        assert "מלפני שהצטרפת" in page.inner_text("#home-catchup")
+        no_sideways_scroll(page)
+        assert not page.errors

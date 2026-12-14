@@ -1113,6 +1113,12 @@ ul.plain.st-cards > li { display: block; padding: 0; border: 0; }
 .fc-gaps small { font-size: 12px; color: var(--muted); }
 .gaps-go { flex: none; min-height: 36px; padding: 0 12px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 14px;
   color: var(--warn, #fbbf6a); background: color-mix(in srgb, var(--warn, #fbbf6a) 22%, transparent); }
+.fc-catch { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 12px; text-decoration: none; color: var(--text);
+  background: var(--surface); border: 1px solid var(--quiet-line); }
+.fc-catch .grow { display: flex; flex-direction: column; min-width: 0; }
+.fc-catch b { font-size: 15px; }
+.fc-catch small { font-size: 12.5px; color: var(--muted); }
+.catch-icon { font-size: 22px; flex: none; }
 .fc-gaps-ok { margin: 0; text-align: center; font-size: 13.5px; color: var(--ok, #6ee7a0); }
 .home-notest { margin: 0; text-align: center; font-size: 14px; }
 .lessons-all > summary { display: flex; align-items: center; gap: 8px; }

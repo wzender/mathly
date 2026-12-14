@@ -41,8 +41,8 @@ def test_coverage_is_the_percent_mastered_and_the_best_quiz_and_completed_or_beh
     world.store.save_attempt(q["id"], submitted_at=MON - timedelta(hours=1), grade=80)
     world.store.set_lesson_dates({"t": clock.school_day() - timedelta(days=3)})
     got = {s["email"]: s["lessons"]["t"] for s in progress(world, period=1).json()["students"]}
-    assert got[KID] == {"state": "learning", "percent": round(300 / len(skills)), "best": 80, "completed": False, "behind": True}
-    assert got[KID2] == {"state": "not_started", "percent": 0, "best": None, "completed": False, "behind": True}
+    assert got[KID] == {"state": "learning", "percent": round(300 / len(skills)), "best": 80, "completed": False, "behind": True, "catch_up": False}
+    assert got[KID2] == {"state": "not_started", "percent": 0, "best": None, "completed": False, "behind": True, "catch_up": False}
     for s in skills[3:]:                                                                      # all mastered: completed, no longer behind
         world.store.save_progress(uid(KID), s, started_at=STAMP, mastered_at=STAMP)
     again = {s["email"]: s["lessons"]["t"] for s in progress(world, period=1).json()["students"]}

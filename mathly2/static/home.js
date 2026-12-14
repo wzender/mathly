@@ -247,6 +247,15 @@ function gapsRow(data) {
       <small>${gapQuestions(data)} שאלות · 90+ סוגר שיעור</small></span><span class="gaps-go">עזרו לי להשלים</span></a>`;
 }
 
+/** A student who joined mid-year (skills.catch_ups): once today's goal is reached, one lesson from before they joined, offered gently —
+ *  one at a time, no count of what is left, never red. Nothing before the goal: the current material comes first. */
+export function catchUpRow(data) {
+  const next = data.catch_up?.next;
+  if (!next || !data.map?.today?.reached) return "";
+  return `<a class="fc-catch" id="home-catchup" href="${roundHref(next.id)}"><span class="catch-icon" aria-hidden="true">📚</span>
+      <span class="grow"><small>המשימה של היום הושלמה! רוצה להשלים שיעור אחד מלפני שהצטרפת?</small><b>${fmt(next.name)}</b></span></a>`;
+}
+
 /** The one gold button: the current lesson (or the round left open; without dates, the next lesson). */
 function playButton(map) {
   const open = map.lessons.find(l => l.round_open);
@@ -291,6 +300,7 @@ function draw(view, data, assignments, ai) {
     <section class="home-simple" id="lesson-map">
       ${first ? testStrip(first, gapsRow(data)) : `<p class="muted home-notest" id="home-notest">אין מבחן קרוב · <a href="#/share" id="home-add-test">המורה הודיעה על מבחן? הוסיפו אותו</a></p>${gapsRow(data)}`}
       ${playButton(data.map)}
+      ${catchUpRow(data)}
       ${data.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים</span><span class="muted">⭐ ${data.map.stars}/${data.map.max_stars}</span></summary>${board(data.map)}</details>` : ""}
     </section>`);
   countUp();

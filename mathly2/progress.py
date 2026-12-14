@@ -63,6 +63,14 @@ def state_on(progress: dict | None, end: date, today: date) -> str:
     return NOT_STARTED
 
 
+def joined_days(members: list[dict]) -> dict[str, date]:
+    """The students who joined the class mid-year (skills.late_join), by email: the day each joined."""
+    from .skills import late_join
+    first = min((m["added_at"] for m in members if m.get("added_at")), default=None, key=str)
+    days = {m["email"]: late_join(m.get("added_at"), first) for m in members}
+    return {e: d for e, d in days.items() if d}
+
+
 def best_quiz(rows: list[dict], end: date, today: date) -> int | None:
     """The best grade of the quizzes handed in by the end of the period."""
     grades = [r["grade"] for r in rows if r.get("submitted_at") and r.get("grade") is not None and (end >= today or _day(r["submitted_at"]) <= end)]
@@ -87,9 +95,10 @@ def class_progress(class_id: int, request: Request, period: int | None = None, u
     dates = here.curriculum()
     lessons = [l for l in bank.lessons_with_skills() if lesson_period(l, dates.get(l["id"])) == period]
     now_view = end >= today
+    joined = joined_days(members)
     students = []
     for m in members:
-        uid = m["user_id"]
+        uid, came = m["user_id"], joined.get(m["email"])
         states = {p["skill_id"]: p for p in here.progress_of(uid)} if uid else {}
         quizzes: dict[str, list[dict]] = {}
         for row in (here.attempts_of(uid, "quiz") if uid else []):
@@ -104,10 +113,11 @@ def class_progress(class_id: int, request: Request, period: int | None = None, u
             completed = passed or (bool(mine) and mastered == len(mine))
             due = dates.get(lesson["id"])
             started = best is not None or any(v != NOT_STARTED for v in mine.values())
+            catch_up = bool(due and came and due < came)
             coverage[lesson["id"]] = {"state": "completed" if completed else "learning" if started else "not_started",
                                       "percent": round(100 * mastered / len(mine)) if mine else 0, "best": best, "completed": completed,
-                                      "behind": bool(now_view and due and due < today and not completed)}
-        students.append({"email": m["email"], "signed_in": bool(uid), "lessons": coverage})
+                                      "behind": bool(now_view and due and due < today and not completed and not catch_up), "catch_up": catch_up}
+        students.append({"email": m["email"], "signed_in": bool(uid), "lessons": coverage, "joined": came.isoformat() if came else None})
     nearest = next((t for t in sorted(store.tests_of_classes([klass["id"]]), key=lambda t: t["date"]) if t["date"] >= today), None)
     test = None
     if nearest:
@@ -251,9 +261,10 @@ def class_students(class_id: int, request: Request, user: dict = Depends(need("c
     lessons = [l for l in bank.lessons_with_skills() if not wanted or l["id"] in wanted]
     nearest = next((t for t in sorted(store.tests_of_classes([klass["id"]]), key=lambda t: t["date"]) if t["date"] >= today), None)
     names = {l["id"]: l["name"] for l in bank.lessons}
+    joined = joined_days(members)
     cards = []
     for m in members:
-        uid, act = m["user_id"], activity[m["email"]]
+        uid, act, came = m["user_id"], activity[m["email"]], joined.get(m["email"])
         states = {p["skill_id"]: skill_state(p) for p in here.progress_of(uid)} if uid else {}
         passed = {r["scope"] for r in (here.attempts_of(uid, "quiz") if uid else [])
                   if r.get("submitted_at") and r["grade"] is not None and r["grade"] >= attempts.PASS_GRADE}
@@ -264,9 +275,10 @@ def class_students(class_id: int, request: Request, user: dict = Depends(need("c
             completed = lesson["id"] in passed or (bool(skills) and mastered == len(skills))
             due = dates.get(lesson["id"])
             started = completed or any(states.get(s, NOT_STARTED) != NOT_STARTED for s in skills)
+            catch_up = bool(due and came and due < came)                 # dated before a mid-year join: a catch-up, not lateness
             rows.append({"id": lesson["id"], "name": lesson["name"], "state": "completed" if completed else "learning" if started else "not_started",
                          "percent": round(100 * mastered / len(skills)) if skills else 0, "due_date": due.isoformat() if due else None,
-                         "behind": bool(due and due < today and not completed)})
+                         "behind": bool(due and due < today and not completed and not catch_up), "catch_up": catch_up})
         test = None
         if nearest:
             facts = facts_for(request, uid, nearest, today)
@@ -280,7 +292,10 @@ def class_students(class_id: int, request: Request, user: dict = Depends(need("c
         week = {**act["recent"], "daily": act["daily"]}
         cards.append({"email": m["email"], "signed_in": bool(uid), "week": week, "investment": investment(week),
                       "last_day": act["last_day"], "total": act["total"], "test": test, "lessons": rows, "tests": handed_in(request, uid, today),
-                      "completed": sum(1 for r in rows if r["state"] == "completed"), "behind": sum(1 for r in rows if r["behind"])})
+                      "completed": sum(1 for r in rows if r["state"] == "completed"), "behind": sum(1 for r in rows if r["behind"]),
+                      "joined": came.isoformat() if came else None,
+                      "catch_up": {"done": sum(1 for r in rows if r["catch_up"] and r["state"] == "completed"),
+                                   "total": sum(1 for r in rows if r["catch_up"])} if came else None})
     def needs_attention(c):                                              # the lower of investment and readiness first
         f = (c["test"] or {}).get("forecast")
         return (min(c["investment"]["score"], f["grade"] if f else 100), c["email"])

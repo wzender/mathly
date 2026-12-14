@@ -400,7 +400,7 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
     here, today, uid = reads.of(request), clock.school_day(), user["id"]
     class_ids = [c["id"] for c in my_classes(request, user)]
     from . import rounds
-    from .skills import RECENT, behind_lessons, lesson_map, subject_param
+    from .skills import RECENT, behind_lessons, catch_ups, lesson_map, subject_param
     subject = subject_param(request, user, subject)
     here.prefetch(("tests_of_classes", class_ids, False, uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), *_student_reads(uid))       # the tests and the student's facts: one wait
     tests = [t for t in here.tests_of_classes(class_ids, False, uid) if t["date"] >= today and t.get("subject_id", "math") == subject]
@@ -415,7 +415,7 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
             "onthego": on_the_go,                                       # how many questions need no board (practice on the go)
             "photoq": getattr(request.app.state, "reviewer", None) is not None,   # photographing a question (photoq.py) is on
             "next_skill": {"id": next_id, "name": next_skill_row["name"]} if next_skill_row else None,
-            "behind": behind_lessons(request, user, subject), "subject": subject, "map": the_map}
+            "behind": behind_lessons(request, user, subject), "catch_up": catch_ups(request, user, subject), "subject": subject, "map": the_map}
 
 
 def _next_step(request: Request, uid: str, test: dict | None, test_card: dict | None, the_map: dict, today: date) -> dict | None:
