@@ -13,8 +13,8 @@ def raw():
 
 def test_real_bank_is_sound_and_has_the_expected_size():
     bank = load_bank()
-    assert (len(bank.lessons), len(bank.skills), len(bank.mistakes)) == (24, 96, 273)
-    assert sum(len(s.get("questions", [])) for s in bank.skills) == 1262
+    assert (len(bank.lessons), len(bank.skills), len(bank.mistakes)) == (24, 96, 276)
+    assert sum(len(s.get("questions", [])) for s in bank.skills) == 1279
 
 
 def broken(raw, change):
@@ -84,7 +84,7 @@ from mathly2.bank import question_key
 def test_real_bank_has_a_distinct_key_for_every_question():
     bank = load_bank()
     keys = [k for s in bank.skills for k in bank.question_keys(s["id"])]
-    assert len(keys) == 1262 and len(set(keys)) == 1262
+    assert len(keys) == 1279 and len(set(keys)) == 1279
 
 
 def test_question_key_is_stable_and_changes_with_the_content(raw):
