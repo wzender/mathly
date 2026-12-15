@@ -159,11 +159,17 @@ def test_home_shows_the_readiness_of_a_test_two_weeks_away_or_closer_and_its_pla
         near = add_test(store, klass, lessons, 9, plan=[{"day": iso(0), "kind": "practice"}, {"day": iso(4), "kind": "simulation"}])
         page.reload()
         page.wait_for_selector("#home-ready")
-        assert page.get_attribute("#home-ready", "data-test") == str(near["id"]) and "התוכנית 0/2" in page.inner_text("#home-ready")
-        assert "היום בתוכנית: מבחן תרגול" in page.inner_text("#home-plan-today")
+        assert page.get_attribute("#home-ready", "data-test") == str(near["id"]) and "התוכנית 0/" in page.inner_text("#home-ready")
+        assert "היום בתוכנית: מבחן תרגול" in page.inner_text("#home-today")                    # today's step of the plan, straight to it
+        assert page.get_attribute("#home-today", "href") == f"#/test/{near['id']}/practice"
         page.click("#home-ready")
         page.wait_for_selector("#plan-steps")
-        assert [page.get_attribute(f"#plan-steps li:nth-child({i})", "data-state") for i in (1, 2)] == ["today", "coming"]
+        steps = page.locator("#plan-steps li")
+        assert steps.count() == 9                                                               # today to the day before the test
+        assert [steps.nth(0).get_attribute(a) for a in ("data-day", "data-kind", "data-state")] == [iso(0), "practice", "today"]
+        assert [steps.nth(1).get_attribute(a) for a in ("data-kind", "data-state")] == ["daily", "coming"]          # the other days: practice
+        assert [steps.nth(4).get_attribute(a) for a in ("data-day", "data-kind")] == [iso(4), "simulation"]
+        assert "תרגול למבחן: 2 סבבים" in steps.nth(5).inner_text() and "3 סבבים" in steps.nth(6).inner_text()   # two rounds in the last week, three in the last three days
         assert page.get_attribute("#plan-go", "href") == f"#/test/{near['id']}/practice"
         page.click("#plan-test")
         page.wait_for_selector("#other-tests")
@@ -171,7 +177,7 @@ def test_home_shows_the_readiness_of_a_test_two_weeks_away_or_closer_and_its_pla
         assert page.locator("#home-stars").count() == 1                                         # the stars are on the test's page now
 
 
-def test_home_recommends_a_daily_practice_for_the_test_and_the_plan_shows_each_day(browser, bank):
+def test_the_plan_has_a_practice_for_the_test_every_day_and_home_leads_to_todays(browser, bank):
     app, store, klass, lessons = world(bank)
     test = add_test(store, klass, lessons, 9, set_days_ago=3)
     skill = covered(bank, lessons)[0]
@@ -183,18 +189,21 @@ def test_home_recommends_a_daily_practice_for_the_test_and_the_plan_shows_each_d
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        page.wait_for_selector("#home-daily")
-        daily = page.inner_text("#home-daily")
-        assert "תרגול יומי מומלץ: סבב אחד" in daily and "3/10 תשובות" in daily
-        lesson = page.get_attribute("#home-daily", "data-lesson")
-        assert lesson in lessons and page.get_attribute("#home-daily", "href") == f"#/round/{lesson}"
+        page.wait_for_selector("#home-today")
+        step = page.inner_text("#home-today")
+        assert "היום בתוכנית: תרגול למבחן: סבב אחד" in step and "3/10 תשובות" in step
+        href = page.get_attribute("#home-today", "href")
+        assert href.startswith("#/round/") and href.split("/")[-1] in lessons                    # a lesson of the test
+        assert "התוכנית 1/4" in page.inner_text("#home-ready")
         page.click("#home-ready")
-        page.wait_for_selector("#plan-daily")
-        days = {li.get_attribute("data-day"): li.get_attribute("data-ok") for li in page.locator("#pd-days li").all()}
-        assert days == {(today - timedelta(days=n)).isoformat(): ok for n, ok in ((3, "0"), (2, "0"), (1, "1"), (0, "0"))}
-        assert "1 מתוך 4 ימים" in page.inner_text("#plan-daily")
+        page.wait_for_selector("#plan-steps")
+        assert "ימים שעברו: ✓ 1 מתוך 3" in page.inner_text("#plan-past summary")
+        past = {li.get_attribute("data-day"): li.get_attribute("data-state") for li in page.locator("#plan-past li").all()}
+        assert past == {(today - timedelta(days=n)).isoformat(): s for n, s in ((3, "missed"), (2, "missed"), (1, "done"))}
+        assert page.locator("#plan-steps li").count() == 9 and page.get_attribute("#plan-steps li >> nth=0", "data-state") == "today"
+        assert "בוצעו 1 מתוך 4 ימים" in page.inner_text(".plan-now")
         no_sideways_scroll(page)
-        page.click("#plan-daily-go")                                                            # today's round, over the path
+        page.click("#plan-go")                                                                  # today's round, over the path
         page.wait_for_selector(".round-layer #ex-q")
         assert page.locator("#path").count() == 1 and not page.errors
     for i in range(7):
@@ -202,8 +211,8 @@ def test_home_recommends_a_daily_practice_for_the_test_and_the_plan_shows_each_d
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        page.wait_for_selector("#home-daily[data-ok]")
-        assert "✓ התרגול היומי בוצע" in page.inner_text("#home-daily")
+        page.wait_for_selector("#home-today[data-ok]")
+        assert "✓ היום בתוכנית בוצע" in page.inner_text("#home-today")
 
 
 # --- 3.3 a test's card ---
