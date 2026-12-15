@@ -1,7 +1,7 @@
 // Home's readiness (home.js readinessBlock), tapped: the plan for the test day by day (home.js planDays): on the days the teacher's plan
 // (or the one made when the test was set: realtests.suggested_plan) has a practice test or a simulation, that; on every other day the daily
 // practice for the test in the lesson that adds the most to the grade. Each day ✓ done, 👉 today (with a button to it), — missed or
-// ○ to come; the days gone by folded with how many were done. Then the readiness with what each kind of test can still add.
+// ○ to come, each with a button to do its step now (today's first); the days gone by folded with how many were done. Then the readiness with what each kind of test can still add.
 import { esc, fmt } from "./math.js";
 import { daysText, shortDate } from "./ui.js";
 import { PLAN_ICON, planDays, stepHref, todayIso } from "./home.js";
@@ -18,13 +18,17 @@ function onKey(event) { if (event.key === "Escape") close(); }
 
 const MARK = { done: "✓", today: "👉", missed: "—", coming: "○" };
 const WORD = { done: "בוצע", today: "היום", missed: "לא בוצע", coming: "" };
+const GO = { done: "שוב", today: "להתחיל", missed: "להשלים", coming: "להקדים" };     // every day's step can be done now, not only today's
 
 function row(test, x) {
-  const sub = x.kind === "daily" && x.state === "today" ? `${fmt(x.lesson.name)} · ${Math.min(x.answers, x.need)}/${x.need} תשובות`
-    : x.kind === "daily" && x.state !== "coming" ? `${WORD[x.state]} · ${x.answers}/${x.need} תשובות` : WORD[x.state];
+  const daily = x.kind === "daily";
+  const sub = daily && x.state === "today" ? `תרגול למבחן · ${fmt(x.lesson.name)} · ${Math.min(x.answers, x.need)}/${x.need}`
+    : daily ? ["תרגול למבחן", WORD[x.state], x.state !== "coming" ? `${x.answers}/${x.need}` : ""].filter(Boolean).join(" · ") : WORD[x.state];
+  const name = daily ? x.title.replace("תרגול למבחן: ", "") : x.title;                 // the row says the rounds; "תרגול למבחן" under it
   return `<li class="ps-${x.state}" data-day="${x.day}" data-kind="${x.kind}" data-state="${x.state}">
-    <span class="ps-mark" aria-hidden="true">${MARK[x.state]}</span><span class="grow"><b>${shortDate(x.day)} · ${PLAN_ICON[x.kind]} ${esc(x.title)}</b>${sub ? `<small>${sub}</small>` : ""}</span>
-    ${x.state === "today" ? `<a class="test-btn${x.kind === "simulation" ? " sim" : ""}" id="plan-go" href="${stepHref(test, x)}">להתחיל</a>` : ""}</li>`;
+    <span class="ps-mark" aria-hidden="true">${MARK[x.state]}</span><span class="grow"><b>${shortDate(x.day)} · ${PLAN_ICON[x.kind]} ${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>
+    <a class="test-btn${x.kind === "simulation" ? " sim" : ""}${x.state === "today" ? "" : " ps-go"}"${x.state === "today" ? ' id="plan-go"' : ""} href="${stepHref(test, x)}"
+      aria-label="${GO[x.state]}: ${esc(x.title)} של ${shortDate(x.day)}">${GO[x.state]}</a></li>`;
 }
 
 export function open(test) {

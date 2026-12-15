@@ -169,8 +169,10 @@ def test_home_shows_the_readiness_of_a_test_two_weeks_away_or_closer_and_its_pla
         assert [steps.nth(0).get_attribute(a) for a in ("data-day", "data-kind", "data-state")] == [iso(0), "practice", "today"]
         assert [steps.nth(1).get_attribute(a) for a in ("data-kind", "data-state")] == ["daily", "coming"]          # the other days: practice
         assert [steps.nth(4).get_attribute(a) for a in ("data-day", "data-kind")] == [iso(4), "simulation"]
-        assert "תרגול למבחן: 2 סבבים" in steps.nth(5).inner_text() and "3 סבבים" in steps.nth(6).inner_text()   # two rounds in the last week, three in the last three days
+        assert "2 סבבים" in steps.nth(5).inner_text() and "3 סבבים" in steps.nth(6).inner_text()   # two rounds in the last week, three in the last three days
         assert page.get_attribute("#plan-go", "href") == f"#/test/{near['id']}/practice"
+        assert steps.nth(4).locator("a").get_attribute("href") == f"#/sim/{near['id']}"             # any day's step can be done now
+        assert steps.nth(1).locator("a").get_attribute("href").startswith("#/round/") and "להקדים" in steps.nth(1).locator("a").inner_text()
         page.click("#plan-test")
         page.wait_for_selector("#other-tests")
         assert page.get_attribute("#other-tests a", "href") == f"#/test/{far['id']}"
@@ -200,6 +202,7 @@ def test_the_plan_has_a_practice_for_the_test_every_day_and_home_leads_to_todays
         assert "ימים שעברו: ✓ 1 מתוך 3" in page.inner_text("#plan-past summary")
         past = {li.get_attribute("data-day"): li.get_attribute("data-state") for li in page.locator("#plan-past li").all()}
         assert past == {(today - timedelta(days=n)).isoformat(): s for n, s in ((3, "missed"), (2, "missed"), (1, "done"))}
+        assert "להשלים" in page.text_content("#plan-past li >> nth=0") and "שוב" in page.text_content("#plan-past li >> nth=2")   # folded: its text
         assert page.locator("#plan-steps li").count() == 9 and page.get_attribute("#plan-steps li >> nth=0", "data-state") == "today"
         assert "בוצעו 1 מתוך 4 ימים" in page.inner_text(".plan-now")
         no_sideways_scroll(page)
