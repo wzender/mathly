@@ -94,6 +94,8 @@ function plot(g){
 }
 
 /** The drawings a bank question needs, as HTML: its graph and/or its figure; empty for a plain question. */
-/** A question written after a unit of the class's book ("מתמטיקה משולבת" ט׳, the blue track): which unit, so the student can open it. */
-export const bookRef = q => q.book?.unit ? `<p class="book-ref" data-book="${Number(q.book.unit)}">📘 בספר: יחידה ${Number(q.book.unit)}</p>` : "";
+/** A question written after a book the class uses, so the student can open it there: a unit of the class's book ("מתמטיקה משולבת" ט׳, the
+ *  blue track: {unit}), or another book's pages and exercise ({title, pages, exercise}: בני גורן הנדסה ב׳, used with the publisher's permission). */
+export const bookRef = q => q.book?.unit ? `<p class="book-ref" data-book="${Number(q.book.unit)}">📘 בספר: יחידה ${Number(q.book.unit)}</p>`
+  : q.book?.title ? `<p class="book-ref" data-book="${esc(q.book.title)}">📘 ${esc(q.book.title)}${q.book.pages ? `, עמ׳ ${esc(q.book.pages)}` : ""}${q.book.exercise ? `, תרגיל ${esc(q.book.exercise)}` : ""}</p>` : "";
 export const figures = q => `${q.graph ? plot(q.graph) : ""}${q.figure ? figure(q.figure) : ""}${bookRef(q)}`;

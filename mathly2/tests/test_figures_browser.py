@@ -36,7 +36,7 @@ def test_a_geometry_figure_and_a_graph_are_drawn():
 
 def test_every_figure_and_graph_in_the_bank_can_be_drawn():
     drawn = [q for q in bank_questions() if "figure" in q or "graph" in q]
-    assert len(drawn) == 514
+    assert len(drawn) == 532
     with running(create_app()) as url, playwright.sync_playwright() as p:
         browser = p.chromium.launch()
         page = offline_formulas(browser.new_page())

@@ -115,7 +115,7 @@ def test_questions_written_after_the_book_come_first_and_name_their_unit(bank):
     drawn = exam.draw(bank, lessons, states(skills, mastered=skills), 12, rng=random.Random(4))["questions"]
     assert len(drawn) == 12 and all(q["key"] in bank.book_keys for q in drawn)          # a first test: all from the book's units
     served = bank.practice_question(drawn[0]["skill_id"], drawn[0]["key"])
-    assert served["book"]["unit"] in (19, 20, 23, 24)
+    assert served["book"].get("unit") in (19, 20, 23, 24) or served["book"]["title"] == "בני גורן הנדסה ב׳"   # a unit, or the other book's pages
     used = {k: 1 for k in bank.book_keys}                                               # every book question taken once: the others next
     again = exam.draw(bank, lessons, states(skills, mastered=skills), 12, used=used, rng=random.Random(4))["questions"]
     assert not any(q["key"] in bank.book_keys for q in again)
