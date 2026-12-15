@@ -153,54 +153,28 @@ def test_a_saved_share_is_not_saved_twice_and_can_be_removed(gemini):
     assert gemini.get("/api/shared", headers=auth(KID)).json() == []
 
 
-# --- a test and its material ---
+# --- tests: only the teacher adds them (15.12.2026) ---
 
-def test_material_becomes_a_personal_test_with_its_pages_and_sample_exercises(gemini):
+def test_a_student_cannot_save_a_test_or_its_material_but_saves_it_as_a_worksheet(gemini):
     gemini.reviewer.shared = {"kind": "material", "title": "חומר למבחן", "date": day(8), "lessons": [gemini.lessons[0]], "note": "",
                               "exercises": [{"question": "שאלה לדוגמה: $x + 1 = 2$", "answer": "$x = 1$", "steps": ["$x = 1$"], "skill": "", "page": 1}]}
     pages = upload(gemini)
     draft = gemini.post("/api/shared/read", json={"pictures": pages}, headers=auth(KID)).json()
-    assert draft["kind"] == "material" and draft["date"] == day(8)
-    saved = gemini.post(f"/api/shared/{draft['id']}/save", json={"kind": "material", "date": draft["date"], "lessons": [gemini.lessons[0]]},
-                        headers=auth(KID)).json()
-    card = gemini.get(f"/api/tests/{saved['test_id']}", headers=auth(KID)).json()
-    assert card["personal"] and card["days_left"] == 8
-    assert [(m["pages"], m["exercises"]) for m in card["material"]] == [(1, 1)]
-    assert gemini.get("/api/shared", headers=auth(KID)).json() == []                       # material is on the test's card, not on הגשות
-    # removing the test removes its material
-    assert gemini.delete(f"/api/my-tests/{saved['test_id']}", headers=auth(KID)).status_code == 204
-    assert gemini.get(f"/api/shared/{draft['id']}", headers=auth(KID)).status_code == 404
-
-
-def test_a_test_needs_a_coming_day_and_the_class_lessons(gemini):
-    draft = gemini.post("/api/shared/read", json={"text": "מבחן"}, headers=auth(KID)).json()
     url = f"/api/shared/{draft['id']}/save"
-    assert gemini.post(url, json={"kind": "test", "date": day(-1), "lessons": gemini.lessons[:1]}, headers=auth(KID)).status_code == 422
-    assert gemini.post(url, json={"kind": "test", "date": day(3), "lessons": ["nope"]}, headers=auth(KID)).status_code == 422
-    assert gemini.post(url, json={"kind": "test", "date": day(3), "lessons": gemini.lessons[:1]}, headers=auth(KID)).status_code == 200
+    for kind in ("material", "test"):
+        refused = gemini.post(url, json={"kind": kind, "date": day(8), "lessons": [gemini.lessons[0]]}, headers=auth(KID))
+        assert refused.status_code == 403 and "רק המורה" in refused.json()["detail"]
+    saved = gemini.post(url, json={"kind": "homework", "title": "חומר למבחן"}, headers=auth(KID)).json()
+    assert saved["kind"] == "homework" and saved["test_id"] is None
+    assert gemini.get("/api/home", headers=auth(KID)).json()["tests"] == []                  # no test on home
 
 
-# --- personal tests ---
-
-def test_a_personal_test_is_on_its_owners_home_only(world):
-    made = world.post("/api/my-tests", json={"date": day(10), "lessons": world.lessons[:2], "note": "עמ' 40"}, headers=auth(KID))
-    assert made.status_code == 201
-    test_id = made.json()["id"]
-    mine = world.get("/api/home", headers=auth(KID)).json()["tests"]
-    assert [t["id"] for t in mine] == [test_id] and mine[0]["personal"] and mine[0]["days_left"] == 10
-    assert world.get("/api/home", headers=auth(KID2)).json()["tests"] == []
-    assert world.get(f"/api/tests/{test_id}", headers=auth(KID2)).status_code == 404
-    assert world.get(f"/api/tests/{test_id}", headers=auth(KID)).json()["personal"] is True
-    teacher = world.get("/api/teaching/tests", headers=auth(TEACHER)).json()
-    assert all(t["id"] != test_id for c in teacher for t in c["tests"])
-    assert world.post(f"/api/tests/{test_id}/practice/start", json={"mode": "balanced"}, headers=auth(KID)).status_code in (200, 201)
-
-
-def test_only_its_owner_removes_a_personal_test(world):
-    test_id = world.post("/api/my-tests", json={"date": day(5), "lessons": world.lessons[:1]}, headers=auth(KID)).json()["id"]
-    assert world.delete(f"/api/my-tests/{test_id}", headers=auth(KID2)).status_code == 404
-    assert world.delete(f"/api/my-tests/{test_id}", headers=auth(KID)).status_code == 204
+def test_there_is_no_way_to_add_a_personal_test_and_ones_added_before_are_shown_to_no_one(world):
+    from mathly2.tests.test_realtests_api import uid
+    assert world.post("/api/my-tests", json={"date": day(10), "lessons": world.lessons[:1]}, headers=auth(KID)).status_code in (404, 405)
+    old = world.store.create_test(world.class_id, clock.school_day() + timedelta(days=10), world.lessons[:1], KID, owner_id=uid(KID))
     assert world.get("/api/home", headers=auth(KID)).json()["tests"] == []
+    assert world.get(f"/api/tests/{old['id']}", headers=auth(KID2)).status_code == 404
 
 
 def test_a_class_test_cannot_be_removed_as_personal(world):

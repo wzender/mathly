@@ -62,7 +62,6 @@ NEEDS = {   # (method, path) -> permission
     ("GET", "/api/photo-questions"): "path.use",
     ("POST", "/api/photo-questions"): "path.use",
     ("POST", "/api/shared/read"): "path.use",
-    ("POST", "/api/my-tests"): "path.use",
     ("DELETE", "/api/my-tests/{test_id}"): "path.use",
     ("POST", "/api/shared/files"): "path.use",
     ("POST", "/api/shared/{shared_id}/save"): "path.use",
