@@ -1,4 +1,4 @@
-"""The home's lessons map and a lesson round in a real browser (game-home-lesson-rounds 2.1-2.3)."""
+"""The lessons map (in the העמקה tab since home became two things) and a lesson round in a real browser (game-home-lesson-rounds 2.1-2.3)."""
 import os
 from datetime import timedelta
 
@@ -11,8 +11,8 @@ from mathly2.bank import load_bank
 from mathly2.config import Settings
 from mathly2.main import create_app
 from mathly2.store import InMemoryStore
-from mathly2.tests.serve import offline_formulas, only, running
-from mathly2.tests.test_home_browser import KID, KID_ID, PHONE, TEACHER, no_sideways_scroll, sign_in, to_home
+from mathly2.tests.serve import only, running
+from mathly2.tests.test_home_browser import KID, KID_ID, PATH_TAB, TEACHER, no_sideways_scroll, sign_in, to_home
 
 SHOTS = os.environ.get("MATHLY_SHOTS")          # a folder: save screenshots there to look at the screens
 STAMP = "2026-10-05T10:00:00+00:00"
@@ -40,8 +40,15 @@ def world(bank, n=4):
     return create_app(Settings(), bank=small, store=store), store, small, lessons
 
 
+def to_path(page):
+    """The העמקה tab: the play button, completing the lessons left and every lesson's rounds."""
+    to_home(page)
+    page.click(PATH_TAB)
+    page.wait_for_selector("#path #play")
+
+
 def open_lessons(page):
-    """All the lessons are folded at the bottom of home since it became simple: open them."""
+    """All the lessons are folded under the play button: open them."""
     page.wait_for_selector("#lessons-all")
     if page.get_attribute("#lessons-all", "open") is None:
         page.click("#lessons-all > summary")
@@ -59,7 +66,7 @@ def right_index(bank, key):
     return next(i for i, c in enumerate(question["choices"]) if c.get("correct"))
 
 
-def test_home_is_a_map_of_the_lessons_with_stars_and_a_play_button(browser, bank):
+def test_the_path_has_a_map_of_the_lessons_with_stars_and_a_play_button(browser, bank):
     app, store, small, lessons = world(bank)
     first = [s["id"] for s in small.skills if s["unit"] == lessons[0]]
     for s in first:
@@ -67,8 +74,7 @@ def test_home_is_a_map_of_the_lessons_with_stars_and_a_play_button(browser, bank
     store.set_lesson_dates({lessons[2]: clock.school_day() - timedelta(days=3)})               # lesson 3 behind
     with running(app) as url:
         page = sign_in(browser, url)
-        to_home(page)
-        page.wait_for_selector("#lesson-map")
+        to_path(page)
         open_lessons(page)
         nodes = page.locator(".lnode")
         assert nodes.count() == len(lessons)
@@ -78,7 +84,6 @@ def test_home_is_a_map_of_the_lessons_with_stars_and_a_play_button(browser, bank
         assert f"⭐ 3/{3 * len(lessons)}" in page.inner_text("#lessons-all > summary")
         assert page.locator("#play").get_attribute("href") == f"#/round/{lessons[2]}"            # the behind lesson comes first
         assert page.locator(".lnode.next").get_attribute("data-lesson") == lessons[2]
-        assert page.locator(".tabs a").nth(1).inner_text() == "העמקה" and page.locator("#behind-card").count() == 0
         no_sideways_scroll(page)
         shot(page, "home")
         assert page.errors == []
@@ -88,7 +93,7 @@ def test_a_round_from_the_map_gives_feedback_and_ends_with_stars(browser, bank):
     app, store, small, lessons = world(bank, 2)
     with running(app) as url:
         page = sign_in(browser, url)
-        to_home(page)
+        to_path(page)
         page.click("#play")
         page.wait_for_selector(".round-layer #ex-q")
         total = int(page.locator("#rd-count").inner_text().split()[-1])
@@ -113,41 +118,22 @@ def test_a_round_from_the_map_gives_feedback_and_ends_with_stars(browser, bank):
         page.click("#rd-result [data-close]")
         open_lessons(page)
         page.wait_for_selector(f".lnode[data-lesson='{lessons[0]}'][data-stars='2']")                # the map refreshes with the new stars
-        assert page.evaluate("location.hash") == "#/subject/math"
+        assert page.evaluate("location.hash") == "#/subject/math/path"
         assert page.errors == []
 
 
-def test_a_link_to_a_round_opens_the_home_under_it(browser, bank):
+def test_a_link_to_a_round_opens_the_path_under_it(browser, bank):
     app, _, _, lessons = world(bank, 2)
     with running(app) as url:
         page = sign_in(browser, url, f"#/round/{lessons[1]}")
         page.wait_for_selector(".round-layer #ex-q")
-        assert page.locator("#lesson-map").count() == 1
+        assert page.locator("#path").count() == 1
         page.click(".mx-x")
         page.wait_for_function("!document.querySelector('.round-layer')")
         assert page.errors == []
 
 
-def test_home_is_one_screen_with_every_lesson_a_test_and_an_assignment(browser, bank):
-    lessons = [l["id"] for l in bank.lessons]
-    store = InMemoryStore()
-    klass = store.create_class("setup", "A", lessons=lessons, teacher_email=TEACHER)
-    store.add_member(klass["id"], KID)
-    store.create_test(klass["id"], clock.school_day() + timedelta(days=9), lessons[:2], TEACHER, created_at=clock.now() - timedelta(days=20))
-    store.create_assignment(klass["id"], "דף", clock.school_day() + timedelta(days=3), TEACHER, "pages", pages=["1"])
-    with running(create_app(Settings(), bank=bank, store=store)) as url:
-        page = sign_in(browser, url)
-        to_home(page)
-        page.wait_for_selector("#lesson-map")
-        page.wait_for_selector("#assignments")
-        assert page.locator(".lnode").count() == len(lessons) and page.locator("#nearest-test #home-sim").count() == 1
-        assert page.evaluate("document.documentElement.scrollHeight <= window.innerHeight")                    # nothing to scroll
-        no_sideways_scroll(page)
-        shot(page, "home-one-screen")
-        assert page.errors == []
-
-
-def test_home_shows_the_current_lesson_and_folds_the_past_and_the_coming_ones(browser, bank):
+def test_the_path_shows_the_current_lesson_and_folds_the_past_and_the_coming_ones(browser, bank):
     app, store, small, lessons = world(bank, 5)
     for s in (s["id"] for s in small.skills if s["unit"] == lessons[0]):
         store.save_progress(KID_ID, s, started_at=STAMP, mastered_at=STAMP)                    # lesson 1 done
@@ -156,8 +142,7 @@ def test_home_shows_the_current_lesson_and_folds_the_past_and_the_coming_ones(br
                             lessons[2]: today + timedelta(days=2), lessons[3]: today + timedelta(days=9)})   # 5 has no date
     with running(app) as url:
         page = sign_in(browser, url)
-        to_home(page)
-        page.wait_for_selector("#lesson-map")
+        to_path(page)
         assert page.locator("#play").get_attribute("href") == f"#/round/{lessons[2]}"            # the current lesson is the big button
         assert "השיעור הנוכחי" in page.inner_text("#play") and page.locator("#lesson-now").count() == 0   # and not again below it
         assert "שיעור אחד להשלמה" in page.inner_text("#home-gaps") and page.get_attribute("#home-gaps", "href") == "#/gaps"
@@ -200,13 +185,13 @@ def test_practice_on_the_go_from_home_has_no_board_and_ends_with_another_round(b
         assert len(store.attempts_of(KID_ID, "onthego_round", "math")) == 2 and page.errors == []
 
 
-def test_closing_the_gaps_from_home_is_a_practice_test_and_a_lesson_at_90_is_no_longer_behind(browser, bank):
+def test_closing_the_gaps_from_the_path_is_a_practice_test_and_a_lesson_at_90_is_no_longer_behind(browser, bank):
     app, store, small, lessons = world(bank)
     store.set_lesson_dates({lessons[1]: clock.school_day() - timedelta(days=3)})               # lesson 2 behind
     n = 2 * len([s for s in small.skills if s["unit"] == lessons[1] and small.question_keys(s["id"])])
     with running(app) as url:
         page = sign_in(browser, url)
-        to_home(page)
+        to_path(page)
         assert "שיעור אחד להשלמה" in page.inner_text("#home-gaps") and f"{n} שאלות" in page.inner_text("#home-gaps")
         page.click("#home-gaps")
         page.wait_for_selector("#qz-q")
@@ -225,54 +210,6 @@ def test_closing_the_gaps_from_home_is_a_practice_test_and_a_lesson_at_90_is_no_
         assert page.locator("#qz-retry").count() == 0 and page.locator("#qz-gaps-again").count() == 0
         shot(page, "gaps-result")
         page.click(".qz-actions [data-close]")
-        page.wait_for_function("!document.querySelector('#home-gaps')")                             # nothing behind any more
+        page.wait_for_selector("#path #home-gaps-ok")                                              # nothing behind any more
         assert all(store.get_progress(KID_ID, s["id"])["mastered_at"] for s in small.skills if s["unit"] == lessons[1])
-        assert page.errors == []
-
-
-def welcome_page(browser, url):
-    page = offline_formulas(browser.new_page(viewport=PHONE))
-    errors = []
-    page.on("pageerror", lambda e: errors.append(str(e)))
-    page.add_init_script("window.__welcome = true;")                                           # tests see no welcome unless they ask
-    page.goto(url)
-    page.fill("#email", KID)
-    page.click("#dev button")
-    page.errors = errors
-    return page
-
-
-def test_a_new_visit_welcomes_with_completing_and_readiness_once_and_home_keeps_both_in_sight(browser, bank):
-    app, store, small, lessons = world(bank)
-    store.set_lesson_dates({lessons[1]: clock.school_day() - timedelta(days=3)})               # one lesson to complete
-    klass = store.classes()[0]
-    store.create_test(klass["id"], clock.school_day() + timedelta(days=6), lessons[:2], TEACHER, created_at=clock.now() - timedelta(days=20))
-    with running(app) as url:
-        page = welcome_page(browser, url)
-        to_home(page)
-        page.wait_for_selector("#welcome")
-        sheet = page.inner_text("#welcome")
-        assert "שיעור אחד להשלמה" in sheet and "מבחן השלמה" in sheet and "פיגור" not in sheet
-        assert page.locator("#welcome a[data-suggest=catchup]").get_attribute("href") == "#/gaps"
-        assert page.locator("#welcome a[data-suggest=ready]").get_attribute("href").startswith("#/round/")
-        page.click("#welcome .sg-later button")                                                 # later: home has both in sight anyway
-        page.wait_for_function("!document.querySelector('#welcome')")
-        assert page.locator("#home-gaps").count() == 1 and page.locator("#home-improve").count() == 1
-        page.reload()                                                                           # the same visit: no sheet again
-        page.wait_for_selector("#lesson-map")
-        page.wait_for_timeout(300)
-        assert page.locator("#welcome").count() == 0
-        assert page.errors == []
-
-
-def test_with_nothing_to_complete_the_welcome_compliments(browser, bank):
-    app, store, small, lessons = world(bank)
-    with running(app) as url:
-        page = welcome_page(browser, url)
-        to_home(page)
-        page.wait_for_selector("#welcome")
-        assert "כל השיעורים בקצב" in page.inner_text("#welcome") and page.locator("#welcome a[data-suggest=catchup]").count() == 0
-        page.click("#welcome .mx-x")
-        page.wait_for_function("!document.querySelector('#welcome')")
-        assert "אין מה להשלים" in page.inner_text("#home-gaps-ok") and page.locator("#home-gaps").count() == 0
         assert page.errors == []

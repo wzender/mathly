@@ -1,12 +1,11 @@
-// The student's home for a subject: one screen, like a game's level select. The stars collected and a big play button for the next lesson,
-// every lesson as a small tile with its stars (a round finished, 8 of 10, every skill mastered), the nearest test in one block (the days
-// left, the readiness number and the two buttons that raise it: a practice test and a simulation), and small buttons for the new
-// assignments and photo help.
+// The student's home for a subject, as small as it gets (16.12.2026): (1) one button to practise a skill of the path, in the lesson the
+// curriculum has for today; (2) with a test 14 days away or closer, its readiness, which opens the test's plan with how far the student got
+// (plansheet.js). The rest moved: the stars and "איך מעלים את הציון" to the test's page (testcard.js), the week's investment to the grades
+// tab, the lessons' rounds and catch-ups to the העמקה tab (path.js). The helpers below are shared with those screens.
 import { swr } from "./api.js";
 import * as aiSheet from "./ai_sheet.js";
 import { esc, fmt } from "./math.js";
 import { backToSubjects, daysText, forSubject, shortDate, tabs } from "./ui.js";
-import * as welcome from "./welcome.js";
 
 /* ---------- the nearest test: the readiness number, and the two ways to raise it ---------- */
 
@@ -110,7 +109,7 @@ export { countUp };
 
 /** The nearest test in one compact block (the home is one screen): the readiness number with its level and the days left (a link to the
  *  test's page, with all its tests and grades), the bar, and the two buttons that raise it, each with the most it can add now. */
-function testStrip(test, gaps = "") {
+export function testStrip(test, gaps = "") {
   if (test.forecast) return forecastStrip(test, gaps);
   const r = test.readiness, add = r.can_add, sim = test.simulation.open, from = lastSeen(test);
   return `<section class="strip test-strip" id="nearest-test" data-test="${test.id}">
@@ -244,7 +243,7 @@ export function gapQuestions(data) {
 
 /** Completing the lessons left (the closing-the-gaps test): how many and how many questions, and "עזרו לי להשלים"; with none, a line of
  *  praise. Inside the test's card (a way to raise the grade), or on its own without a test. */
-function gapsRow(data) {
+export function gapsRow(data) {
   const behind = data.behind || [];
   if (!behind.length) return `<p class="fc-gaps-ok" id="home-gaps-ok">✓ אין מה להשלים · כל השיעורים בקצב</p>`;
   return `<a class="fc-gaps" id="home-gaps" href="#/gaps"><span class="grow"><b>${behind.length === 1 ? "שיעור אחד להשלמה" : `${behind.length} שיעורים להשלמה`}</b>
@@ -276,7 +275,7 @@ export function investmentRow(data) {
 }
 
 /** The one gold button: the current lesson (or the round left open; without dates, the next lesson). */
-function playButton(map) {
+export function playButton(map) {
   const open = map.lessons.find(l => l.round_open);
   const lesson = open || map.lessons.find(l => l.id === map.current) || map.lessons.find(l => l.id === map.next);
   return lesson ? `<a class="play act-lesson" id="play" href="${roundHref(lesson.id)}"><span class="play-icon" aria-hidden="true">▶</span>
@@ -288,7 +287,7 @@ function playButton(map) {
 /** The lessons. With dates in the curriculum: the current lesson (the first whose date is today or later) on its own, and the lessons
  *  whose date has passed and the coming ones folded under it, each with how many there are (and how many are behind). Without dates:
  *  every lesson as a tile. */
-function board(map) {
+export function board(map) {
   const played = map.lessons.find(l => l.round_open)?.id || map.current || map.next;      // the big button above already shows this one
   if (!map.lessons.length) return "";
   const tiles = list => `<div class="lesson-board">${list.map(l => tile(l, map.next)).join("")}</div>`;
@@ -309,21 +308,39 @@ function board(map) {
     ${fold("lessons-later", "השיעורים הבאים", later)}</section>`;
 }
 
-export const show = view => swr([forSubject("/api/home"), "/api/assignments", "/api/ai/status"], ([data, assignments, ai]) => draw(view, data, assignments, ai));
+export const READY_DAYS = 14;                         // readiness shows on home from two weeks before the test
 
-function draw(view, data, assignments, ai) {
+/** (1) The skill to practise now: of the lesson due today (skills.today_skill), else the path's next skill. */
+function skillButton(data) {
+  const t = data.today_skill, s = t || data.next_skill;
+  if (!s) return `<p class="all-perfect" id="home-skill">👑 כל המיומנויות נשלטו! אפשר לחזור על שיעורים בלשונית העמקה.</p>`;
+  const where = t ? `${t.lesson.current ? "הנושא עכשיו" : "ממשיכים"}: ${fmt(t.lesson.name)} · ${t.mastered}/${t.total} מיומנויות` : "המיומנות הבאה במסלול";
+  return `<a class="play act-skill" id="home-skill" href="#/skill/${encodeURIComponent(s.id)}" data-skill="${esc(s.id)}">
+      <span class="play-icon" aria-hidden="true">▶</span><span class="grow"><small>${where}</small><b>${fmt(s.name)}</b></span></a>`;
+}
+
+/** (2) The nearest test, when it is READY_DAYS days away or closer: the readiness, the days left and the plan's progress; tapped, the plan. */
+function readinessBlock(test) {
+  if (!test || test.days_left > READY_DAYS) return "";
+  const r = test.readiness, plan = test.plan || [], done = plan.filter(i => i.done).length;
+  const now = new Date().toISOString().slice(0, 10), todays = plan.find(i => i.day === now && !i.done);
+  return `<button type="button" class="ready-strip" id="home-ready" data-test="${test.id}" aria-haspopup="dialog"
+      aria-label="מוכנות למבחן ${r.number} מתוך 100, ${esc(r.label)}. המבחן ${daysText(test.days_left)}. פתיחת התוכנית">
+    <span class="rs-top"><b class="rs-num">${r.number}</b><span><b>מוכנות למבחן</b> · ${esc(r.label)}<br><small class="muted">📅 המבחן ${daysText(test.days_left)}</small></span>
+      <span class="rs-more">${plan.length ? `התוכנית ${done}/${plan.length}` : "התוכנית"} ›</span></span>
+    <span class="bar rd-bar" aria-hidden="true"><i style="width:${r.number}%"></i></span>
+    ${todays ? `<span class="rs-today" id="home-plan-today">👉 היום בתוכנית: <b>${esc(todays.title)}</b></span>` : ""}</button>`;
+}
+
+export const show = view => swr([forSubject("/api/home"), "/api/assignments"], ([data, assignments]) => draw(view, data, assignments));
+
+function draw(view, data, assignments) {
   const [first] = data.tests;
-  const tasks = welcome.suggestions(data, gapQuestions);                 // the welcome sheet on a new visit
-  const fresh = (assignments || []).filter(isNew), newWork = fresh.length;
-  view(`${tabs("home", { submissions: newWork, late: fresh.some(a => a.overdue) })}${backToSubjects()}
-    <section class="home-simple" id="lesson-map">
-      ${first ? testStrip(first, gapsRow(data)) : `<p class="muted home-notest" id="home-notest">אין מבחן קרוב</p>${gapsRow(data)}`}
-      ${playButton(data.map)}
-      ${catchUpRow(data)}
-      ${investmentRow(data)}
-      ${data.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים</span><span class="muted">⭐ ${data.map.stars}/${data.map.max_stars}</span></summary>${board(data.map)}</details>` : ""}
+  const fresh = (assignments || []).filter(isNew);
+  view(`${tabs("home", { submissions: fresh.length, late: fresh.some(a => a.overdue) })}${backToSubjects()}
+    <section class="home-min" id="lesson-map">
+      ${skillButton(data)}
+      ${readinessBlock(first)}
     </section>`);
-  countUp();
-  welcome.maybeShow(tasks, () => draw(view, data, assignments, ai));
-  document.getElementById("home-improve")?.addEventListener("click", () => import("./improve.js").then(m => m.open(first, data)));
+  document.getElementById("home-ready")?.addEventListener("click", () => import("./plansheet.js").then(m => m.open(first)));
 }

@@ -84,8 +84,8 @@ def test_a_shared_test_announcement_is_kept_as_a_worksheet_and_no_test_is_added(
         page.click("#share-add")
         page.wait_for_selector("#shared-page")
         page.evaluate("location.hash = '#/subject/math'")
-        page.wait_for_selector("#lesson-map")
-        assert page.locator("#home-notest").count() == 1 and page.locator("#home-add-test").count() == 0
+        page.wait_for_selector("#home-skill")
+        assert page.locator("#home-ready").count() == 0                                  # no test was added: no readiness on home
         assert page.errors == []
 
 

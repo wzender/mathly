@@ -32,7 +32,7 @@ class TestBody(BaseModel):
     note: str = Field(default="", max_length=500)
     questions: int = Field(default=12, ge=1, le=40)
     minutes: int = Field(default=45, ge=5, le=180)
-    plan: list[PlanItem] = Field(default_factory=list, max_length=12)
+    plan: list[PlanItem] | None = Field(default=None, max_length=12)   # None: the suggested plan (suggested_plan); []: none
 
 
 class TestChange(BaseModel):
@@ -386,6 +386,21 @@ def teaching_tests(request: Request, user: dict = Depends(need("class.teach"))) 
              "tests": [teacher_view(request, t, c, today) for t in store.tests_of_classes([c["id"]])]} for c in by_id.values()]
 
 
+def suggested_plan(test_day: date, start: date) -> list[dict]:
+    """The plan made when a test is set (teacher.js suggestPlan is the same rule): a practice test every week, counted back from 9 days
+    before the test to the day after `start`, then simulations 7 and 3 days before and a practice test 2 days before (those not before
+    `start`). At most 12, the last ones kept."""
+    days: dict[date, str] = {}
+    day = test_day - timedelta(days=9)
+    while day > start:
+        days[day] = "practice"
+        day -= timedelta(days=7)
+    for n, kind in ((7, "simulation"), (3, "simulation"), (2, "practice")):
+        if test_day - timedelta(days=n) >= start:
+            days[test_day - timedelta(days=n)] = kind
+    return [{"day": d.isoformat(), "kind": k} for d, k in sorted(days.items())][-12:]
+
+
 def _checked_plan(items: list, test_day: date, today: date, kept: set[str] = frozenset()) -> list[dict]:
     """The plan as stored: one item a day, each before the test and not in the past (unless it was planned already)."""
     plan = [{"day": i.day.isoformat(), "kind": i.kind} for i in items]
@@ -406,7 +421,7 @@ def set_test(class_id: int, body: TestBody, request: Request, user: dict = Depen
     if body.date < today:
         raise HTTPException(422, "תאריך המבחן כבר עבר")
     lessons, subject = _checked_lessons(request, klass, body.lessons, body.subject_id)
-    plan = _checked_plan(body.plan, body.date, today)
+    plan = suggested_plan(body.date, today) if body.plan is None else _checked_plan(body.plan, body.date, today)
     test = request.app.state.store.create_test(class_id, body.date, lessons, user["email"], note=body.note.strip(), questions=body.questions,
                                                  minutes=body.minutes, created_at=clock.now(), subject_id=subject, plan=plan)
     return teacher_view(request, test, klass, today)
@@ -460,7 +475,7 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
     here, today, uid = reads.of(request), clock.school_day(), user["id"]
     class_ids = [c["id"] for c in my_classes(request, user)]
     from . import rounds
-    from .skills import RECENT, behind_lessons, catch_ups, lesson_map, subject_param
+    from .skills import RECENT, behind_lessons, catch_ups, lesson_map, subject_param, today_skill
     subject = subject_param(request, user, subject)
     here.prefetch(("tests_of_classes", class_ids, False, uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), ("daily_practice", [uid], today - timedelta(days=6)), *_student_reads(uid))       # the tests and the student's facts: one wait
     tests = [t for t in here.tests_of_classes(class_ids, False, uid) if t["date"] >= today and t.get("subject_id", "math") == subject]
@@ -476,7 +491,8 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
             "photoq": getattr(request.app.state, "reviewer", None) is not None,   # photographing a question (photoq.py) is on
             "next_skill": {"id": next_id, "name": next_skill_row["name"]} if next_skill_row else None,
             "behind": behind_lessons(request, user, subject), "catch_up": catch_ups(request, user, subject), "subject": subject, "map": the_map,
-            "investment": my_investment(request, user, today)}
+            "investment": my_investment(request, user, today),
+            "today_skill": today_skill(request, user, subject, the_map)}       # home's one button: a skill of the lesson due now
 
 
 def my_investment(request: Request, user: dict, today: date) -> dict:

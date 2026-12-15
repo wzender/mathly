@@ -9,7 +9,7 @@ from fastapi import Query, APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from . import attempts, clock, comets, quiz, reads, rounds
-from .access import learner
+from .access import learner, my_classes
 from .learning import (DAILY_GOAL, MASTERED, current_round, is_faded, is_mastered, last_counted, next_in_round, next_skill, skill_state, streak,
                        today_progress)
 
@@ -326,6 +326,26 @@ def lesson_map(request: Request, user: dict, subject: str = "math") -> dict:
             "perfect": sum(1 for r in rows if r["stars"] == 3), "today": today_progress(daily, today), "streak": streak(daily, today)}
 
 
+def today_skill(request: Request, user: dict, subject: str, the_map: dict) -> dict | None:
+    """Home's one button: a skill of the path in the lesson due now (the curriculum's current lesson; without dates, the next lesson):
+    one in learning, else one not started, else one fading. None when that lesson has nothing to do (home then takes the path's next)."""
+    lessons, _, _ = lesson_rows(request, user, subject)
+    by_id = {l["id"]: l for l in lessons if l["skills"]}
+    for lesson_id in dict.fromkeys((the_map.get("current"), the_map.get("next"))):
+        lesson = by_id.get(lesson_id)
+        if lesson is None:
+            continue
+        skill = (next((k for k in lesson["skills"] if k["state"] == "learning"), None)
+                 or next((k for k in lesson["skills"] if k["state"] == "not_started"), None)
+                 or next((k for k in lesson["skills"] if k["faded"]), None))
+        if skill:
+            return {"id": skill["id"], "name": skill["name"], "short": skill["short"], "state": skill["state"],
+                    "lesson": {"id": lesson["id"], "name": lesson["name"], "due_date": lesson.get("due_date"),
+                               "current": lesson["id"] == the_map.get("current")},
+                    "mastered": lesson["mastered"], "total": len(lesson["skills"])}
+    return None
+
+
 def catch_ups(request: Request, user: dict, subject: str = "math") -> dict | None:
     """A student who joined mid-year: the lessons dated before they joined, how many are done, and the earliest one not completed (the
     one to offer, one at a time). None for everyone else."""
@@ -359,17 +379,31 @@ def subject_param(request: Request, user: dict, subject: str) -> str:
     return subject
 
 
+def upcoming_tests(request: Request, user: dict, subject: str, class_ids: list[int]) -> list[dict]:
+    """The student's coming tests of the subject, nearest first: the date, the days left and the lessons, for a link to each test's page
+    (home shows only a test two weeks away or closer)."""
+    today = clock.school_day()
+    names = {l["id"]: l["name"] for l in request.app.state.bank.lessons}
+    tests = [t for t in reads.of(request).tests_of_classes(class_ids, False, user["id"]) if t["date"] >= today and t.get("subject_id", "math") == subject]
+    return [{"id": t["id"], "date": t["date"].isoformat(), "days_left": (t["date"] - today).days,
+             "lessons": [names.get(l, l) for l in t.get("lessons") or []]} for t in sorted(tests, key=lambda t: (t["date"], t["id"]))]
+
+
 @router.get("/path")
 def path(request: Request, user: dict = Depends(learner), subject: str = Query("math", max_length=40)) -> dict:
     here, uid = reads.of(request), user["id"]
     subject = subject_param(request, user, subject)
+    class_ids = [c["id"] for c in my_classes(request, user)]
     here.prefetch(("progress_of", uid), ("last_answered", uid), ("daily_correct", uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"),
-                  ("attempts_of", uid, rounds.KIND), ("curriculum",))
+                  ("attempts_of", uid, rounds.KIND), ("curriculum",), ("tests_of_classes", class_ids, False, uid))
     lessons, order, states = lesson_rows(request, user, subject)
     today = clock.school_day()
     daily = here.daily_correct(uid)
     return {"lessons": lessons, "behind": sum(1 for l in lessons if l["behind"]), "next": next_skill(order, states, here.recent_skills(uid, RECENT)),
-            "today": today_progress(daily, today), "streak": streak(daily, today)}
+            "today": today_progress(daily, today), "streak": streak(daily, today),
+            "map": lesson_map(request, user, subject), "catch_up": catch_ups(request, user, subject),   # the lessons' rounds (moved from home)
+            "behind_lessons": behind_lessons(request, user, subject),                                     # and completing the lessons left
+            "tests": upcoming_tests(request, user, subject, class_ids)}                                   # a link to each test, the far ones too
 
 
 @router.get("/my-subjects")

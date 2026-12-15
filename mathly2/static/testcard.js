@@ -4,7 +4,7 @@
 import { api } from "./api.js";
 import { sharedBody, wirePages } from "./share.js";
 import { esc, fmt } from "./math.js";
-import { countUp, forecastMeter, readinessMeter, starChange, starRow, starText } from "./home.js";
+import { countUp, forecastMeter, gapsRow, readinessMeter, starChange, starRow, starText, testStrip } from "./home.js";
 import { daysText, forSubject, homeHref, setSubject, shortDate, tabs } from "./ui.js";
 
 const MODES = [
@@ -129,7 +129,9 @@ export async function show(view, id, focus = "") {
   setSubject(test.subject_id);                                         // a test belongs to one subject: its home and tab bar follow it
   const home = await api(forSubject("/api/home"));
   const others = home.tests.filter(t => t.id !== test.id);
+  const near = home.tests[0]?.id === test.id ? home.tests[0] : null;         // the nearest test: its stars and daily mission (moved from home)
   view(`${tabs("home")}<p><a class="back" href="${homeHref()}">‹ הבית</a></p>
+    ${near ? testStrip(near, gapsRow(home)) : ""}
     <section class="card" id="test-card" data-test="${test.id}"><h2>מבחן ב־${shortDate(test.date)} <span class="muted">(${daysText(test.days_left)})</span></h2>
       <p class="muted">${test.lessons.map(l => fmt(l.name)).join(", ")}${test.note ? ` · ${esc(test.note)}` : ""}</p>
       ${test.personal ? `<p class="muted" id="personal-test">📩 הוספתם את המבחן הזה מהודעה של המורה · רק אתם רואים אותו
@@ -144,6 +146,7 @@ export async function show(view, id, focus = "") {
     ${others.length ? `<section class="card"><h3>מבחנים נוספים</h3><ul class="plain" id="other-tests">${others.map(t => `<li><a href="#/test/${t.id}">${shortDate(t.date)} · ${t.lessons.map(l => fmt(l.name)).join(", ")}</a>
       <span class="muted">${daysText(t.days_left)} · מוכנות ${t.readiness.number}</span></li>`).join("")}</ul></section>` : ""}`);
   wire(test);
+  document.getElementById("home-improve")?.addEventListener("click", () => import("./improve.js").then(m => m.open(near, home)));
   document.querySelectorAll(".share-material").forEach(wirePages);
   document.getElementById("personal-remove")?.addEventListener("click", async () => {
     if (!confirm("למחוק את המבחן שהוספתם?")) return;

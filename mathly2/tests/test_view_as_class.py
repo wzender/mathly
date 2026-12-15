@@ -84,11 +84,12 @@ def test_in_the_browser_a_developer_picks_a_class_and_its_nearest_test_is_on_hom
         page.wait_for_selector("#view-as")
         page.click(".subject-card")
         page.wait_for_selector(".tabs")
-        assert page.locator("#nearest-test").count() == 0                                         # no class: no test
+        assert page.locator("#home-ready").count() == 0                                           # no class: no test
         page.select_option("#view-class", str(mine["id"]))
-        page.wait_for_selector("#nearest-test")
-        assert "מחר" in page.inner_text("#nearest-test") and page.input_value("#view-class") == str(mine["id"])   # kept after the reload
-        page.click("#nearest-test .strip-main")
+        page.wait_for_selector("#home-ready")                                                     # the test is near: its readiness
+        assert "מחר" in page.inner_text("#home-ready") and page.input_value("#view-class") == str(mine["id"])   # kept after the reload
+        page.click("#home-ready")
+        page.click("#plan-test")                                                                  # the plan, then all of the test
         page.wait_for_selector("#other-tests")
         assert len(page.locator("#other-tests li").all()) == 1                                    # 28.12 under "מבחנים נוספים"
         page.select_option("#view-class", "")
