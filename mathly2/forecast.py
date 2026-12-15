@@ -122,6 +122,7 @@ STAR_STEP = 0.5                  # stars move in halves
 STAR_BONUS = 0.5                 # every BONUS_ROUNDS rounds beyond the day's mission give this back (at most STARS)
 BONUS_ROUNDS = 2
 ROUND_ANSWERS = 10               # the daily mission counts rounds of this many answers
+DAILY_LOG = 14                   # the days of the recommended daily practice shown with the plan
 
 
 def mission_rounds(days_left: int) -> int:
@@ -167,4 +168,19 @@ def stars(stored: float, since, test_day, today, answers_by_day: dict, met=froze
     today_change = day_change(left, max(done, need) if today in met else done)
     bonus = max(0.0, min(STARS - kept, today_change))
     return {"stars": kept + bonus, "kept": kept, "need": need, "done": done, "safe": done >= need or today in met,
-            "at_risk": min(kept, -today_change) if today_change < 0 else 0.0, "bonus": bonus, "days": days[::-1]}
+            "at_risk": min(kept, -today_change) if today_change < 0 else 0.0, "bonus": bonus, "days": days[::-1],
+            "daily": daily_log(since, test_day, today, answers_by_day, met)}
+
+
+def daily_log(since, test_day, today, answers_by_day: dict, met=frozenset(), most: int = DAILY_LOG) -> list[dict]:
+    """The recommended daily practice day by day, oldest first, up to `most` days ending today: {"day", "need" (the mission's answers),
+    "done" (answers that day), "ok" (the mission done, or that day's planned test handed in)}."""
+    from datetime import timedelta
+    first = max(since, today - timedelta(days=most - 1))
+    rows, day = [], first
+    while day <= today:
+        need, done = mission_rounds((test_day - day).days) * ROUND_ANSWERS, answers_by_day.get(day, 0)
+        if need:
+            rows.append({"day": day.isoformat(), "need": need, "done": done, "ok": done >= need or day in met})
+        day += timedelta(days=1)
+    return rows
