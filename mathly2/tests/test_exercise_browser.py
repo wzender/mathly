@@ -360,7 +360,7 @@ def test_on_a_phone_the_board_covers_the_screen_and_returns_to_the_same_question
 
 def test_a_skill_with_thirty_questions_says_question_n_of_ten_in_the_browser(browser, world):
     app, _, bank, _ = world
-    big = next(s["id"] for s in bank.skills if len(s.get("questions", [])) == 30)
+    big = next(s["id"] for s in bank.skills if len(s.get("questions", [])) >= 30)
     with running(app) as url:
         page = open_skill(browser, url, big)
         assert page.inner_text("#ex-count") == "שאלה 1 מתוך 10" and page.locator("#ex-dots i").count() == 10

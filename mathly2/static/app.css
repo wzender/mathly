@@ -1199,3 +1199,4 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
 .plan-list { margin: 4px 0; padding-inline-start: 18px; font-size: 14px; }
 .test-btn.planned { outline: 3px solid var(--sky-gold, #f4b400); outline-offset: 2px; }
 .plan-today { font-weight: 700; }
+.book-ref { margin: 6px 0 0; font-size: 13px; color: var(--muted); }

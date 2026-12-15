@@ -725,3 +725,17 @@ def test_on_a_planned_day_home_makes_the_planned_activity_the_mission(browser, b
         assert page.locator("#test-plan li").count() == 2 and "היום!" in page.inner_text("#test-plan .plan-today")
         no_sideways_scroll(page)
         assert not page.errors
+
+
+def test_a_practice_test_on_the_books_units_shows_each_questions_unit(browser, bank):
+    store = InMemoryStore()
+    klass = store.create_class("setup", "A", lessons=["g"], teacher_email=TEACHER)
+    store.add_member(klass["id"], KID)
+    app = create_app(Settings(), bank=only(bank, ["g"]), store=store)
+    started_skills(store, bank, ["g"], n=4)
+    test = add_test(store, klass, ["g"], 10, questions=6, minutes=30)
+    with running(app) as url:
+        page = sign_in(browser, url, f"#/exam/{test['id']}/1")
+        page.wait_for_selector("#qz-q")
+        assert page.inner_text("#qz-q .book-ref") in ("📘 בספר: יחידה 19", "📘 בספר: יחידה 20")
+        assert not page.errors

@@ -12,8 +12,8 @@ def bank_questions():
 
 
 def test_a_geometry_figure_and_a_graph_are_drawn():
-    figure = next(q for q in bank_questions() if "figure" in q)
-    graph = next(q for q in bank_questions() if "graph" in q)
+    figure = next(q for q in bank_questions() if "figure" in q and "book" not in q)
+    graph = next(q for q in bank_questions() if "graph" in q and "book" not in q)
     with running(create_app()) as url, playwright.sync_playwright() as p:
         browser = p.chromium.launch()
         page = offline_formulas(browser.new_page(viewport={"width": 390, "height": 844}))
@@ -36,7 +36,7 @@ def test_a_geometry_figure_and_a_graph_are_drawn():
 
 def test_every_figure_and_graph_in_the_bank_can_be_drawn():
     drawn = [q for q in bank_questions() if "figure" in q or "graph" in q]
-    assert len(drawn) == 463
+    assert len(drawn) == 514
     with running(create_app()) as url, playwright.sync_playwright() as p:
         browser = p.chromium.launch()
         page = offline_formulas(browser.new_page())
