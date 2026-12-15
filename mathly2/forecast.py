@@ -146,14 +146,17 @@ def day_change(days_left: int, answers: int) -> float:
     return STAR_BONUS * ((answers - need) // (ROUND_ANSWERS * BONUS_ROUNDS))
 
 
-def stars(stored: float, since, test_day, today, answers_by_day: dict) -> dict:
+def stars(stored: float, since, test_day, today, answers_by_day: dict, met=frozenset()) -> dict:
     """The stars for a test: {"stars" (now, with today's extra rounds), "kept" (to store: counted up to today, today not yet), "need",
     "done" (today's mission in answers), "safe", "at_risk" (what tomorrow costs if nothing more is done today), "bonus" (today's
-    extra rounds' halves), "days" (each counted day's change, newest first)}. `stored`: the stars as of `since`."""
+    extra rounds' halves), "days" (each counted day's change, newest first)}. `stored`: the stars as of `since`. `met`: the days whose
+    planned practice test or simulation (the test's plan) was handed in: that day's mission is done, whatever the answers."""
     from datetime import timedelta
     kept, day, days = min(STARS, max(0.0, float(stored))), since, []
     while day < today:
-        change = day_change((test_day - day).days, answers_by_day.get(day, 0))
+        left = (test_day - day).days
+        answers = answers_by_day.get(day, 0)
+        change = day_change(left, max(answers, mission_rounds(left) * ROUND_ANSWERS) if day in met else answers)
         before = kept
         kept = min(STARS, max(0.0, kept + change))
         if kept != before:
@@ -161,7 +164,7 @@ def stars(stored: float, since, test_day, today, answers_by_day: dict) -> dict:
         day += timedelta(days=1)
     left = (test_day - today).days
     need, done = mission_rounds(left) * ROUND_ANSWERS, answers_by_day.get(today, 0)
-    today_change = day_change(left, done)
+    today_change = day_change(left, max(done, need) if today in met else done)
     bonus = max(0.0, min(STARS - kept, today_change))
-    return {"stars": kept + bonus, "kept": kept, "need": need, "done": done, "safe": done >= need,
+    return {"stars": kept + bonus, "kept": kept, "need": need, "done": done, "safe": done >= need or today in met,
             "at_risk": min(kept, -today_change) if today_change < 0 else 0.0, "bonus": bonus, "days": days[::-1]}

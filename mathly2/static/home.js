@@ -158,9 +158,13 @@ function forecastStrip(test, gaps = "") {
   const f = test.forecast, sim = test.simulation.open, phase = phaseOf(test.days_left);
   const st = f.stars || { stars: 10, need: 0, done: 0, safe: true, at_risk: 0, bonus: 0 };
   const rounds = phase.rounds === 1 ? "סבב אחד" : `${phase.rounds} סבבים`;
+  const plan = phase.id === "today" ? null : st.plan_today;              // the teacher set a practice test or a simulation for today
   const mission = phase.id === "today" ? "נשמו עמוק, אתם מוכנים יותר ממה שנדמה."
+    : plan && plan.done ? `${plan.title} של היום הושלם ✓`
+    : plan && !st.safe ? `היום: <b>${plan.title}</b> (או ${rounds})`
     : st.safe ? `משימת היום הושלמה ✓${st.bonus ? ` · ${starChange(st.bonus)} ★ על הסבבים הנוספים` : " · כל 2 סבבים נוספים מחזירים ½ ★"}` : `משימת היום: ${rounds}`;
   const side = phase.id === "today" ? ""
+    : plan && !st.safe ? `<span class="fc-way fc-risk" id="home-way"><small>היום</small><b>${plan.kind === "simulation" ? "⏱" : "📝"}</b><small>${plan.title}</small></span>`
     : st.safe ? `<span class="fc-way fc-safe" id="home-way"><small>היום</small><b>✓</b><small>הכוכבים נשמרו</small></span>`
     : st.at_risk > 0 ? `<span class="fc-way fc-risk" id="home-way"><small>בלי המשימה</small><b>${starChange(-st.at_risk)} ★</b><small>${Math.min(st.done, st.need)}/${st.need} תשובות</small></span>`
     : `<span class="fc-way fc-risk" id="home-way"><small>משימת היום</small><b>${Math.min(st.done, st.need)}/${st.need}</b><small>תשובות</small></span>`;
@@ -171,11 +175,11 @@ function forecastStrip(test, gaps = "") {
       <span class="fc-days" id="home-days"><b>${days}</b><small>${typeof days === "number" ? "ימים למבחן" : "המבחן"}</small></span>
       <span class="fc-stars" id="home-stars" data-stars="${st.stars}">${starRow(st.stars)}<small><b>${starText(st.stars)}</b> מתוך 5 כוכבים</small></span>
       ${side}</a>
-    <p class="fc-mission" id="home-mission"><span aria-hidden="true">${phase.icon}</span> <b>${phase.text}</b> · ${mission}</p>
+    <p class="fc-mission" id="home-mission"${plan ? ` data-plan="${plan.kind}"` : ""}><span aria-hidden="true">${phase.icon}</span> <b>${phase.text}</b> · ${mission}</p>
     ${phase.id === "today" ? "" : `<button type="button" class="fc-improve" id="home-improve">📈 איך מעלים את הציון?${(f.boost?.gains || []).length ? ` <span class="imp-chip">עד <bdi dir="ltr">+${f.boost.gains.reduce((a, b) => a + b, 0)}</bdi></span>` : ""}</button>`}
     ${gaps ? `<hr class="fc-sep">${gaps}` : ""}
-    <div class="test-btns"><a class="test-btn" id="home-practice" href="#/test/${test.id}/practice">📝 מבחן תרגול</a>
-      <a class="test-btn sim" id="home-sim" href="#/sim/${test.id}${sim ? `/${esc(sim)}` : ""}">⏱ ${sim ? "להמשיך סימולציה" : "מבחן סימולציה"}</a></div></section>`;
+    <div class="test-btns"><a class="test-btn${plan?.kind === "practice" && !plan.done ? " planned" : ""}" id="home-practice" href="#/test/${test.id}/practice">📝 מבחן תרגול</a>
+      <a class="test-btn sim${plan?.kind === "simulation" && !plan.done ? " planned" : ""}" id="home-sim" href="#/sim/${test.id}${sim ? `/${esc(sim)}` : ""}">⏱ ${sim ? "להמשיך סימולציה" : "מבחן סימולציה"}</a></div></section>`;
 }
 
 /** An assignment's state in a symbol and a word (never colour alone). */
@@ -256,6 +260,21 @@ export function catchUpRow(data) {
       <span class="grow"><small>המשימה של היום הושלמה! רוצה להשלים שיעור אחד מלפני שהצטרפת?</small><b>${fmt(next.name)}</b></span></a>`;
 }
 
+/** The week's investment (progress.investment: active days, minutes, answers; 0-100), folded: the score and a bar, and opened, what it
+ *  is made of with each part's target. It shows effort, not ability: it climbs with every day of practice. */
+export function investmentRow(data) {
+  const inv = data.investment;
+  if (!inv) return "";
+  const w = inv.week, t = inv.targets, p = inv.parts;
+  const part = (icon, label, have, key) => `<li><span aria-hidden="true">${icon}</span> ${label}: <b>${have}</b>/${t[key].target}
+      <span class="muted">· ${p[key]}/${t[key].points} נק׳</span></li>`;
+  const word = inv.score >= 80 ? "מצוין!" : inv.score >= 50 ? "בדרך הנכונה" : inv.score > 0 ? "כל יום נחשב" : "מתחילים היום";
+  return `<details class="lfold invest" id="home-invest" data-score="${inv.score}"><summary><span class="grow">💪 השקעה השבוע: <b>${inv.score}</b>/100
+      <small class="muted">${word}</small></span><span class="inv-bar" aria-hidden="true"><span style="width:${inv.score}%"></span></span></summary>
+    <ul class="inv-parts">${part("📅", "ימים עם תרגול", w.days, "days")}${part("⏱", "דקות", w.minutes, "minutes")}${part("✏️", "תשובות", w.answers, "answers")}</ul>
+    <p class="muted inv-note">7 הימים האחרונים. ההשקעה עולה עם כל יום של תרגול.</p></details>`;
+}
+
 /** The one gold button: the current lesson (or the round left open; without dates, the next lesson). */
 function playButton(map) {
   const open = map.lessons.find(l => l.round_open);
@@ -301,6 +320,7 @@ function draw(view, data, assignments, ai) {
       ${first ? testStrip(first, gapsRow(data)) : `<p class="muted home-notest" id="home-notest">אין מבחן קרוב</p>${gapsRow(data)}`}
       ${playButton(data.map)}
       ${catchUpRow(data)}
+      ${investmentRow(data)}
       ${data.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים</span><span class="muted">⭐ ${data.map.stars}/${data.map.max_stars}</span></summary>${board(data.map)}</details>` : ""}
     </section>`);
   countUp();

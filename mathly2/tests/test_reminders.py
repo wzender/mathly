@@ -93,3 +93,11 @@ def test_only_students_with_notifications_on_and_only_in_the_evening(world):
 def test_without_push_nothing_is_sent(world):
     world.app_.state.pusher.why = "no key"
     assert reminders.send_all(world.app_)["sent"] == 0 and world.recorder.sent == []
+
+
+def test_on_a_planned_day_the_reminder_names_the_planned_activity_and_links_to_it(world):
+    test = world.store.create_test(world.class_id, TODAY + timedelta(days=10), world.lessons, TEACHER, created_at=EVENING - timedelta(days=3),
+                                   plan=[{"day": TODAY.isoformat(), "kind": "simulation"}])
+    assert reminders.send_all(world.app_)["sent"] == 1
+    [(_, payload, _)] = world.recorder.sent
+    assert payload["body"].startswith("היום בתוכנית: מבחן סימולציה (או 10 תשובות).") and payload["url"] == f"/#/sim/{test['id']}"

@@ -662,3 +662,66 @@ def test_a_mid_year_student_is_offered_one_catch_up_only_after_the_daily_goal(br
         assert "מלפני שהצטרפת" in page.inner_text("#home-catchup")
         no_sideways_scroll(page)
         assert not page.errors
+
+
+def test_home_shows_the_weeks_investment_and_opens_what_it_is_made_of(browser, bank):
+    app, store, _, lessons = world(bank)
+    today = clock.school_day()
+    skill = covered(bank, lessons)[0]
+    for d in (0, 1, 2):
+        for i in range(10):
+            store.add_answer(KID_ID, skill, f"k{d}-{i}", True, True, None, today - timedelta(days=d))
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#home-invest")
+        score = int(page.get_attribute("#home-invest", "data-score"))
+        assert score > 0 and f"{score}/100" in page.inner_text("#home-invest summary")
+        assert not page.is_visible(".inv-parts")
+        page.click("#home-invest summary")
+        parts = page.inner_text(".inv-parts")
+        assert "ימים עם תרגול: 3/5" in parts and "תשובות: 30/70" in parts
+        no_sideways_scroll(page)
+        assert not page.errors
+
+
+def test_a_teacher_fills_the_plan_with_the_suggestion_and_saves_it(browser, bank):
+    app, store, klass, lessons = world(bank)
+    with running(app) as url:
+        page = teacher_page(browser, url)
+        page.click(".set-test summary")
+        page.click(".set-test [data-plan-suggest]")                                       # no date yet: it says so
+        assert "תאריך המבחן" in page.inner_text(".set-test .form-error")
+        page.fill(".set-test [name=date]", iso(12))
+        page.click(".set-test [data-plan-suggest]")
+        assert page.locator(".set-test .plan-row").count() == 5
+        page.locator(".set-test [data-plan-del]").last.click()                             # drop the last practice test
+        page.click(".set-test [data-plan-add]")
+        page.locator(".set-test [name=plan_day]").last.fill(iso(11))
+        page.locator(".set-test [name=plan_kind]").last.select_option("simulation")
+        page.click(".set-test button[type=submit]")
+        page.wait_for_selector(".test-row [data-plan]")
+        [test] = store.tests_of_classes([klass["id"]])
+        assert test["plan"] == [{"day": iso(2), "kind": "practice"}, {"day": iso(5), "kind": "simulation"}, {"day": iso(7), "kind": "practice"},
+                                {"day": iso(9), "kind": "simulation"}, {"day": iso(11), "kind": "simulation"}]
+        assert page.locator(".test-row [data-plan] li").count() == 5
+        page.click("[data-edit]")                                                           # the edit form opens with the plan
+        assert page.locator(".edit-slot .plan-row").count() == 5
+        assert page.errors == []
+
+
+def test_on_a_planned_day_home_makes_the_planned_activity_the_mission(browser, bank):
+    app, store, klass, lessons = world(bank)
+    test = add_test(store, klass, lessons, 10, plan=[{"day": iso(0), "kind": "simulation"}, {"day": iso(3), "kind": "practice"}])
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#nearest-test")
+        assert page.get_attribute("#home-mission", "data-plan") == "simulation"
+        assert "היום: מבחן סימולציה" in page.inner_text("#home-mission")
+        assert "planned" in page.get_attribute("#home-sim", "class") and "planned" not in page.get_attribute("#home-practice", "class")
+        page.goto(f"{url}/#/test/{test['id']}")
+        page.wait_for_selector("#test-plan")
+        assert page.locator("#test-plan li").count() == 2 and "היום!" in page.inner_text("#test-plan .plan-today")
+        no_sideways_scroll(page)
+        assert not page.errors
