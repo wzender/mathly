@@ -98,6 +98,22 @@ async function drawClasses(classes, notes) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** The practice before the test (realtests.PlanItem): days with a practice test or a simulation; on such a day it is the student's
+ *  daily mission. The suggestion: practice tests 10, 5 and 2 days before, simulations 7 and 3 days before (the ones not past). */
+const PLAN_KINDS = { practice: "📝 מבחן תרגול", simulation: "⏱ סימולציה" };
+const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+export function suggestPlan(testDay, from = today()) {
+  return [[-10, "practice"], [-7, "simulation"], [-5, "practice"], [-3, "simulation"], [-2, "practice"]]
+    .map(([n, kind]) => ({ day: addDays(testDay, n), kind })).filter(i => i.day >= from && i.day < testDay);
+}
+const planRow = (i = { day: "", kind: "practice" }) => `<div class="plan-row"><input type="date" name="plan_day" aria-label="יום" value="${esc(i.day)}" required>
+    <select name="plan_kind" aria-label="מה עושים">${Object.entries(PLAN_KINDS).map(([k, v]) => `<option value="${k}"${k === i.kind ? " selected" : ""}>${v}</option>`).join("")}</select>
+    <button type="button" class="plan-del" data-plan-del aria-label="הסרת היום">✕</button></div>`;
+const planBox = (plan = []) => `<fieldset class="plan-box"><legend>תוכנית תרגול לפני המבחן</legend>
+    <p class="muted">ביום שנקבע, המשימה היומית של התלמידים היא הפעילות הזאת, והתזכורת בערב מזכירה אותה.</p>
+    <div class="plan-rows">${plan.map(planRow).join("")}</div>
+    <p><button type="button" data-plan-suggest>✨ הצעה אוטומטית</button> <button type="button" data-plan-add>➕ הוספת יום</button></p></fieldset>`;
+
 /** A test covers lessons of one subject: a class with several subjects picks the subject first (a set test keeps its own). */
 function testForm(c, test = null) {
   const id = test ? `edit-${test.id}` : `new-${c.id}`;
@@ -113,6 +129,7 @@ function testForm(c, test = null) {
     <label for="note-${id}">הערה (לא חובה)</label><input id="note-${id}" name="note" maxlength="500" value="${test ? esc(test.note) : ""}">
     <div class="two"><span><label for="q-${id}">מספר שאלות</label><input id="q-${id}" name="questions" type="number" min="1" max="40" value="${test ? test.questions : 12}"></span>
       <span><label for="m-${id}">דקות</label><input id="m-${id}" name="minutes" type="number" min="5" max="180" value="${test ? test.minutes : 45}"></span></div>
+    ${planBox(test ? test.plan || [] : [])}
     <p class="error form-error" role="alert" hidden></p>
     <p><button class="primary" type="submit">${test ? "שמירת השינויים" : "קביעת המבחן"}</button>${test ? ` <button type="button" data-cancel>ביטול</button>` : ""}</p></form>`;
 }
@@ -122,6 +139,8 @@ function testCard(c, t) {
   return `<article class="card test-row" data-test="${t.id}"><div class="hrow"><h4 class="grow">מבחן ב־${shortDate(t.date)} <span class="muted">(${daysText(t.days_left)})</span></h4>
       <span class="tag sim-count">${t.simulation.taken} מתוך ${t.simulation.total} עשו סימולציה</span></div>
     <p class="muted">${t.lessons.map(l => fmt(l.name)).join(", ")}${t.note ? ` · ${esc(t.note)}` : ""} · ${t.questions} שאלות · ${t.minutes} דקות</p>
+    ${(t.plan || []).length ? `<ul class="plan-list" data-plan>${t.plan.map(i => `<li data-day="${i.day}" data-kind="${i.kind}">${shortDate(i.day)} · ${PLAN_KINDS[i.kind]}
+      ${i.day <= today() ? `<span class="muted">· ${i.done} מתוך ${t.simulation.total} עשו</span>` : ""}</li>`).join("")}</ul>` : ""}
     ${t.simulation.missing.length ? `<p class="sim-missing"><b>עוד לא עשו סימולציה:</b> ${t.simulation.missing.map(e => `<span dir="ltr">${esc(e)}</span>`).join(", ")}</p>`
       : t.simulation.total ? `<p class="sim-missing">כולם עשו את מבחן הסימולציה.</p>` : ""}
     ${t.students.length ? `<div class="tablewrap"><table class="data readiness-table"><thead><tr><th>תלמיד</th><th>ציון צפוי</th><th>מוכנות</th><th>מבחני תרגול</th><th>סימולציות</th></tr></thead>
@@ -147,7 +166,9 @@ async function drawTests(classes) {
     if (!form) return;
     event.preventDefault();
     const data = new FormData(form), error = form.querySelector(".form-error");
-    const body = { date: data.get("date"), lessons: data.getAll("lessons"), note: data.get("note") || "", questions: Number(data.get("questions")), minutes: Number(data.get("minutes")) };
+    const kinds = data.getAll("plan_kind");
+    const body = { date: data.get("date"), lessons: data.getAll("lessons"), note: data.get("note") || "", questions: Number(data.get("questions")), minutes: Number(data.get("minutes")),
+                   plan: data.getAll("plan_day").map((day, n) => ({ day, kind: kinds[n] })) };
     if (!form.dataset.test) body.subject_id = form.dataset.subject;
     error.hidden = true;
     try {
@@ -172,6 +193,16 @@ async function drawTests(classes) {
     });
   });
   root.addEventListener("click", async event => {
+    const planForm = event.target.closest(".test-form");
+    if (planForm && event.target.closest("[data-plan-add]")) { planForm.querySelector(".plan-rows").insertAdjacentHTML("beforeend", planRow()); return; }
+    if (planForm && event.target.closest("[data-plan-del]")) { event.target.closest(".plan-row").remove(); return; }
+    if (planForm && event.target.closest("[data-plan-suggest]")) {
+      const day = planForm.querySelector("[name=date]").value, error = planForm.querySelector(".form-error");
+      if (!day) { error.textContent = "קודם בוחרים את תאריך המבחן"; error.hidden = false; return; }
+      error.hidden = true;
+      planForm.querySelector(".plan-rows").innerHTML = suggestPlan(day).map(planRow).join("");
+      return;
+    }
     const edit = event.target.closest("[data-edit]")?.dataset.edit;
     if (edit) {
       const { c, t } = byId.get(Number(edit));

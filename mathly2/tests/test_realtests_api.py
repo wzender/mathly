@@ -397,7 +397,7 @@ def test_the_card_offers_three_practice_modes_simulations_and_the_trail_of_gains
     card = card_of(client, test["id"])
     assert set(card["practice"]) == {"balanced", "focus", "manual"} and card["practice"]["focus"]["skills"] == []
     assert len(card["practice"]["manual"]["skills"]) == len(covered(client.app.state.bank, lessons[:2])) and card["simulation"]["taken"] == 0
-    assert "plan" not in card and "task" not in card and card["trail"] == []
+    assert card["plan"] == [] and "task" not in card and card["trail"] == []
     finished(store, test["id"], "exercise_test", f"{test['id']}:1", 50)
     finished(store, test["id"], "simulation", str(test["id"]), 10)                  # below the number after the first: no gain
     trail = card_of(client, test["id"])["trail"]

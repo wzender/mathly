@@ -112,6 +112,17 @@ function gainsCard(test) {
       : `<p class="muted" id="no-gains">עוד אין פעילות בשבועיים האחרונים. אחרי סבב ראשון יופיע כאן כמה הוא הוסיף.</p>`}</section>`;
 }
 
+/** The teacher's plan (realtests.plan_rows): each day with a practice test or a simulation, done or still to come. */
+function planCard(test) {
+  const plan = test.plan || [];
+  if (!plan.length) return "";
+  const now = new Date().toISOString().slice(0, 10);
+  const mark = i => i.done ? "✓" : i.day < now ? "—" : i.day === now ? "👉" : "○";
+  return `<section class="card" id="test-plan"><h3>📅 תוכנית התרגול של המורה</h3><ul class="plain plan-days">${plan.map(i =>
+    `<li data-day="${i.day}" data-done="${i.done}"${i.day === now ? ` class="plan-today"` : ""}><b>${mark(i)}</b> ${shortDate(i.day)} · ${esc(i.title)}${i.day === now && !i.done ? " · היום!" : ""}</li>`).join("")}</ul>
+    <p class="muted">ביום שנקבע, הפעילות הזאת היא משימת היום ושומרת על הכוכבים.</p></section>`;
+}
+
 /** `focus`: a section to scroll to ("practice" from the home's button). */
 export async function show(view, id, focus = "") {
   const test = await api(`/api/tests/${encodeURIComponent(id)}`);
@@ -125,6 +136,7 @@ export async function show(view, id, focus = "") {
         <button type="button" class="link" id="personal-remove">מחיקה</button></p>` : ""}
       ${test.forecast ? forecastMeter(test.forecast, test.id, { id: "card-forecast", detail: true }) : ""}${readinessMeter(test)}${how(test.readiness)}</section>
     ${(test.material || []).map(m => `<section class="card share-material" data-shared="${esc(m.id)}"><h3>📎 ${fmt(m.title)}</h3>${sharedBody(m)}</section>`).join("")}
+    ${planCard(test)}
     ${simulationCard(test)}
     ${practiceCard(test)}
     ${gainsCard(test)}

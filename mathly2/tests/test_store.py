@@ -708,3 +708,15 @@ def test_supabase_answers_per_day_is_one_light_read_of_the_answers():
     s = Recorder([[{"day": "2026-11-24"}, {"day": "2026-11-24"}, {"day": "2026-11-25"}]])
     assert s.answers_per_day(U, date(2026, 11, 24)) == {date(2026, 11, 24): 2, date(2026, 11, 25): 1}
     assert s.calls[0][:3] == ("GET", "m2_answers", {"user_id": f"eq.{U}", "day": "gte.2026-11-24", "select": "day"})
+
+
+def test_a_tests_plan_is_kept_by_day_and_checked():
+    store = InMemoryStore()
+    t = store.create_test(1, date(2026, 12, 28), ["t"], "t@x", plan=[{"day": date(2026, 12, 23), "kind": "practice"},
+                                                                     {"day": "2026-12-21", "kind": "simulation"}])
+    assert t["plan"] == [{"day": "2026-12-21", "kind": "simulation"}, {"day": "2026-12-23", "kind": "practice"}]
+    assert store.update_test(t["id"], plan=[])["plan"] == [] and store.get_test(t["id"])["plan"] == []
+    for bad in ([{"day": "2026-12-21", "kind": "quiz"}], [{"day": "x", "kind": "practice"}],
+                [{"day": "2026-12-21", "kind": "practice"}, {"day": "2026-12-21", "kind": "simulation"}]):
+        with pytest.raises(ValueError):
+            store.update_test(t["id"], plan=bad)

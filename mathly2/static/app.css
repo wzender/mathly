@@ -1183,3 +1183,19 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
 .parent-child h3 { margin: 0 0 4px; }
 .parent-child .st-cards { margin-top: 6px; }
 .st-unparent { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; }
+
+/* The week's investment on home (home.investmentRow): a score out of 100 with a bar, its parts when opened. */
+.invest > summary { display: flex; align-items: center; gap: 10px; }
+.invest > summary small { margin-inline-start: 6px; font-size: 12.5px; }
+.inv-bar { flex: 0 0 80px; height: 8px; border-radius: 4px; background: var(--line, #ddd); overflow: hidden; }
+.inv-bar > span { display: block; height: 100%; background: var(--accent, #2a9d8f); border-radius: 4px; }
+.inv-parts { list-style: none; margin: 0; padding: 0 12px 4px; display: grid; gap: 4px; font-size: 14px; }
+.inv-note { font-size: 12.5px; margin: 0; padding: 0 12px 10px; }
+
+/* A test's plan (teacher.js planBox): a row a day, the date and what is done that day. */
+.plan-row { display: flex; gap: 6px; align-items: center; margin-block: 4px; }
+.plan-row input[type=date] { flex: 1 1 auto; min-width: 0; }
+.plan-row .plan-del { min-width: 40px; }
+.plan-list { margin: 4px 0; padding-inline-start: 18px; font-size: 14px; }
+.test-btn.planned { outline: 3px solid var(--sky-gold, #f4b400); outline-offset: 2px; }
+.plan-today { font-weight: 700; }

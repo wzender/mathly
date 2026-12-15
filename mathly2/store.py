@@ -69,7 +69,9 @@ def _attempt_row(row: dict) -> dict:
             "checked_at": _when(row.get("checked_at")), "checked_by": row.get("checked_by"), "review": row.get("review")}
 
 
-TEST_FIELDS = {"date", "lessons", "note", "questions", "minutes", "subject_id"}
+TEST_FIELDS = {"date", "lessons", "note", "questions", "minutes", "subject_id", "plan"}
+PLAN_KINDS = ("practice", "simulation")       # a test's plan (m2_tests.plan): the days the teacher set a practice test or a simulation
+PLAN_MAX = 12
 CLASS_FIELDS = {"name", "lessons", "teacher_email", "ai_enabled", "ai_daily_checks", "subjects"}
 SUBJECT_FIELDS = {"name", "icon", "position"}
 LESSON_FIELDS = {"subject_id", "position", "draft", "published", "status", "failure", "files", "published_at"}
@@ -93,6 +95,16 @@ def _check_test(fields: dict) -> None:
         raise ValueError("minutes must be 5-180")
     if "lessons" in fields and not fields["lessons"]:
         raise ValueError("a test covers at least one lesson")
+    if "plan" in fields:
+        plan = fields["plan"]
+        if not isinstance(plan, list) or len(plan) > PLAN_MAX:
+            raise ValueError(f"a plan has at most {PLAN_MAX} days")
+        for item in plan:
+            if not isinstance(item, dict) or item.get("kind") not in PLAN_KINDS:
+                raise ValueError("a plan item is {day, kind: practice|simulation}")
+            date.fromisoformat(str(item.get("day")))
+        if len({item["day"] for item in plan}) != len(plan):
+            raise ValueError("one plan item a day")
 
 
 def _shown(row: dict, owner: str | None) -> bool:
@@ -101,11 +113,16 @@ def _shown(row: dict, owner: str | None) -> bool:
     return not row.get("owner_id")
 
 
+def plan_of(row: dict) -> list[dict]:
+    """A test's plan as a list of {"day": "YYYY-MM-DD", "kind"} by day ([] before the m2_test_plan migration)."""
+    return sorted(({"day": str(i["day"])[:10], "kind": i["kind"]} for i in (row.get("plan") or [])), key=lambda i: i["day"])
+
+
 def _test_row(row: dict) -> dict:
     """A database row as the in-memory store gives it: a real date and datetimes, a plain list."""
     day = row["date"] if isinstance(row["date"], date) else date.fromisoformat(str(row["date"])[:10])
     return {**row, "date": day, "lessons": list(row.get("lessons") or []), "subject_id": row.get("subject_id") or "math",
-            "owner_id": row.get("owner_id"), "created_at": _when(row["created_at"]), "removed_at": _when(row.get("removed_at"))}
+            "owner_id": row.get("owner_id"), "plan": plan_of(row), "created_at": _when(row["created_at"]), "removed_at": _when(row.get("removed_at"))}
 
 
 PICTURE_KINDS = ("page", "answer", "help", "work")
@@ -154,6 +171,7 @@ SCHEMA_PROBES = [
     ("20261209090000_m2_reminders", "m2_reminders", "user_id,day"),
     ("20261210090000_m2_held", "m2_held", "user_id,test_id,target,day"),
     ("20261214090000_m2_parents", "m2_parents", "student_email,parent_email"),
+    ("20261216090000_m2_test_plan", "m2_tests", "plan"),
 ]
 
 
@@ -633,19 +651,20 @@ class InMemoryStore:
     # --- real tests (a teacher sets them for a class) ---
 
     def create_test(self, class_id: int, test_day: date, lessons: list[str], created_by: str, *, note: str = "", questions: int = 12,
-                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math", owner_id: str | None = None) -> dict:
-        fields = {"lessons": list(lessons), "questions": questions, "minutes": minutes, "subject_id": subject_id}
+                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math", owner_id: str | None = None,
+                    plan: list[dict] | None = None) -> dict:
+        fields = {"lessons": list(lessons), "questions": questions, "minutes": minutes, "subject_id": subject_id, "plan": plan_of({"plan": plan})}
         _check_test(fields)
         with self._lock:
             row = {"id": next(self._ids), "class_id": class_id, "date": test_day, **fields, "note": note, "created_by": created_by,
                    "created_at": created_at or datetime.now(timezone.utc), "removed_at": None, "owner_id": owner_id}
             self._tests[row["id"]] = row
-            return dict(row, lessons=list(row["lessons"]))
+            return dict(row, lessons=list(row["lessons"]), plan=plan_of(row))
 
     def get_test(self, test_id: int) -> dict | None:
         with self._lock:
             row = self._tests.get(test_id)
-            return dict(row, lessons=list(row["lessons"])) if row else None
+            return dict(row, lessons=list(row["lessons"]), plan=plan_of(row)) if row else None
 
     def update_test(self, test_id: int, **fields) -> dict:
         unknown = set(fields) - TEST_FIELDS
@@ -656,8 +675,8 @@ class InMemoryStore:
             row = self._tests.get(test_id)
             if row is None or row["removed_at"]:
                 raise KeyError(test_id)
-            row.update({k: (list(v) if k == "lessons" else v) for k, v in fields.items()})
-            return dict(row, lessons=list(row["lessons"]))
+            row.update({k: (list(v) if k == "lessons" else plan_of({"plan": v}) if k == "plan" else v) for k, v in fields.items()})
+            return dict(row, lessons=list(row["lessons"]), plan=plan_of(row))
 
     def remove_test(self, test_id: int, at: datetime | None = None) -> bool:
         """Soft delete: the test disappears from lists, grades already earned keep its name."""
@@ -673,7 +692,7 @@ class InMemoryStore:
         wanted = set(class_ids)
         with self._lock:
             rows = [r for r in self._tests.values() if r["class_id"] in wanted and (include_removed or not r["removed_at"]) and _shown(r, owner)]
-            return [dict(r, lessons=list(r["lessons"])) for r in sorted(rows, key=lambda r: (r["date"], r["id"]))]
+            return [dict(r, lessons=list(r["lessons"]), plan=plan_of(r)) for r in sorted(rows, key=lambda r: (r["date"], r["id"]))]
 
     # --- pictures, assignments and submissions (written work) ---
 
@@ -1555,10 +1574,14 @@ class SupabaseStore:
     # --- real tests ---
 
     def create_test(self, class_id: int, test_day: date, lessons: list[str], created_by: str, *, note: str = "", questions: int = 12,
-                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math", owner_id: str | None = None) -> dict:
+                    minutes: int = 45, created_at: datetime | None = None, subject_id: str = "math", owner_id: str | None = None,
+                    plan: list[dict] | None = None) -> dict:
         fields = {"lessons": list(lessons), "questions": questions, "minutes": minutes}
         _check_test(fields)
         body = {"class_id": class_id, "date": test_day.isoformat(), **fields, "note": note, "created_by": created_by}
+        if plan:                                              # the column comes with 20261216090000_m2_test_plan (none: works before it)
+            body["plan"] = plan_of({"plan": plan})
+            _check_test({"plan": body["plan"]})
         if owner_id:                                          # a personal test (the column comes with 20261207090000_m2_personal_tests)
             body["owner_id"] = owner_id
         if subject_id != "math":                              # math is the column's default (tests work before the migration too)
@@ -1576,7 +1599,7 @@ class SupabaseStore:
         if unknown:
             raise ValueError(f"unknown test fields {sorted(unknown)}")
         _check_test(fields)
-        body = {k: (v.isoformat() if isinstance(v, date) else v) for k, v in fields.items()}
+        body = {k: (v.isoformat() if isinstance(v, date) else plan_of({"plan": v}) if k == "plan" else v) for k, v in fields.items()}
         rows = self._request("PATCH", "m2_tests", {"id": self._eq(test_id), "removed_at": "is.null"}, body, returning=True)
         if not rows:
             raise KeyError(test_id)

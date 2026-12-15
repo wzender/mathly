@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from datetime import date as Day
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -19,6 +20,11 @@ router = APIRouter(prefix="/api")
 LESSON_FIELDS = ("date", "lessons", "note", "questions", "minutes")
 
 
+class PlanItem(BaseModel):
+    day: Day
+    kind: Literal["practice", "simulation"]
+
+
 class TestBody(BaseModel):
     date: Day
     subject_id: str | None = Field(default=None, max_length=40)   # None: the subject of the chosen lessons
@@ -26,6 +32,7 @@ class TestBody(BaseModel):
     note: str = Field(default="", max_length=500)
     questions: int = Field(default=12, ge=1, le=40)
     minutes: int = Field(default=45, ge=5, le=180)
+    plan: list[PlanItem] = Field(default_factory=list, max_length=12)
 
 
 class TestChange(BaseModel):
@@ -34,6 +41,7 @@ class TestChange(BaseModel):
     note: str | None = Field(default=None, max_length=500)
     questions: int | None = Field(default=None, ge=1, le=40)
     minutes: int | None = Field(default=None, ge=5, le=180)
+    plan: list[PlanItem] | None = Field(default=None, max_length=12)
 
 
 # ---- what a test knows about one student ----
@@ -196,7 +204,35 @@ def _with_stars(request: Request, user_id: str | None, test: dict, f: dict | Non
         by_day = request.app.state.store.answers_per_day(user_id, since)
     except Exception:                                                     # no daily counts: a day with no answers for each
         by_day = {}
-    return {**f, "stars": forecast.stars(forecast.STARS, since, test["date"], today, by_day)}
+    plan = plan_days(request, user_id, test)
+    met = {d for d, p in plan.items() if p["done"]}
+    st = forecast.stars(forecast.STARS, since, test["date"], today, by_day, met)
+    return {**f, "stars": {**st, "plan_today": plan.get(today)}}
+
+
+PLAN_ATTEMPTS = {"practice": "exercise_test", "simulation": "simulation"}
+PLAN_TITLES = {"practice": "מבחן תרגול", "simulation": "מבחן סימולציה"}
+
+
+def plan_days(request: Request, user_id: str | None, test: dict) -> dict[date, dict]:
+    """The test's plan for one student, by day: {"kind", "title", "done"}: done when a practice test (for "practice") or a simulation of
+    this test was handed in on that day."""
+    plan = test.get("plan") or []
+    if not plan:
+        return {}
+    here, tid, handed = reads.of(request), str(test["id"]), set()
+    for kind, attempt_kind in PLAN_ATTEMPTS.items():
+        for row in (here.attempts_of(user_id, attempt_kind) if user_id else []):
+            done = _when(row.get("submitted_at"))
+            if done and (row["scope"] == tid or row["scope"].startswith(tid + ":")):
+                handed.add((kind, clock.school_day(done)))
+    return {date.fromisoformat(i["day"]): {"kind": i["kind"], "title": PLAN_TITLES[i["kind"]],
+                                             "done": (i["kind"], date.fromisoformat(i["day"])) in handed} for i in plan}
+
+
+def plan_rows(request: Request, user_id: str | None, test: dict) -> list[dict]:
+    """The test's plan as the card shows it: each day with its kind, title and whether this student did it."""
+    return [{"day": d.isoformat(), **p} for d, p in sorted(plan_days(request, user_id, test).items())]
 
 
 def gains(request: Request, user_id: str | None, facts: dict, f: dict | None, today: date) -> list[dict]:
@@ -265,6 +301,7 @@ def card(request: Request, user_id: str | None, test: dict, today: date, with_ga
     lessons = {l["id"]: l["name"] for l in bank.lessons}
     return {"id": test["id"], "date": test["date"].isoformat(), "days_left": days_left, "note": test["note"], "subject_id": test.get("subject_id", "math"),
             "personal": bool(test.get("owner_id")),                    # added by the student (from a message of the teacher's), not by Mathly's teacher
+            "plan": plan_rows(request, user_id, test),                 # the days the teacher set a practice test or a simulation
             "lessons": [{"id": i, "name": n} for i, n in zip(test["lessons"], lesson_names(request, test["lessons"]))],
             "questions": test["questions"], "minutes": test["minutes"], "readiness": readiness_for(facts), "forecast": _with_stars(request, user_id, test, forecast_for(request, user_id, facts, today), today),
             "practice": {"balanced": {"number": exam.BALANCED, "size": test["questions"], "open": open_of(by_mode["balanced"])},
@@ -316,19 +353,22 @@ def teacher_view(request: Request, test: dict, klass: dict, today: date) -> dict
     store, here = request.app.state.store, reads.of(request)
     members = store.members(klass["id"])
     prime_students(request, [m["user_id"] for m in members if m["user_id"]])                                  # every student's reads at once
-    students = []
+    students, did = [], {}
     for m in members:
         facts = facts_for(request, m["user_id"], test, today)
+        for d, p in plan_days(request, m["user_id"], test).items():
+            did[d] = did.get(d, 0) + (1 if p["done"] else 0)
         students.append({"email": m["email"], "signed_in": bool(m["user_id"]), "simulation_taken": facts["sim_taken"],
                          "readiness": readiness_for(facts),          # readiness: the number, and how many practice tests and simulations
                          "forecast": forecast_for(request, m["user_id"], facts, today)})
     taken = sum(1 for s in students if s["simulation_taken"])
+    plan = [{**i, "title": PLAN_TITLES[i["kind"]], "done": did.get(date.fromisoformat(i["day"]), 0)} for i in test.get("plan") or []]
     return {"id": test["id"], "class": {"id": klass["id"], "name": klass["name"]}, "date": test["date"].isoformat(), "note": test["note"],
             "subject_id": test.get("subject_id", "math"),
             "days_left": (test["date"] - today).days, "questions": test["questions"], "minutes": test["minutes"],
             "lessons": [{"id": i, "name": n} for i, n in zip(test["lessons"], lesson_names(request, test["lessons"]))],
             "simulation": {"taken": taken, "total": len(students), "missing": [s["email"] for s in students if not s["simulation_taken"]]},
-            "students": students}
+            "plan": plan, "students": students}
 
 
 @router.get("/teaching/tests")
@@ -346,6 +386,19 @@ def teaching_tests(request: Request, user: dict = Depends(need("class.teach"))) 
              "tests": [teacher_view(request, t, c, today) for t in store.tests_of_classes([c["id"]])]} for c in by_id.values()]
 
 
+def _checked_plan(items: list, test_day: date, today: date, kept: set[str] = frozenset()) -> list[dict]:
+    """The plan as stored: one item a day, each before the test and not in the past (unless it was planned already)."""
+    plan = [{"day": i.day.isoformat(), "kind": i.kind} for i in items]
+    if len({i["day"] for i in plan}) != len(plan):
+        raise HTTPException(422, "אפשר לקבוע פעילות אחת ביום")
+    for i in plan:
+        if i["day"] >= test_day.isoformat():
+            raise HTTPException(422, "ימי התרגול צריכים להיות לפני המבחן")
+        if i["day"] < today.isoformat() and i["day"] not in kept:
+            raise HTTPException(422, "יום תרגול כבר עבר")
+    return sorted(plan, key=lambda i: i["day"])
+
+
 @router.post("/classes/{class_id}/tests", status_code=201)
 def set_test(class_id: int, body: TestBody, request: Request, user: dict = Depends(need("class.teach"))) -> dict:
     klass = _my_class(request, user, class_id)
@@ -353,8 +406,9 @@ def set_test(class_id: int, body: TestBody, request: Request, user: dict = Depen
     if body.date < today:
         raise HTTPException(422, "תאריך המבחן כבר עבר")
     lessons, subject = _checked_lessons(request, klass, body.lessons, body.subject_id)
+    plan = _checked_plan(body.plan, body.date, today)
     test = request.app.state.store.create_test(class_id, body.date, lessons, user["email"], note=body.note.strip(), questions=body.questions,
-                                                 minutes=body.minutes, created_at=clock.now(), subject_id=subject)
+                                                 minutes=body.minutes, created_at=clock.now(), subject_id=subject, plan=plan)
     return teacher_view(request, test, klass, today)
 
 
@@ -371,6 +425,12 @@ def change_test(test_id: int, body: TestChange, request: Request, user: dict = D
         fields["lessons"], _ = _checked_lessons(request, klass, fields["lessons"], test.get("subject_id", "math"))
     if "note" in fields:
         fields["note"] = fields["note"].strip()
+    day = fields.get("date", test["date"])
+    if body.plan is not None:
+        kept = {i["day"] for i in test.get("plan") or []}                      # a day already planned that has passed may stay
+        fields["plan"] = _checked_plan(body.plan, day, today, kept)
+    elif "date" in fields and any(i["day"] >= day.isoformat() for i in test.get("plan") or []):
+        fields["plan"] = [i for i in test["plan"] if i["day"] < day.isoformat()]   # the test moved earlier: the days after it go
     updated = request.app.state.store.update_test(test_id, **fields) if fields else test
     return teacher_view(request, updated, klass, today)
 
@@ -415,7 +475,17 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
             "onthego": on_the_go,                                       # how many questions need no board (practice on the go)
             "photoq": getattr(request.app.state, "reviewer", None) is not None,   # photographing a question (photoq.py) is on
             "next_skill": {"id": next_id, "name": next_skill_row["name"]} if next_skill_row else None,
-            "behind": behind_lessons(request, user, subject), "catch_up": catch_ups(request, user, subject), "subject": subject, "map": the_map}
+            "behind": behind_lessons(request, user, subject), "catch_up": catch_ups(request, user, subject), "subject": subject, "map": the_map,
+            "investment": my_investment(request, user, today)}
+
+
+def my_investment(request: Request, user: dict, today: date) -> dict:
+    """The student's investment over the last 7 days (progress.investment), read from that week alone: {"score", "parts", "targets",
+    "week": {days, minutes, answers}}."""
+    from .progress import WEEK, activity_rows, investment
+    row = activity_rows(request, [{"email": user["email"], "user_id": user["id"]}], WEEK, today, since=today - timedelta(days=WEEK - 1))[0]
+    week = row["recent"]
+    return {**investment(week), "week": {k: week[k] for k in ("days", "minutes", "answers")}}
 
 
 def _next_step(request: Request, uid: str, test: dict | None, test_card: dict | None, the_map: dict, today: date) -> dict | None:

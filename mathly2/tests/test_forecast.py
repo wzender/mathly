@@ -151,3 +151,13 @@ def test_the_test_card_says_what_each_day_added_to_the_forecast(world):
     assert now["change"] < 0 and now["answers"] == len(skills)                                   # honest: wrong ones took away
     assert card["forecast"]["stars"]["stars"] == 5                                               # a test set today starts with five stars
     assert "gains" not in client.get("/api/forecast", headers=auth(KID)).json()["forecast"]      # only the test's page counts them
+
+
+def test_a_day_whose_planned_activity_was_handed_in_keeps_the_stars():
+    from datetime import date, timedelta
+    from mathly2.forecast import stars
+    since, test_day = date(2026, 12, 14), date(2026, 12, 28)
+    today = since + timedelta(days=2)
+    plain = stars(5.0, since, test_day, today, {})
+    planned = stars(5.0, since, test_day, today, {}, met={since, today})
+    assert plain["kept"] == 4.0 and planned["kept"] == 4.5 and planned["safe"] and not plain["safe"]

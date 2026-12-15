@@ -1,7 +1,8 @@
 """The evening reminder (תזכורת ערב): at 18:00 Israel time, each student whose phone has notifications on gets at most one notification, and only
 when there is a reason:
 
-1. a coming test and today's mission is not done: how many answers are left and the stars lost without them (forecast.stars: with them they stay);
+1. a coming test and today's mission is not done: how many answers are left (or the practice test or simulation the teacher planned for
+   today) and the stars lost without them (forecast.stars: with them they stay);
 2. homework saved from the teacher's WhatsApp (shared.py) due tomorrow with exercises left;
 3. no coming test and no answer at all today: one short round keeps the pace.
 
@@ -77,8 +78,11 @@ def message(app, user: dict, today: date) -> dict | None:
         left = stars["need"] - stars["done"]
         days = "מחר המבחן" if near["days"] == 1 else "המבחן היום" if near["days"] == 0 else f"עוד {near['days']} ימים למבחן"
         drop = f" בלעדיהן יירדו {star_text(stars['at_risk'])} ★ (יש לך עכשיו {star_text(stars['stars'])} ★)." if stars["at_risk"] > 0 else ""
-        body = f"נשארו {left} תשובות למשימת היום.{drop}" + (f"\n{due}" if due else "")
-        return {"title": f"⏳ {days}", "body": body, "url": "/", "kind": "mission"}
+        plan = stars.get("plan_today")
+        todo = f"היום בתוכנית: {plan['title']} (או {left} תשובות)." if plan and not plan["done"] else f"נשארו {left} תשובות למשימת היום."
+        body = f"{todo}{drop}" + (f"\n{due}" if due else "")
+        url = (f"/#/sim/{near['test']['id']}" if plan["kind"] == "simulation" else f"/#/test/{near['test']['id']}/practice") if plan and not plan["done"] else "/"
+        return {"title": f"⏳ {days}", "body": body, "url": url, "kind": "mission"}
     if homework:
         return {"title": "📝 שיעורי בית למחר", "body": due.removeprefix("📝 "), "url": f"/#/shared/{homework['id']}", "kind": "homework"}
     if near is None and not request.app.state.store.answers_per_day(user["id"], today).get(today, 0):

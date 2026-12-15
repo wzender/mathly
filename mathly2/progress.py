@@ -164,10 +164,11 @@ def class_activity(class_id: int, request: Request, days: int = 14, user: dict =
     return {"class": {"id": klass["id"], "name": klass["name"]}, "days": days, "since": date(school_year(today), 9, 1).isoformat(), "students": students}
 
 
-def activity_rows(request: Request, members: list[dict], days: int, today: date) -> list[dict]:
-    """Each member's activity (as class_activity): the totals since the school year began, the last `days` days and each of those days."""
+def activity_rows(request: Request, members: list[dict], days: int, today: date, since: date | None = None) -> list[dict]:
+    """Each member's activity (as class_activity): the totals since the school year began (or `since`, a lighter read), the last `days`
+    days and each of those days."""
     store, here = request.app.state.store, reads.of(request)
-    start = date(school_year(today), 9, 1)
+    start = since or date(school_year(today), 9, 1)
     first = today - timedelta(days=days - 1)
     ids = [m["user_id"] for m in members if m["user_id"]]
     practice: dict[str, dict[date, dict]] = {}
