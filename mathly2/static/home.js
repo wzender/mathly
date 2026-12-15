@@ -322,37 +322,58 @@ function skillButton(data) {
 /** (2) The nearest test, when it is READY_DAYS days away or closer: the readiness, the days left and the plan's progress; tapped, the plan. */
 function readinessBlock(test) {
   if (!test || test.days_left > READY_DAYS) return "";
-  const r = test.readiness, plan = test.plan || [], done = plan.filter(i => i.done).length;
-  const now = new Date().toISOString().slice(0, 10), todays = plan.find(i => i.day === now && !i.done);
+  const r = test.readiness, days = planDays(test), sofar = days.filter(x => x.state !== "coming"), done = sofar.filter(x => x.done).length;
   return `<button type="button" class="ready-strip" id="home-ready" data-test="${test.id}" aria-haspopup="dialog"
       aria-label="מוכנות למבחן ${r.number} מתוך 100, ${esc(r.label)}. המבחן ${daysText(test.days_left)}. פתיחת התוכנית">
     <span class="rs-top"><b class="rs-num">${r.number}</b><span><b>מוכנות למבחן</b> · ${esc(r.label)}<br><small class="muted">📅 המבחן ${daysText(test.days_left)}</small></span>
-      <span class="rs-more">${plan.length ? `התוכנית ${done}/${plan.length}` : "התוכנית"} ›</span></span>
-    <span class="bar rd-bar" aria-hidden="true"><i style="width:${r.number}%"></i></span>
-    ${todays ? `<span class="rs-today" id="home-plan-today">👉 היום בתוכנית: <b>${esc(todays.title)}</b></span>` : ""}</button>
-    ${dailyRow(test)}`;
+      <span class="rs-more">התוכנית${sofar.length ? ` ${done}/${sofar.length}` : ""} ›</span></span>
+    <span class="bar rd-bar" aria-hidden="true"><i style="width:${r.number}%"></i></span></button>
+    ${todayRow(test, days.find(x => x.state === "today" || (x.day === todayIso() && x.done)))}`;
 }
 
-/** The recommended daily practice before a test: today's mission (forecast.mission_rounds: a round a day, two in the last week, three in
- *  the last three days) as rounds of the test's lesson that adds the most to the forecast grade (forecast.boost), else its first lesson. */
+/** The days to the test as one plan (STU-1): on a day the teacher's plan (or the one made when the test was set) has a practice test or a
+ *  simulation, that; on every other day the daily practice for the test (forecast.mission_rounds: a round of 10 answers a day, two in the
+ *  last week, three in the last three days) in the test's lesson that adds the most to the forecast grade (forecast.boost). From the first
+ *  day counted (forecast.daily_log, up to two weeks back) to the day before the test, each {day, kind, title, done, state, ...}. */
+export const todayIso = () => new Date().toISOString().slice(0, 10);
+const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
+const roundsText = n => n === 1 ? "סבב אחד" : `${n} סבבים`;
+export const PLAN_ICON = { practice: "📝", simulation: "⏱", daily: "🎯" };
+
 export function dailyPractice(test) {
-  const st = test.forecast?.stars;
-  if (!st || !st.need) return null;
-  const best = test.forecast.boost?.rounds?.[0]?.lesson;
-  const lesson = test.lessons.find(l => l.id === best) || test.lessons[0];
-  if (!lesson) return null;
-  const rounds = st.need / 10;
-  return { lesson, rounds, need: st.need, done: Math.min(st.done, st.need), ok: st.safe, log: st.daily || [],
-           words: rounds === 1 ? "סבב אחד" : `${rounds} סבבים` };
+  const best = test.forecast?.boost?.rounds?.[0]?.lesson;
+  return test.lessons.find(l => l.id === best) || test.lessons[0] || null;
 }
 
-/** Home's line for the daily practice, under the readiness: done today, or the lesson to practise with today's answers so far. */
-function dailyRow(test) {
-  const d = dailyPractice(test);
-  if (!d) return "";
-  return d.ok ? `<p class="daily-row ok" id="home-daily" data-ok="1">✓ התרגול היומי בוצע · ${d.done}/${d.need} תשובות</p>`
-    : `<a class="daily-row" id="home-daily" href="${roundHref(d.lesson.id)}" data-lesson="${esc(d.lesson.id)}"><span aria-hidden="true">🎯</span>
-      <span class="grow"><b>תרגול יומי מומלץ: ${d.words}</b><small>${fmt(d.lesson.name)} · ${d.done}/${d.need} תשובות</small></span><span class="gaps-go">לתרגל</span></a>`;
+export function planDays(test, now = todayIso()) {
+  const st = test.forecast?.stars, log = Object.fromEntries((st?.daily || []).map(x => [x.day, x]));
+  const tests = Object.fromEntries((test.plan || []).map(i => [i.day, i]));
+  const lesson = st ? dailyPractice(test) : null;
+  const start = [now, ...Object.keys(log), ...Object.keys(tests)].sort()[0], end = addDays(test.date, -1), rows = [];
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    const rounds = phaseOf(daysBetween(day, test.date)).rounds, t = tests[day];
+    if (t) rows.push({ day, kind: t.kind, title: t.title, done: !!t.done });
+    else if (lesson) {
+      const x = log[day];
+      rows.push({ day, kind: "daily", title: `תרגול למבחן: ${roundsText(rounds)}`, done: !!x?.ok, need: rounds * 10, answers: x?.done ?? 0, lesson });
+    }
+  }
+  return rows.map(x => ({ ...x, state: x.done ? "done" : x.day === now ? "today" : x.day < now ? "missed" : "coming" }));
+}
+
+/** Where today's step of the plan starts: the practice test, the simulation or a round of the daily practice's lesson. */
+export const stepHref = (test, step) => step.kind === "simulation" ? `#/sim/${test.id}${test.simulation?.open ? `/${esc(test.simulation.open)}` : ""}`
+  : step.kind === "practice" ? `#/test/${test.id}/practice` : roundHref(step.lesson.id);
+
+/** Under the readiness: today's step of the plan, straight to it, or that it is done. */
+function todayRow(test, step) {
+  if (!step) return "";
+  const what = step.kind === "daily" ? `${step.title}` : step.title;
+  if (step.done) return `<p class="daily-row ok" id="home-today" data-kind="${step.kind}" data-ok="1">✓ היום בתוכנית בוצע: ${what}</p>`;
+  return `<a class="daily-row" id="home-today" href="${stepHref(test, step)}" data-kind="${step.kind}"><span aria-hidden="true">${PLAN_ICON[step.kind]}</span>
+      <span class="grow"><b>👉 היום בתוכנית: ${what}</b>${step.kind === "daily" ? `<small>${fmt(step.lesson.name)} · ${Math.min(step.answers, step.need)}/${step.need} תשובות</small>` : ""}</span>
+      <span class="gaps-go">להתחיל</span></a>`;
 }
 
 export const show = view => swr([forSubject("/api/home"), "/api/assignments"], ([data, assignments]) => draw(view, data, assignments));
