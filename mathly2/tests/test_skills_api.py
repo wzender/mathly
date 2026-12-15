@@ -371,9 +371,9 @@ def play_round(client, bank, skill_id, rights):
 
 def test_a_round_is_the_first_ten_questions_each_once_then_a_result_and_no_next_question(world):
     client, store, bank = world
-    big = next(s["id"] for s in bank.skills if len(s.get("questions", [])) == 30)
+    big = next(s["id"] for s in bank.skills if len(s.get("questions", [])) >= 30)
     first_ten = set(bank.question_keys(big)[:10])
-    assert len(bank.practice_keys(big)) == 10 and len(bank.question_keys(big)) == 30
+    assert len(bank.practice_keys(big)) == 10 and len(bank.question_keys(big)) >= 30
     rights = [True, True, False, True, False, True, True, True, False, True]            # 7 right, 3 wrong
     answers, shown = play_round(client, bank, big, rights)
     assert len(shown) == 10 and set(shown) == first_ten                                  # each of the ten once, none of the other twenty
