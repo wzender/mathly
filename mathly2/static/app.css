@@ -1200,3 +1200,21 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
 .test-btn.planned { outline: 3px solid var(--sky-gold, #f4b400); outline-offset: 2px; }
 .plan-today { font-weight: 700; }
 .book-ref { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+/* Home's readiness and its plan sheet (plansheet.js). */
+.ready-strip { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: start; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); cursor: pointer; font: inherit; }
+.ready-strip .rs-top { display: flex; align-items: baseline; gap: 10px; }
+.ready-strip .rs-num { font-size: 34px; font-weight: 800; line-height: 1; }
+.ready-strip .rs-more { margin-inline-start: auto; font-size: 13.5px; color: var(--accent); white-space: nowrap; }
+.plan-now { margin: 0 0 6px; }
+.plan-steps { display: grid; gap: 6px; margin: 10px 0; }
+.plan-steps li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.plan-steps .grow { display: flex; flex-direction: column; min-width: 0; }
+.plan-steps small { font-size: 12.5px; color: var(--muted); }
+.plan-steps .ps-mark { width: 22px; text-align: center; font-weight: 800; }
+.plan-steps .ps-done .ps-mark { color: var(--accent); }
+.plan-steps .ps-today { outline: 2px solid var(--sky-gold, #f4b400); }
+.plan-steps .ps-missed { opacity: .7; }
+.plan-steps .test-btn { min-height: 40px; padding: 4px 14px; }
+.home-min { display: grid; gap: 14px; }
+.act-skill small { font-size: 12.5px; }

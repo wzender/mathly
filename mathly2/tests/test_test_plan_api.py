@@ -30,7 +30,7 @@ def test_a_teacher_sets_a_plan_and_the_teacher_and_the_student_see_it(world):
     assert [(i["day"], i["kind"], i["title"], i["done"]) for i in test.json()["plan"]] == [
         (day(2), "simulation", "מבחן סימולציה", 0), (day(4), "practice", "מבחן תרגול", 0)]
     assert [(i["day"], i["done"]) for i in card_of(client, test.json()["id"])["plan"]] == [(day(2), False), (day(4), False)]
-    assert set_test(client, lessons, days=10).json()["plan"] == []                         # no plan: none
+    assert set_test(client, lessons, days=10, plan=[]).json()["plan"] == []                # an empty plan: none
 
 
 def test_a_plan_day_must_be_before_the_test_not_past_and_one_a_day(world):
@@ -72,3 +72,12 @@ def test_on_a_planned_day_the_activity_is_the_mission_and_keeps_the_stars(world)
     assert card_of(client, test["id"], KID2)["forecast"]["stars"]["kept"] == 4.5
     assert card_of(client, test["id"])["plan"][0]["done"] is True
 
+
+
+def test_a_test_set_without_a_plan_gets_the_suggested_one_from_the_day_it_is_set(world):
+    client, _, lessons = world
+    got = set_test(client, lessons, days=30).json()["plan"]                                 # weekly practice back from 9 days before
+    assert [(i["day"], i["kind"]) for i in got] == [(day(7), "practice"), (day(14), "practice"), (day(21), "practice"),
+                                                   (day(23), "simulation"), (day(27), "simulation"), (day(28), "practice")]
+    short = set_test(client, lessons, days=5).json()["plan"]                                 # 5 days: only what is not past
+    assert [(i["day"], i["kind"]) for i in short] == [(day(2), "simulation"), (day(3), "practice")]

@@ -99,18 +99,21 @@ async function drawClasses(classes, notes) {
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The practice before the test (realtests.PlanItem): days with a practice test or a simulation; on such a day it is the student's
- *  daily mission. The suggestion: practice tests 10, 5 and 2 days before, simulations 7 and 3 days before (the ones not past). */
+ *  daily mission. The suggestion (realtests.suggested_plan, the same rule; a test set without a plan gets it): a practice test every
+ *  week counted back from 9 days before the test, then simulations 7 and 3 days before and a practice test 2 days before. */
 const PLAN_KINDS = { practice: "📝 מבחן תרגול", simulation: "⏱ סימולציה" };
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 export function suggestPlan(testDay, from = today()) {
-  return [[-10, "practice"], [-7, "simulation"], [-5, "practice"], [-3, "simulation"], [-2, "practice"]]
-    .map(([n, kind]) => ({ day: addDays(testDay, n), kind })).filter(i => i.day >= from && i.day < testDay);
+  const days = new Map();
+  for (let d = addDays(testDay, -9); d > from; d = addDays(d, -7)) days.set(d, "practice");
+  for (const [n, kind] of [[7, "simulation"], [3, "simulation"], [2, "practice"]]) if (addDays(testDay, -n) >= from) days.set(addDays(testDay, -n), kind);
+  return [...days].sort(([a], [b]) => a < b ? -1 : 1).map(([day, kind]) => ({ day, kind })).slice(-12);
 }
 const planRow = (i = { day: "", kind: "practice" }) => `<div class="plan-row"><input type="date" name="plan_day" aria-label="יום" value="${esc(i.day)}" required>
     <select name="plan_kind" aria-label="מה עושים">${Object.entries(PLAN_KINDS).map(([k, v]) => `<option value="${k}"${k === i.kind ? " selected" : ""}>${v}</option>`).join("")}</select>
     <button type="button" class="plan-del" data-plan-del aria-label="הסרת היום">✕</button></div>`;
-const planBox = (plan = []) => `<fieldset class="plan-box"><legend>תוכנית תרגול לפני המבחן</legend>
-    <p class="muted">ביום שנקבע, המשימה היומית של התלמידים היא הפעילות הזאת, והתזכורת בערב מזכירה אותה.</p>
+const planBox = (plan = [], fresh = false) => `<fieldset class="plan-box"${fresh ? " data-fresh" : ""}><legend>תוכנית תרגול לפני המבחן</legend>
+    <p class="muted">ביום שנקבע, המשימה היומית של התלמידים היא הפעילות הזאת, והתזכורת בערב מזכירה אותה.${fresh ? " בלי ימים כאן, נקבעת ההצעה האוטומטית." : ""}</p>
     <div class="plan-rows">${plan.map(planRow).join("")}</div>
     <p><button type="button" data-plan-suggest>✨ הצעה אוטומטית</button> <button type="button" data-plan-add>➕ הוספת יום</button></p></fieldset>`;
 
@@ -129,7 +132,7 @@ function testForm(c, test = null) {
     <label for="note-${id}">הערה (לא חובה)</label><input id="note-${id}" name="note" maxlength="500" value="${test ? esc(test.note) : ""}">
     <div class="two"><span><label for="q-${id}">מספר שאלות</label><input id="q-${id}" name="questions" type="number" min="1" max="40" value="${test ? test.questions : 12}"></span>
       <span><label for="m-${id}">דקות</label><input id="m-${id}" name="minutes" type="number" min="5" max="180" value="${test ? test.minutes : 45}"></span></div>
-    ${planBox(test ? test.plan || [] : [])}
+    ${planBox(test ? test.plan || [] : [], !test)}
     <p class="error form-error" role="alert" hidden></p>
     <p><button class="primary" type="submit">${test ? "שמירת השינויים" : "קביעת המבחן"}</button>${test ? ` <button type="button" data-cancel>ביטול</button>` : ""}</p></form>`;
 }
@@ -169,6 +172,7 @@ async function drawTests(classes) {
     const kinds = data.getAll("plan_kind");
     const body = { date: data.get("date"), lessons: data.getAll("lessons"), note: data.get("note") || "", questions: Number(data.get("questions")), minutes: Number(data.get("minutes")),
                    plan: data.getAll("plan_day").map((day, n) => ({ day, kind: kinds[n] })) };
+    if (!body.plan.length && form.querySelector(".plan-box[data-fresh]")) delete body.plan;          // a new test with no days: the suggested plan
     if (!form.dataset.test) body.subject_id = form.dataset.subject;
     error.hidden = true;
     try {

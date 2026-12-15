@@ -3,6 +3,7 @@
 import { swr } from "./api.js";
 import { esc, fmt } from "./math.js";
 import { forSubject, shortDate, tabs } from "./ui.js";
+import { investmentRow } from "./home.js";
 
 const day = iso => iso ? new Date(iso).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" }) : "";
 const tries = n => `${n} ${n === 1 ? "ניסיון" : "ניסיונות"}`;
@@ -18,9 +19,9 @@ const testTitle = (t, suffix) => `מבחן ב־${shortDate(t.date)}: ${suffix}${
 
 export const show = view => swr(forSubject("/api/grades"), data => draw(view, data));
 
-function draw(view, { quizzes, exercise_tests: exercises = [], simulations = [], assignments = [], gaps = [] }) {
+function draw(view, { quizzes, exercise_tests: exercises = [], simulations = [], assignments = [], gaps = [], investment = null }) {
   const none = !quizzes.length && !exercises.length && !simulations.length && !assignments.length && !gaps.length;
-  view(`${tabs("grades")}<section class="card" id="grades"><h2>הציונים שלי</h2>
+  view(`${tabs("grades")}${investment ? `<section class="card grades-invest">${investmentRow({ investment })}</section>` : ""}<section class="card" id="grades"><h2>הציונים שלי</h2>
     ${none ? `<p class="muted" id="no-grades">עוד אין ציונים. הבוחן של כל שיעור מחכה בסוף השיעור במסלול.</p>` : ""}
     ${quizzes.length ? `<h3>בחנים</h3><ul class="plain grades" id="quiz-grades">${quizzes.map(g => row({ attrs: `data-lesson="${esc(g.lesson.id)}"`, href: `#/quiz/${esc(g.lesson.id)}`,
       title: fmt(g.lesson.name), best: g.best, attempts: g.attempts, last: g.last })).join("")}</ul>` : ""}

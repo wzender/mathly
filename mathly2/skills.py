@@ -326,6 +326,26 @@ def lesson_map(request: Request, user: dict, subject: str = "math") -> dict:
             "perfect": sum(1 for r in rows if r["stars"] == 3), "today": today_progress(daily, today), "streak": streak(daily, today)}
 
 
+def today_skill(request: Request, user: dict, subject: str, the_map: dict) -> dict | None:
+    """Home's one button: a skill of the path in the lesson due now (the curriculum's current lesson; without dates, the next lesson):
+    one in learning, else one not started, else one fading. None when that lesson has nothing to do (home then takes the path's next)."""
+    lessons, _, _ = lesson_rows(request, user, subject)
+    by_id = {l["id"]: l for l in lessons if l["skills"]}
+    for lesson_id in dict.fromkeys((the_map.get("current"), the_map.get("next"))):
+        lesson = by_id.get(lesson_id)
+        if lesson is None:
+            continue
+        skill = (next((k for k in lesson["skills"] if k["state"] == "learning"), None)
+                 or next((k for k in lesson["skills"] if k["state"] == "not_started"), None)
+                 or next((k for k in lesson["skills"] if k["faded"]), None))
+        if skill:
+            return {"id": skill["id"], "name": skill["name"], "short": skill["short"], "state": skill["state"],
+                    "lesson": {"id": lesson["id"], "name": lesson["name"], "due_date": lesson.get("due_date"),
+                               "current": lesson["id"] == the_map.get("current")},
+                    "mastered": lesson["mastered"], "total": len(lesson["skills"])}
+    return None
+
+
 def catch_ups(request: Request, user: dict, subject: str = "math") -> dict | None:
     """A student who joined mid-year: the lessons dated before they joined, how many are done, and the earliest one not completed (the
     one to offer, one at a time). None for everyone else."""
@@ -369,7 +389,8 @@ def path(request: Request, user: dict = Depends(learner), subject: str = Query("
     today = clock.school_day()
     daily = here.daily_correct(uid)
     return {"lessons": lessons, "behind": sum(1 for l in lessons if l["behind"]), "next": next_skill(order, states, here.recent_skills(uid, RECENT)),
-            "today": today_progress(daily, today), "streak": streak(daily, today)}
+            "today": today_progress(daily, today), "streak": streak(daily, today),
+            "map": lesson_map(request, user, subject), "catch_up": catch_ups(request, user, subject)}   # the lessons' rounds (moved from home)
 
 
 @router.get("/my-subjects")

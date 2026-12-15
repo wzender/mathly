@@ -4,6 +4,7 @@ import { api, swr } from "./api.js";
 import { esc, fmt } from "./math.js";
 import { owl, ringSvg, spark } from "./sky.js";
 import { backToSubjects, forSubject, goalBar, shortDate, tabs } from "./ui.js";
+import { board, catchUpRow, playButton } from "./home.js";
 
 export const STATES = {
   not_started: { symbol: "○", word: "לא התחלת" },
@@ -52,7 +53,9 @@ function lesson(l, next) {
 export function pathHtml(path) {
   return `${tabs("path")}${backToSubjects()}
     <section class="card path-top" id="path"><h2>העמקה: המסלול המלא</h2>
-    <p class="muted">כאן מתרגלים כל מיומנות לבד, לעומק. את השיעורים משחקים במפה שבבית.</p>${goalBar(path.today, path.streak)}${behindNote(path.behind)}</section>
+    <p class="muted">כאן מתרגלים כל מיומנות לבד, לעומק, או שיעור שלם בסבב.</p>${goalBar(path.today, path.streak)}${behindNote(path.behind)}
+    ${path.map ? `${playButton(path.map)}${catchUpRow(path)}${path.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים: סבבים</span>
+      <span class="muted">⭐ ${path.map.stars}/${path.map.max_stars}</span></summary>${board(path.map)}</details>` : ""}` : ""}</section>
     <div class="trail">
       <div class="mark start">${owl(44)}<b>התחלה</b></div>
       ${path.lessons.map(l => lesson(l, path.next)).join("")}

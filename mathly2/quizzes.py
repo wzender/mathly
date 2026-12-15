@@ -217,4 +217,6 @@ def grades(request: Request, user: dict = Depends(learner), subject: str = Query
                      "at": _iso(row["submitted_at"]), "lessons": [{"name": g["name"], "right": g["right"], "total": g["total"], "closed": g["closed"]}
                                                                   for g in gap_results(bank, done)]})
     gaps.sort(key=lambda g: g["at"], reverse=True)
-    return {"quizzes": lessons, "exercise_tests": exercise, "simulations": simulations, "assignments": grade_rows(request, user), "gaps": gaps}
+    from .realtests import my_investment
+    return {"quizzes": lessons, "exercise_tests": exercise, "simulations": simulations, "assignments": grade_rows(request, user), "gaps": gaps,
+            "investment": my_investment(request, user, clock.school_day())}          # the week's investment (moved here from home)
