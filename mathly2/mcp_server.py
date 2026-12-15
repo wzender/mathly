@@ -4,7 +4,8 @@
                              signed in with OAuth 2.1: a client given only this address finds Supabase's OAuth server through
                              /.well-known/oauth-protected-resource/mcp, registers itself, and the teacher signs in with Google and
                              approves on /oauth/consent. A teacher reads the classes they teach; a developer every class.
-    POST /api/dev/mcp        the same, with `Authorization: Bearer <MCP_TOKEN>` (or a signed-in developer): every class.
+    POST /api/dev/mcp        the same, with `Authorization: Bearer <MCP_TOKEN>` or `X-MCP-Token: <MCP_TOKEN>` (a header of its own, so
+                             a client that already sends another key to the app can send this one too), or a signed-in developer: every class.
 
 It only reads: every tool gives what the teacher's screens give (progress.py), so a student is named by email, as there.
 Supabase's side (Authentication): the OAuth server on with dynamic client registration and the authorization path /oauth/consent,
@@ -30,7 +31,7 @@ READER = {"email": "mcp", "roles": ["developer"]}         # who the tools read a
 
 INSTRUCTIONS = ("Mathly: students' progress in mathematics, read only. Start with list_classes; then get_class_students (a card per "
                 "student: investment, readiness, lateness, catch-ups, tests handed in), get_class_progress (lessons per period and "
-                "readiness for the next test), get_class_activity (practice and time per student, day by day) or get_student_progress "
+                "readiness for the next test), get_class_activity (practice and time per student, day by day), get_class_tests (the tests, their plan of practice tests and simulations, and each student's readiness) or get_student_progress "
                 "(one student by email: also the five stars they see for their next test, and their parents). A student who joined "
                 "mid-year has catch-ups, which are not lateness. Students are named by email; do not repeat emails beyond the person asking.")
 
@@ -40,7 +41,8 @@ def _allowed(request: Request) -> None:
     token = request.app.state.settings.mcp_token
     header = request.headers.get("authorization", "")
     given = header[7:].strip() if header.lower().startswith("bearer ") else ""
-    if token and given and secrets.compare_digest(given, token):
+    own = request.headers.get("x-mcp-token", "").strip()
+    if token and any(g and secrets.compare_digest(g, token) for g in (given, own)):
         return
     from .auth import signed_in
     from .status import developer
@@ -120,6 +122,20 @@ def get_student_progress(request: Request, reader: dict, email: str, period: int
     return {"email": email, "parents": parents, "classes": found}
 
 
+def get_class_tests(request: Request, reader: dict, class_id: int, past: bool = False) -> dict:
+    """A class's tests as on the teacher's tests tab (realtests.teacher_view): the date, lessons, length, the plan of practice tests and
+    simulations (how many did each day) and each student's forecast and readiness; the coming ones, or every one with `past`."""
+    from . import clock
+    from .realtests import teacher_view
+    klass = next((c for c in _classes(request, reader) if c["id"] == class_id), None)
+    if klass is None:
+        raise HTTPException(404, "הכיתה לא נמצאה")
+    today = clock.school_day()
+    tests = [t for t in request.app.state.store.tests_of_classes([class_id]) if past or t["date"] >= today]
+    return {"class": {"id": klass["id"], "name": klass["name"]}, "today": today.isoformat(),
+            "tests": [teacher_view(request, t, klass, today) for t in sorted(tests, key=lambda t: (t["date"], t["id"]))]}
+
+
 PERIOD = {"type": "integer", "enum": [1, 2], "description": "1: September–December, 2: January–June. Default: the current one"}
 DAYS = {"type": "integer", "enum": list(progress.ACTIVITY_DAYS), "description": "The recent window in days (default 14)"}
 TOOLS: dict[str, tuple[Callable[..., dict], dict]] = {
@@ -141,6 +157,13 @@ TOOLS: dict[str, tuple[Callable[..., dict], dict]] = {
                        "student who joined mid-year has catch-ups, which are not lateness), the quizzes and tests handed in over the "
                        "last 30 days (closing-the-gaps tests with each lesson's score). The weakest first.",
         "inputSchema": {"type": "object", "properties": {"class_id": {"type": "integer"}}, "required": ["class_id"]}}),
+    "get_class_tests": (get_class_tests, {
+        "description": "A class's tests, as on the teacher's tests tab: date, days left, lessons, number of questions and minutes, the "
+                       "note, the plan of practice tests and simulations (day, kind, how many students did it), who took a simulation, "
+                       "and each student's forecast grade and readiness. The coming tests, or every test with past=true.",
+        "inputSchema": {"type": "object", "properties": {"class_id": {"type": "integer"},
+                                                         "past": {"type": "boolean", "description": "Also the tests whose date passed"}},
+                        "required": ["class_id"]}}),
     "get_student_progress": (get_student_progress, {
         "description": "One student's progress by email, in each of your classes they belong to: lessons of the period, readiness "
                        "for the next test, the five stars the student sees for it (kept by doing the daily mission), the investment, "

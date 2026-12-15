@@ -42,7 +42,7 @@ def test_the_handshake_and_the_tools():
     note = client.post("/api/dev/mcp", headers=KEY, json={"jsonrpc": "2.0", "method": "notifications/initialized"})
     assert note.status_code == 202 and note.content == b""
     names = {t["name"] for t in rpc(client, "tools/list").json()["result"]["tools"]}
-    assert names == {"list_classes", "get_class_progress", "get_class_activity", "get_class_students", "get_student_progress"}
+    assert names == {"list_classes", "get_class_progress", "get_class_activity", "get_class_students", "get_class_tests", "get_student_progress"}
     assert rpc(client, "ping").json()["result"] == {}
     assert rpc(client, "nope").json()["error"]["code"] == -32601
     assert client.get("/api/dev/mcp", headers=KEY).status_code == 405
@@ -83,6 +83,8 @@ def test_the_token_or_the_developer_and_nobody_else():
     assert rpc(client, "ping", headers={}).status_code == 401
     assert rpc(client, "ping", headers=auth(TEACHER)).status_code == 403
     assert rpc(client, "ping", headers=auth(DEV)).status_code == 200
+    assert rpc(client, "ping", headers={"X-MCP-Token": TOKEN}).status_code == 200                # its own header, beside another key
+    assert rpc(client, "ping", headers={"X-MCP-Token": "wrong"}).status_code == 401
     no_token, _, _ = world(token="")
     assert rpc(no_token, "ping", headers={"Authorization": "Bearer "}).status_code == 401
 
@@ -160,3 +162,17 @@ def test_the_consent_page_carries_the_public_sign_in_settings_and_eligibility_is
     assert client.get("/api/oauth/eligibility", headers=auth(TEACHER)).json() == {"eligible": True}
     assert client.get("/api/oauth/eligibility", headers=auth(KID)).json() == {"eligible": False}
     assert client.get("/api/oauth/eligibility").status_code == 401
+
+
+def test_a_classes_tests_with_their_plan():
+    client, store, klass = world()
+    today = clock.school_day()
+    plan = [{"day": (today + timedelta(days=2)).isoformat(), "kind": "practice"}, {"day": (today + timedelta(days=5)).isoformat(), "kind": "simulation"}]
+    coming = store.create_test(klass["id"], today + timedelta(days=10), ["t"], TEACHER, plan=plan)
+    store.create_test(klass["id"], today - timedelta(days=3), ["t"], TEACHER)
+    got = tool(client, "get_class_tests", class_id=klass["id"])["structuredContent"]
+    [test] = got["tests"]
+    assert test["id"] == coming["id"] and test["days_left"] == 10 and [(i["kind"], i["done"]) for i in test["plan"]] == [("practice", 0), ("simulation", 0)]
+    assert len(test["students"]) == 2 and test["lessons"][0]["id"] == "t"
+    assert len(tool(client, "get_class_tests", class_id=klass["id"], past=True)["structuredContent"]["tests"]) == 2
+    assert tool(client, "get_class_tests", class_id=999)["isError"]
