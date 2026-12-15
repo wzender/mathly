@@ -70,6 +70,12 @@ def to_home(page):
     page.wait_for_selector(".tabs")
 
 
+def to_test_page(page, url, test_id):
+    """The test's page: the stars, the daily mission and "איך מעלים את הציון" are there now (home is two things)."""
+    page.goto(f"{url}/#/test/{test_id}")
+    page.wait_for_selector("#test-card")
+
+
 def no_sideways_scroll(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
@@ -120,32 +126,42 @@ def test_a_link_to_a_skill_still_opens_the_path_with_its_sheet(browser, bank):
 
 # --- 3.2 home ---
 
-def test_with_no_test_home_shows_the_map_and_a_link_to_the_path(browser, bank):
+def test_with_no_test_home_is_one_button_to_a_skill_of_the_lesson_and_the_rounds_are_in_the_path_tab(browser, bank):
     app, _, _, lessons = world(bank)
+    first_skill = next(s["id"] for s in bank.skills if s["unit"] == lessons[0] and bank.question_keys(s["id"]))
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        page.wait_for_selector("#lesson-map")
-        assert page.locator("#nearest-test").count() == 0
-        assert page.get_attribute("#play", "href") == f"#/round/{lessons[0]}"
+        page.wait_for_selector("#home-skill")
+        assert page.get_attribute("#home-skill", "href") == f"#/skill/{first_skill}"
+        assert page.locator("#home-ready, #nearest-test, #lessons-all, #play").count() == 0          # nothing else on home
         no_sideways_scroll(page)
+        page.click(PATH_TAB)
+        page.wait_for_selector("#path #play")
+        assert page.get_attribute("#path #play", "href") == f"#/round/{lessons[0]}" and page.locator("#lessons-all").count() == 1
 
 
-
-
-
-def test_home_shows_only_the_closest_test_and_the_other_tests_are_on_its_card(browser, bank):
+def test_home_shows_the_readiness_of_a_test_two_weeks_away_or_closer_and_its_plan(browser, bank):
     app, store, klass, lessons = world(bank)
     far = add_test(store, klass, lessons, 20)
-    near = add_test(store, klass, lessons, 9)
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        assert page.get_attribute("#nearest-test", "data-test") == str(near["id"]) and page.get_attribute("#home-sim", "href") == f"#/sim/{near['id']}"
-        assert page.locator("#other-tests").count() == 0 and page.locator("#notifications").count() == 0                       # only what is critical
-        page.click("#nearest-test .strip-main")
+        page.wait_for_selector("#home-skill")
+        assert page.locator("#home-ready").count() == 0                                         # 20 days away: not yet
+        near = add_test(store, klass, lessons, 9, plan=[{"day": iso(0), "kind": "practice"}, {"day": iso(4), "kind": "simulation"}])
+        page.reload()
+        page.wait_for_selector("#home-ready")
+        assert page.get_attribute("#home-ready", "data-test") == str(near["id"]) and "התוכנית 0/2" in page.inner_text("#home-ready")
+        assert "היום בתוכנית: מבחן תרגול" in page.inner_text("#home-plan-today")
+        page.click("#home-ready")
+        page.wait_for_selector("#plan-steps")
+        assert [page.get_attribute(f"#plan-steps li:nth-child({i})", "data-state") for i in (1, 2)] == ["today", "coming"]
+        assert page.get_attribute("#plan-go", "href") == f"#/test/{near['id']}/practice"
+        page.click("#plan-test")
         page.wait_for_selector("#other-tests")
         assert page.get_attribute("#other-tests a", "href") == f"#/test/{far['id']}"
+        assert page.locator("#home-stars").count() == 1                                         # the stars are on the test's page now
 
 
 # --- 3.3 a test's card ---
@@ -429,7 +445,7 @@ def test_home_shows_ten_stars_kept_by_the_daily_mission_and_warns_before_part_of
 
     with running(app) as url:
         page = sign_in(browser, url)
-        to_home(page)
+        to_test_page(page, url, test["id"])
         strip = page.locator("#nearest-test")
         assert page.inner_text("#home-days b") == "2" and strip.get_attribute("data-phase") == "sprint"     # two days: the sprint
         assert page.get_attribute("#home-stars", "data-stars") == "5" and page.locator("#home-stars .gstar").count() == 5
@@ -466,7 +482,7 @@ def test_a_written_simulation_is_checked_by_the_ai_then_raises_readiness_and_ano
     with running(app) as url:
         page = sign_in(browser, url)
         board_written(page, pictures=True)
-        to_home(page)
+        to_test_page(page, url, test["id"])
         page.click("#home-sim")
         page.wait_for_selector("#qz-timer")
         assert "מבחן סימולציה" in page.inner_text(".mx-sheet") and page.locator(".qz-dot").count() == 4
@@ -601,7 +617,7 @@ def test_the_raise_the_grade_button_lists_the_ways_with_their_points_and_links_t
     store.set_lesson_dates({lessons[0]: clock.school_day() - timedelta(days=3)})               # one lesson behind
     with running(app) as url:
         page = sign_in(browser, url)
-        to_home(page)
+        to_test_page(page, url, test["id"])
         page.wait_for_selector("#home-improve")
         assert "איך מעלים את הציון" in page.inner_text("#home-improve") and "+" in page.inner_text("#home-improve .imp-chip")
         page.click("#home-improve")
@@ -646,10 +662,10 @@ def test_a_mid_year_student_is_offered_one_catch_up_only_after_the_daily_goal(br
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
-        page.wait_for_selector("#lesson-map")
+        page.click(PATH_TAB)
+        page.wait_for_selector("#path #play")
         assert page.locator("#home-catchup").count() == 0                                   # the current material first
         assert page.get_attribute("#play", "href") == f"#/round/{lessons[1]}"
-        assert page.locator("#home-gaps").count() == 0 and page.locator("#home-gaps-ok").count() == 1      # nothing counted as behind
         page.close()
     skill = next(s["id"] for s in bank.skills if s["unit"] == lessons[1])
     for i in range(5):
@@ -657,6 +673,7 @@ def test_a_mid_year_student_is_offered_one_catch_up_only_after_the_daily_goal(br
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
+        page.click(PATH_TAB)
         page.wait_for_selector("#home-catchup")
         assert page.get_attribute("#home-catchup", "href") == f"#/round/{lessons[0]}"
         assert "מלפני שהצטרפת" in page.inner_text("#home-catchup")
@@ -664,7 +681,7 @@ def test_a_mid_year_student_is_offered_one_catch_up_only_after_the_daily_goal(br
         assert not page.errors
 
 
-def test_home_shows_the_weeks_investment_and_opens_what_it_is_made_of(browser, bank):
+def test_the_grades_tab_shows_the_weeks_investment_and_opens_what_it_is_made_of(browser, bank):
     app, store, _, lessons = world(bank)
     today = clock.school_day()
     skill = covered(bank, lessons)[0]
@@ -674,6 +691,7 @@ def test_home_shows_the_weeks_investment_and_opens_what_it_is_made_of(browser, b
     with running(app) as url:
         page = sign_in(browser, url)
         to_home(page)
+        page.click(".tabs a[href='#/grades']")
         page.wait_for_selector("#home-invest")
         score = int(page.get_attribute("#home-invest", "data-score"))
         assert score > 0 and f"{score}/100" in page.inner_text("#home-invest summary")
@@ -694,7 +712,7 @@ def test_a_teacher_fills_the_plan_with_the_suggestion_and_saves_it(browser, bank
         assert "תאריך המבחן" in page.inner_text(".set-test .form-error")
         page.fill(".set-test [name=date]", iso(12))
         page.click(".set-test [data-plan-suggest]")
-        assert page.locator(".set-test .plan-row").count() == 5
+        assert page.locator(".set-test .plan-row").count() == 4                            # 9 days before, then 7, 3 and 2
         page.locator(".set-test [data-plan-del]").last.click()                             # drop the last practice test
         page.click(".set-test [data-plan-add]")
         page.locator(".set-test [name=plan_day]").last.fill(iso(11))
@@ -702,25 +720,24 @@ def test_a_teacher_fills_the_plan_with_the_suggestion_and_saves_it(browser, bank
         page.click(".set-test button[type=submit]")
         page.wait_for_selector(".test-row [data-plan]")
         [test] = store.tests_of_classes([klass["id"]])
-        assert test["plan"] == [{"day": iso(2), "kind": "practice"}, {"day": iso(5), "kind": "simulation"}, {"day": iso(7), "kind": "practice"},
-                                {"day": iso(9), "kind": "simulation"}, {"day": iso(11), "kind": "simulation"}]
-        assert page.locator(".test-row [data-plan] li").count() == 5
+        assert test["plan"] == [{"day": iso(3), "kind": "practice"}, {"day": iso(5), "kind": "simulation"}, {"day": iso(9), "kind": "simulation"},
+                                {"day": iso(11), "kind": "simulation"}]
+        assert page.locator(".test-row [data-plan] li").count() == 4
         page.click("[data-edit]")                                                           # the edit form opens with the plan
-        assert page.locator(".edit-slot .plan-row").count() == 5
+        assert page.locator(".edit-slot .plan-row").count() == 4
         assert page.errors == []
 
 
-def test_on_a_planned_day_home_makes_the_planned_activity_the_mission(browser, bank):
+def test_on_a_planned_day_the_test_page_makes_the_planned_activity_the_mission(browser, bank):
     app, store, klass, lessons = world(bank)
     test = add_test(store, klass, lessons, 10, plan=[{"day": iso(0), "kind": "simulation"}, {"day": iso(3), "kind": "practice"}])
     with running(app) as url:
         page = sign_in(browser, url)
-        to_home(page)
+        to_test_page(page, url, test["id"])
         page.wait_for_selector("#nearest-test")
         assert page.get_attribute("#home-mission", "data-plan") == "simulation"
         assert "היום: מבחן סימולציה" in page.inner_text("#home-mission")
         assert "planned" in page.get_attribute("#home-sim", "class") and "planned" not in page.get_attribute("#home-practice", "class")
-        page.goto(f"{url}/#/test/{test['id']}")
         page.wait_for_selector("#test-plan")
         assert page.locator("#test-plan li").count() == 2 and "היום!" in page.inner_text("#test-plan .plan-today")
         no_sideways_scroll(page)

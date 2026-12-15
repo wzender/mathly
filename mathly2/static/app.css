@@ -170,9 +170,8 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 .orbit.completed .hub { box-shadow: 0 0 0 3px var(--sky-gold); }
 .orbit.behind .hub { box-shadow: 0 0 0 3px var(--sky-warn, #ff9f6b); }
 .lesson-status { margin: 0 auto 6px; text-align: center; font-size: 13px; font-weight: 600; }
-.lesson-status.late, .behind-note { color: var(--sky-warn, #ff9f6b); }
+.lesson-status.late { color: var(--sky-warn, #ff9f6b); }
 .lesson-status.done { color: var(--sky-gold); }
-.behind-note { margin: 8px 0 0; font-weight: 600; }
 .star { position: absolute; left: calc(50% + var(--dx) * var(--R)); top: calc(50% + var(--dy) * var(--R) * 1.1); transform: translate(-50%, -26px);
   width: 84px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--text); border-radius: 12px; }
 .star:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -1079,24 +1078,6 @@ ul.plain.st-cards > li { display: block; padding: 0; border: 0; }
 .st-lessons li.behind { color: var(--warn, #fbbf6a); }
 .st-layer h4 { margin: 14px 0 4px; }
 .st-card .st-head, .st-card .st-week, .st-card .st-scores { background: none; border: 0; padding: 0; margin: 0; min-height: 0; box-shadow: none; }
-
-/* The welcome (welcome.js): the sheet on a new visit, and its tasks not chosen yet at the top of home for the rest of the visit. */
-.sg-list { display: grid; gap: 10px; margin: 8px 0; }
-.sg-big { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--text);
-  background: color-mix(in srgb, var(--sky-accent) 14%, var(--surface)); border: 2px solid var(--sky-accent); }
-.sg-big.praise { background: color-mix(in srgb, var(--ok, #6ee7a0) 12%, var(--surface)); border-color: var(--ok, #6ee7a0); }
-.sg-big .grow, .sg-card .grow { display: flex; flex-direction: column; min-width: 0; }
-.sg-big b { font-size: 17px; }
-.sg-big small, .sg-card small { color: var(--muted); font-size: 13px; line-height: 1.3; }
-.sg-icon { font-size: 26px; flex: none; }
-.sg-later { margin: 4px 0 0; text-align: center; }
-.sg-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
-.sg-strip.one { grid-template-columns: 1fr; }
-.sg-card { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 10px; border-radius: 14px; text-decoration: none; color: var(--text);
-  background: color-mix(in srgb, var(--sky-accent) 14%, var(--surface)); border: 2px solid var(--sky-accent); }
-.sg-card .sg-icon { font-size: 20px; }
-.sg-card b { font-size: 14.5px; line-height: 1.2; }
-.sg-card small { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* The simple home (home.js draw): the test's card with everything about it, then the current lesson, then all the lessons folded. */
 .home-simple { display: flex; flex-direction: column; gap: 16px; }

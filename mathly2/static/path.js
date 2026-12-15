@@ -4,7 +4,7 @@ import { api, swr } from "./api.js";
 import { esc, fmt } from "./math.js";
 import { owl, ringSvg, spark } from "./sky.js";
 import { backToSubjects, forSubject, goalBar, shortDate, tabs } from "./ui.js";
-import { board, catchUpRow, playButton } from "./home.js";
+import { board, catchUpRow, gapsRow, playButton } from "./home.js";
 
 export const STATES = {
   not_started: { symbol: "○", word: "לא התחלת" },
@@ -40,7 +40,6 @@ function lessonStatus(l) {
   return "";
 }
 
-const behindNote = n => n ? `<p class="behind-note" id="behind-note" role="status"><span aria-hidden="true">⚠</span> ${n === 1 ? "שיעור אחד להשלמה" : `${n} שיעורים להשלמה`} לפי התכנית</p>` : "";
 
 function lesson(l, next) {
   const n = l.skills.length;
@@ -53,8 +52,8 @@ function lesson(l, next) {
 export function pathHtml(path) {
   return `${tabs("path")}${backToSubjects()}
     <section class="card path-top" id="path"><h2>העמקה: המסלול המלא</h2>
-    <p class="muted">כאן מתרגלים כל מיומנות לבד, לעומק, או שיעור שלם בסבב.</p>${goalBar(path.today, path.streak)}${behindNote(path.behind)}
-    ${path.map ? `${playButton(path.map)}${catchUpRow(path)}${path.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים: סבבים</span>
+    <p class="muted">כאן מתרגלים כל מיומנות לבד, לעומק, או שיעור שלם בסבב.</p>${goalBar(path.today, path.streak)}
+    ${path.map ? `${playButton(path.map)}${gapsRow({ ...path, behind: path.behind_lessons })}${catchUpRow(path)}${path.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים: סבבים</span>
       <span class="muted">⭐ ${path.map.stars}/${path.map.max_stars}</span></summary>${board(path.map)}</details>` : ""}` : ""}</section>
     <div class="trail">
       <div class="mark start">${owl(44)}<b>התחלה</b></div>

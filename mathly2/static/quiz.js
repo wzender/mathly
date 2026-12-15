@@ -5,7 +5,7 @@ import { api, ApiError } from "./api.js";
 import { loadBoard } from "./exercise.js";
 import { figures } from "./figures.js";
 import { esc, fmt } from "./math.js";
-import { forSubject, homeHref, pathHref, shuffled } from "./ui.js";
+import { forSubject, pathHref, shuffled } from "./ui.js";
 import { hasWork, sendWork } from "./boardwork.js";
 import { stepsHtml } from "./reviewsteps.js";
 
@@ -73,7 +73,7 @@ function readinessHtml(r) {
     <p class="qz-more"><a class="button primary" id="qz-more-sim" href="#/sim/${test}">⏱ עוד סימולציה</a> <a class="button" id="qz-more-practice" href="#/test/${test}/practice">📝 מבחן תרגול</a></p></section>`;
 }
 const chip = a => a.kind === "quiz" ? fmt(a.lesson.name) : isGaps(a) ? a.gaps.lessons.map(l => fmt(l.name)).join(", ") : a.test.lessons.map(fmt).join(", ");
-const leaveTo = () => isGaps(attempt) ? homeHref() : !attempt || attempt.kind === "quiz" ? pathHref() : `#/test/${attempt.test.id}`;
+const leaveTo = () => isGaps(attempt) ? pathHref() : !attempt || attempt.kind === "quiz" ? pathHref() : `#/test/${attempt.test.id}`;
 
 function ensureLayer() {
   if (!layer) {
@@ -337,7 +337,7 @@ function renderResult() {
       ${missedLine(r, m)}
       ${m.mistake ? `<p><b>${esc(m.mistake.name)}</b>${m.mistake.tip ? `<br>${fmt(m.mistake.tip)}` : ""}</p>` : ""}</li>`).join("")}</ol>` : ""}
     ${reviewHtml(r)}
-    <p class="qz-actions">${r.missed.length && !isGaps(r) ? `<a class="button primary" id="qz-retry" href="#/retry/${esc(r.id)}">🔁 חזרה על השאלות שטעיתי (${r.missed.length})</a> ` : ""}${names(r).again ? `<button type="button" class="${r.missed.length ? "" : "primary"}" id="qz-retake">${names(r).again}</button> ` : ""}${isGaps(r) && r.gap_results?.some(g => !g.closed) ? `<button type="button" class="primary" id="qz-gaps-again">🧩 מבחן נוסף על מה שנשאר</button> ` : ""}<button type="button" data-close>${r.kind === "quiz" ? "חזרה למסלול" : isGaps(r) ? "חזרה לבית" : "חזרה למבחן"}</button></p>`;
+    <p class="qz-actions">${r.missed.length && !isGaps(r) ? `<a class="button primary" id="qz-retry" href="#/retry/${esc(r.id)}">🔁 חזרה על השאלות שטעיתי (${r.missed.length})</a> ` : ""}${names(r).again ? `<button type="button" class="${r.missed.length ? "" : "primary"}" id="qz-retake">${names(r).again}</button> ` : ""}${isGaps(r) && r.gap_results?.some(g => !g.closed) ? `<button type="button" class="primary" id="qz-gaps-again">🧩 מבחן נוסף על מה שנשאר</button> ` : ""}<button type="button" data-close>${r.kind === "quiz" ? "חזרה למסלול" : isGaps(r) ? "חזרה למסלול" : "חזרה למבחן"}</button></p>`;
   if (r.review?.state === "pending") waitForReview(r.id);
   const best = r.kind === "quiz" ? api(`/api/lessons/${encodeURIComponent(r.lesson.id)}/quiz`).then(f => f.best === null ? "" : `הציון של השיעור: ${f.best}`)
     : Promise.resolve("");

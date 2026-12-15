@@ -46,27 +46,27 @@ export async function show(me, rawView) {
     if (!where.startsWith("/round/") && !where.startsWith("/retry/") && where !== "/onthego") lessonRound.close();
     if (!where.startsWith("/photoq")) photoq?.close();
     try {
-      if (where.startsWith("/round/")) {                                     // a lesson's round over the home (a link or a reload: the home first)
+      if (where.startsWith("/round/")) {                                     // a lesson's round over the path (a link or a reload: the path first)
         exercise.close(); quiz.close();
         const data = await lessonRound.start(decodeURIComponent(where.slice(7)));
         setSubject(data.subject_id);
-        if (!document.getElementById("lesson-map")) await home.show(view);
+        if (!document.getElementById("path")) await path.show(view);
         await lessonRound.show(data);
       } else if (where === "/photoq" || where.startsWith("/photoq/")) {        // a photographed question (photoq.js), over the home
         exercise.close(); quiz.close();
         photoq = await import("./photoq.js");
         if (!document.getElementById("lesson-map") && !document.getElementById("shared-page")) await home.show(view);   // a share's exercise: over its page
         if (where === "/photoq") await photoq.showList(); else await photoq.open(decodeURIComponent(where.slice(8)));
-      } else if (where === "/gaps" || where.startsWith("/gaps/")) {           // closing the gaps: a practice test over the home
+      } else if (where === "/gaps" || where.startsWith("/gaps/")) {           // closing the gaps: a practice test over the path (or the test's card)
         exercise.close();
-        if (!document.getElementById("lesson-map")) await home.show(view);
+        if (!document.getElementById("path") && !document.getElementById("test-card")) await path.show(view);
         const attempt = decodeURIComponent(where.slice(6));
         if (attempt) await quiz.open(attempt); else await quiz.startGaps();      // the address then names the attempt
       } else if (where === "/onthego") {                                     // quick practice (no board), over the home
         exercise.close(); quiz.close();
         const data = await lessonRound.startOnTheGo();
         setSubject(data.subject_id);
-        if (!document.getElementById("lesson-map")) await home.show(view);
+        if (!document.getElementById("lesson-map") && !document.getElementById("test-card") && !document.getElementById("path")) await home.show(view);
         await lessonRound.show(data);
       } else if (where.startsWith("/retry/")) {                              // the mistakes of a handed-in attempt, over its test's card (a quiz: the path)
         exercise.close(); quiz.close();

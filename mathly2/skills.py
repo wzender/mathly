@@ -390,7 +390,8 @@ def path(request: Request, user: dict = Depends(learner), subject: str = Query("
     daily = here.daily_correct(uid)
     return {"lessons": lessons, "behind": sum(1 for l in lessons if l["behind"]), "next": next_skill(order, states, here.recent_skills(uid, RECENT)),
             "today": today_progress(daily, today), "streak": streak(daily, today),
-            "map": lesson_map(request, user, subject), "catch_up": catch_ups(request, user, subject)}   # the lessons' rounds (moved from home)
+            "map": lesson_map(request, user, subject), "catch_up": catch_ups(request, user, subject),   # the lessons' rounds (moved from home)
+            "behind_lessons": behind_lessons(request, user, subject)}                                     # and completing the lessons left
 
 
 @router.get("/my-subjects")

@@ -37,7 +37,9 @@ export const startRetry = attemptId => api(`/api/attempts/${encodeURIComponent(a
 
 const isRetry = () => !!round?.source;
 /** Where closing leads: the home's map, or for a mistakes round its test's card (a quiz: the path). */
-const leaveTo = () => round?.source ? (round.source.test_id ? `#/test/${round.source.test_id}` : pathHref()) : homeHref();
+// A retry goes back to its test's card (a quiz's: the path); quick practice to home; a lesson's round and closing the gaps to the path,
+// where they start since home became two things.
+const leaveTo = () => round?.source ? (round.source.test_id ? `#/test/${round.source.test_id}` : pathHref()) : isOnTheGo() ? homeHref() : pathHref();
 
 /** Show a round from `start` as a sheet over the home. */
 export async function show(data) {
