@@ -462,7 +462,7 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
     from . import rounds
     from .skills import RECENT, behind_lessons, catch_ups, lesson_map, subject_param
     subject = subject_param(request, user, subject)
-    here.prefetch(("tests_of_classes", class_ids, False, uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), *_student_reads(uid))       # the tests and the student's facts: one wait
+    here.prefetch(("tests_of_classes", class_ids, False, uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), ("daily_practice", [uid], today - timedelta(days=6)), *_student_reads(uid))       # the tests and the student's facts: one wait
     tests = [t for t in here.tests_of_classes(class_ids, False, uid) if t["date"] >= today and t.get("subject_id", "math") == subject]
     cards = [card(request, user["id"], t, today) for t in tests]
     next_id = _next_path_skill(request, user, subject)
