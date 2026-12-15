@@ -15716,6 +15716,157 @@
      "book": {
       "unit": 19
      }
+    },
+    {
+     "question": "היקף מקבילית הוא $50$ ס״מ, וצלע אחת ארוכה מהצלע הסמוכה לה ב־$7$ ס״מ. מה אורכי הצלעות?",
+     "choices": [
+      {
+       "text": "$16$ ס״מ ו־$9$ ס״מ",
+       "correct": true
+      },
+      {
+       "text": "$28.5$ ס״מ ו־$21.5$ ס״מ",
+       "mistake": "bk_half_perimeter"
+      },
+      {
+       "text": "$12.5$ ס״מ ו־$5.5$ ס״מ",
+       "mistake": "bk_half_perimeter"
+      }
+     ],
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית היחס בין שתי זוויות סמוכות הוא $4 : 5$. מה הן הזוויות?",
+     "choices": [
+      {
+       "text": "$80°$ ו־$100°$",
+       "correct": true
+      },
+      {
+       "text": "$160°$ ו־$200°$",
+       "mistake": "par_adjacent"
+      },
+      {
+       "text": "$40°$ ו־$50°$",
+       "mistake": "complement90"
+      }
+     ],
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ חוצה הזווית $A$ חותך את הצלע $DC$ בנקודה $E$. נתון $AD = 5$, $EC = 3$. מה היקף המקבילית?",
+     "choices": [
+      {
+       "text": "$26$",
+       "correct": true
+      },
+      {
+       "text": "$16$",
+       "mistake": "bk_bisector_iso"
+      },
+      {
+       "text": "$13$",
+       "mistake": "bk_half_perimeter"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=11,4; D=3,4; E=8,4@n; poly A B C D; line A E; len A D 5; len E C 3; ang D A E α; ang E A B α",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסון $BD$ שווה לצלע $AD$, ו־$∢A = 64°$. מה גודל $∢DBC$?",
+     "choices": [
+      {
+       "text": "$52°$",
+       "correct": true
+      },
+      {
+       "text": "$64°$",
+       "mistake": "alt_vs_cointerior"
+      },
+      {
+       "text": "$116°$",
+       "mistake": "par_adjacent"
+      }
+     ],
+     "figure": "A=0,0; B=6,0; C=9,6.15; D=3,6.15; poly A B C D; line B D; ang D A B 64°; tick A D 1; tick B D 1",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ הנקודה $E$ היא אמצע $BC$. הישר $AE$ פוגש את המשך $DC$ בנקודה $F$. נתון $AB = 6$. מה אורך $DF$?",
+     "choices": [
+      {
+       "text": "$12$",
+       "correct": true
+      },
+      {
+       "text": "$6$",
+       "mistake": "bk_par_segment"
+      },
+      {
+       "text": "$9$",
+       "mistake": "bk_par_segment"
+      }
+     ],
+     "figure": "A=0,0; B=6,0; C=8,4; D=2,4; E=7,2@e; F=14,4@n; poly A B C D; line A F; dash C F; tick B E 1; tick E C 1; len A B 6",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ המשכנו את $AB$ מעבר ל־$B$. הזווית החיצונית ב־$B$ היא $58°$. מה גודל $∢D$?",
+     "choices": [
+      {
+       "text": "$122°$",
+       "correct": true
+      },
+      {
+       "text": "$58°$",
+       "mistake": "bk_exterior"
+      },
+      {
+       "text": "$32°$",
+       "mistake": "complement90"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=9.5,4; D=2.5,4; _X=10,0; poly A B C D; line B _X; ang C B _X 58°",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ חוצי הזוויות $A$ ו־$B$ נפגשים בנקודה $P$. מה גודל $∢APB$?",
+     "choices": [
+      {
+       "text": "$90°$, תמיד",
+       "correct": true
+      },
+      {
+       "text": "שווה ל־$∢A$",
+       "mistake": "par_adjacent"
+      },
+      {
+       "text": "$180° − ∢A$",
+       "mistake": "par_adjacent"
+      }
+     ],
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
     }
    ]
   },
@@ -16097,6 +16248,92 @@
      "figure": "A=0,0; B=6,0; C=9.19,7.71; D=3.19,7.71; O=4.6,3.86@w; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; ang B A C 40°; ang A B D 70°; len A B 6",
      "book": {
       "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים ב־$O$: $AC = 14$, $BD = 10$, $AB = 8$. מה היקף המשולש $AOB$?",
+     "choices": [
+      {
+       "text": "$20$",
+       "correct": true
+      },
+      {
+       "text": "$32$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$25$",
+       "mistake": "par_diag"
+      }
+     ],
+     "figure": "A=-7,0@w; B=-0.71,-4.95@s; C=7,0@e; D=0.71,4.95@n; O=0,0@se; poly A B C D; line A C; line B D; dot O; len A B 8",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים ב־$O$: $AO = 2x + 1$, $OC = x + 5$, $BO = y$, $OD = 3y − 8$. מה אורכי האלכסונים?",
+     "choices": [
+      {
+       "text": "$AC = 18$, $BD = 8$",
+       "correct": true
+      },
+      {
+       "text": "$AC = 9$, $BD = 4$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$AC = 18$, $BD = 4$",
+       "mistake": "par_diag"
+      }
+     ],
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים ב־$O$. ישר דרך $O$ חותך את $AB$ ב־$E$ ואת $DC$ ב־$F$. נתון $AE = 3$, $AB = 10$. מה אורך $DF$?",
+     "choices": [
+      {
+       "text": "$7$",
+       "correct": true
+      },
+      {
+       "text": "$3$",
+       "mistake": "bk_par_segment"
+      },
+      {
+       "text": "$10$",
+       "mistake": "bk_par_segment"
+      }
+     ],
+     "figure": "A=0,0; B=10,0; C=13,5; D=3,5; O=6.5,2.5@se; E=3,0@s; F=10,5@n; poly A B C D; line A C; line B D; line E F; dot O; len A E 3",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים מאונכים זה לזה, ו־$AB = 5$. מה בהכרח נכון?",
+     "choices": [
+      {
+       "text": "כל הצלעות שוות ל־$5$ (מעוין)",
+       "correct": true
+      },
+      {
+       "text": "$AC = BD$",
+       "mistake": "par_not_rect"
+      },
+      {
+       "text": "$∢A = 90°$",
+       "mistake": "par_not_rect"
+      }
+     ],
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
      }
     }
    ]
@@ -16505,6 +16742,158 @@
      "figure": "A=0,0; B=10,0; C=12.72,5.35; D=2.72,5.35; poly A B C D; len A B 3x − 2; len D C x + 6; len A D 2y; len B C y + 3",
      "book": {
       "unit": 20
+     }
+    },
+    {
+     "question": "באיזה מהמרובעים $ABCD$ הנתונים מוכיחים שהוא מקבילית?",
+     "choices": [
+      {
+       "text": "$∢A = ∢C = 70°$, $∢B = ∢D = 110°$",
+       "correct": true
+      },
+      {
+       "text": "$AB = DC = 9$ ו־$AD ∥ BC$",
+       "mistake": "par_trap_iso"
+      },
+      {
+       "text": "$∢A = 75°$ ו־$∢B = 105°$",
+       "mistake": "trap_vs_par"
+      }
+     ],
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במרובע $ABCD$ האלכסונים נחתכים ב־$O$: $AO = OC = 6$, $BO = OD = 5$. האם $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "כן: האלכסונים חוצים זה את זה",
+       "correct": true
+      },
+      {
+       "text": "לא: האלכסונים לא שווים",
+       "mistake": "par_not_rect"
+      },
+      {
+       "text": "לא: צריך גם שהאלכסונים יהיו מאונכים",
+       "mistake": "par_not_rhombus"
+      }
+     ],
+     "figure": "A=-5.7,-1.87@w; B=1.5,-4.77@s; C=5.7,1.87@e; D=-1.5,4.77@n; O=0,0@e; poly A B C D; line A C; line B D; dot O; lenx A O 6; lenx O C 6; lenx B O 5; lenx O D 5",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במרובע $ABCD$ נתון $∢A + ∢B = 180°$ ו־$∢A + ∢D = 180°$. האם $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "כן: $AD ∥ BC$ וגם $AB ∥ DC$ (זוויות חד־צדדיות)",
+       "correct": true
+      },
+      {
+       "text": "לא: זה יכול להיות טרפז",
+       "mistake": "trap_vs_par"
+      },
+      {
+       "text": "כן, אבל רק אם גם $AB = DC$",
+       "mistake": "par_tests"
+      }
+     ],
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במרובע $ABCD$ נתון $AB ∥ DC$ ו־$AD = BC$. האם $ABCD$ בהכרח מקבילית?",
+     "choices": [
+      {
+       "text": "לא: גם טרפז שווה שוקיים מקיים זאת",
+       "correct": true
+      },
+      {
+       "text": "כן: זוג צלעות נגדיות שוות ומקבילות",
+       "mistake": "par_trap_iso"
+      },
+      {
+       "text": "כן: יש זוג צלעות נגדיות שוות",
+       "mistake": "par_tests"
+      }
+     ],
+     "figure": "A=0,0; B=9,0; C=7,4; D=2,4; poly A B C D; par A B 1; par D C 1; tick A D 1; tick B C 1",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במרובע $ABCD$ נתון $AB ∥ DC$ ו־$∢A = ∢C = 118°$. האם $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "כן: $∢D = ∢B = 62°$, ולכן כל זוג זוויות נגדיות שוות",
+       "correct": true
+      },
+      {
+       "text": "לא: צריך שגם $AD ∥ BC$ יהיה נתון",
+       "mistake": "par_tests"
+      },
+      {
+       "text": "אי אפשר לדעת: זה יכול להיות טרפז",
+       "mistake": "trap_vs_par"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=5.12,3.53; D=-1.88,3.53; poly A B C D; par A B 1; par D C 1; ang D A B 118°; ang B C D 118°",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "$ABCD$ מקבילית. $E$ על $AB$ ו־$F$ על $DC$, כך ש־$AE = CF$. על סמך מה $AECF$ מקבילית?",
+     "choices": [
+      {
+       "text": "$AE$ ו־$FC$ מקבילות ושוות",
+       "correct": true
+      },
+      {
+       "text": "$AF = EC$",
+       "mistake": "bk_circular"
+      },
+      {
+       "text": "$AE ∥ FC$, וזה מספיק",
+       "mistake": "trap_vs_par"
+      }
+     ],
+     "figure": "A=0,0; B=9,0; C=11,4; D=2,4; E=3,0@s; F=8,4@n; poly A B C D; line E C; line A F; len A E 3; len F C 3",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
+     }
+    },
+    {
+     "question": "במרובע $ABCD$: $∢A = ∢B = 70°$, $∢C = ∢D = 110°$. האם $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "לא: רק $AB ∥ DC$, זה טרפז שווה שוקיים",
+       "correct": true
+      },
+      {
+       "text": "כן: יש שני זוגות של זוויות שוות",
+       "mistake": "par_opposite"
+      },
+      {
+       "text": "כן: סכום הזוויות $360°$",
+       "mistake": "par_tests"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=6.36,4.5; D=1.64,4.5; poly A B C D; ang D A B 70°; ang A B C 70°; ang B C D 110°; ang C D A 110°",
+     "book": {
+      "title": "בני גורן הנדסה ב׳",
+      "pages": "80–84"
      }
     }
    ]
@@ -28304,6 +28693,26 @@
    "name": "שלוש אפשרויות לקודקוד הרביעי",
    "tip": "כשנתונים שלושה קודקודים בלי סדר, כל אחד מהם יכול להיות מול הקודקוד החסר: $A + C − B$, $A + B − C$ או $B + C − A$. לכן יש שלוש מקביליות.",
    "back": "g_axes"
+  },
+  "bk_half_perimeter": {
+   "name": "חצי היקף",
+   "tip": "היקף המקבילית הוא פעמיים סכום שתי צלעות סמוכות: $P = 2(a + b)$, ולכן $a + b = P : 2$.",
+   "back": "g_def"
+  },
+  "bk_bisector_iso": {
+   "name": "חוצה זווית יוצר משולש שווה שוקיים",
+   "tip": "חוצה זווית במקבילית יוצר עם הצלע הנגדית זוויות מתחלפות שוות, ולכן משולש שווה שוקיים.",
+   "back": "g_def"
+  },
+  "bk_par_segment": {
+   "name": "חלק או כל הקטע",
+   "tip": "בדקו מה שואלים: הקטע כולו הוא סכום החלקים, למשל $DF = DC + CF$.",
+   "back": "g_def"
+  },
+  "bk_exterior": {
+   "name": "זווית חיצונית או פנימית",
+   "tip": "הזווית החיצונית משלימה את הזווית הפנימית שלידה ל־$180°$.",
+   "back": "g_def"
   }
  }
 }
