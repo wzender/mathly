@@ -1218,3 +1218,4 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
 .plan-how { margin: 6px 0; font-size: 13px; }
 .plan-past { margin: 6px 0; }
 .plan-past > summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.plan-steps .ps-go { min-height: 36px; padding: 2px 12px; font-size: 14px; opacity: .85; }
