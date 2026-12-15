@@ -161,3 +161,16 @@ def test_a_day_whose_planned_activity_was_handed_in_keeps_the_stars():
     plain = stars(5.0, since, test_day, today, {})
     planned = stars(5.0, since, test_day, today, {}, met={since, today})
     assert plain["kept"] == 4.0 and planned["kept"] == 4.5 and planned["safe"] and not plain["safe"]
+
+
+def test_the_daily_log_marks_each_day_of_the_recommended_practice_up_to_two_weeks():
+    from datetime import date, timedelta
+    test_day, today = date(2026, 12, 28), date(2026, 12, 22)
+    since = today - timedelta(days=20)
+    log = forecast.daily_log(since, test_day, today, {date(2026, 12, 21): 25, date(2026, 12, 20): 12}, {date(2026, 12, 19)})
+    assert len(log) == 14 and log[-1]["day"] == "2026-12-22"
+    by = {r["day"]: r for r in log}
+    assert by["2026-12-21"] == {"day": "2026-12-21", "need": 20, "done": 25, "ok": True}       # the last week: two rounds
+    assert by["2026-12-20"]["need"] == 10 and by["2026-12-20"]["ok"]                            # eight days left: one round
+    assert by["2026-12-19"]["ok"] and not by["2026-12-18"]["ok"]                                 # a planned test that day counts
+    assert forecast.daily_log(today, test_day, today, {}) == [{"day": "2026-12-22", "need": 20, "done": 0, "ok": False}]

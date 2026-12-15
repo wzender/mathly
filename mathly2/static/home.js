@@ -329,7 +329,30 @@ function readinessBlock(test) {
     <span class="rs-top"><b class="rs-num">${r.number}</b><span><b>מוכנות למבחן</b> · ${esc(r.label)}<br><small class="muted">📅 המבחן ${daysText(test.days_left)}</small></span>
       <span class="rs-more">${plan.length ? `התוכנית ${done}/${plan.length}` : "התוכנית"} ›</span></span>
     <span class="bar rd-bar" aria-hidden="true"><i style="width:${r.number}%"></i></span>
-    ${todays ? `<span class="rs-today" id="home-plan-today">👉 היום בתוכנית: <b>${esc(todays.title)}</b></span>` : ""}</button>`;
+    ${todays ? `<span class="rs-today" id="home-plan-today">👉 היום בתוכנית: <b>${esc(todays.title)}</b></span>` : ""}</button>
+    ${dailyRow(test)}`;
+}
+
+/** The recommended daily practice before a test: today's mission (forecast.mission_rounds: a round a day, two in the last week, three in
+ *  the last three days) as rounds of the test's lesson that adds the most to the forecast grade (forecast.boost), else its first lesson. */
+export function dailyPractice(test) {
+  const st = test.forecast?.stars;
+  if (!st || !st.need) return null;
+  const best = test.forecast.boost?.rounds?.[0]?.lesson;
+  const lesson = test.lessons.find(l => l.id === best) || test.lessons[0];
+  if (!lesson) return null;
+  const rounds = st.need / 10;
+  return { lesson, rounds, need: st.need, done: Math.min(st.done, st.need), ok: st.safe, log: st.daily || [],
+           words: rounds === 1 ? "סבב אחד" : `${rounds} סבבים` };
+}
+
+/** Home's line for the daily practice, under the readiness: done today, or the lesson to practise with today's answers so far. */
+function dailyRow(test) {
+  const d = dailyPractice(test);
+  if (!d) return "";
+  return d.ok ? `<p class="daily-row ok" id="home-daily" data-ok="1">✓ התרגול היומי בוצע · ${d.done}/${d.need} תשובות</p>`
+    : `<a class="daily-row" id="home-daily" href="${roundHref(d.lesson.id)}" data-lesson="${esc(d.lesson.id)}"><span aria-hidden="true">🎯</span>
+      <span class="grow"><b>תרגול יומי מומלץ: ${d.words}</b><small>${fmt(d.lesson.name)} · ${d.done}/${d.need} תשובות</small></span><span class="gaps-go">לתרגל</span></a>`;
 }
 
 export const show = view => swr([forSubject("/api/home"), "/api/assignments"], ([data, assignments]) => draw(view, data, assignments));

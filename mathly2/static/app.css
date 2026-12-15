@@ -1206,3 +1206,19 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
   background: color-mix(in srgb, var(--sky-accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sky-accent) 50%, transparent); }
 .path-test .grow { display: flex; flex-direction: column; min-width: 0; }
 .path-test small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+/* The recommended daily practice before a test: home's line under the readiness and the plan sheet's box (home.js dailyPractice). */
+.daily-row { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 8px 0 0; padding: 8px 12px; border-radius: 14px; text-decoration: none;
+  color: var(--text); background: color-mix(in srgb, var(--sky-accent) 12%, var(--surface)); border: 2px solid var(--sky-accent); }
+.daily-row .grow { display: flex; flex-direction: column; min-width: 0; }
+.daily-row small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.daily-row.ok { border-color: var(--ok, #6ee7a0); background: color-mix(in srgb, var(--ok, #6ee7a0) 10%, var(--surface)); font-weight: 600; }
+.plan-daily { margin: 10px 0; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--sky-accent) 50%, transparent); }
+.plan-daily h4, .plan-layer h4 { margin: 6px 0 4px; }
+.pd-today { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; font-weight: 600; }
+.pd-sum { margin: 4px 0; }
+.pd-days { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
+.pd-days li { display: flex; flex-direction: column; align-items: center; min-width: 38px; padding: 2px 4px; border-radius: 8px; background: var(--surface); }
+.pd-days li small { font-size: 11px; color: var(--muted); }
+.pd-days li.pd-ok b { color: var(--ok, #6ee7a0); }
+.pd-days li.pd-miss b { color: var(--muted); }

@@ -171,6 +171,41 @@ def test_home_shows_the_readiness_of_a_test_two_weeks_away_or_closer_and_its_pla
         assert page.locator("#home-stars").count() == 1                                         # the stars are on the test's page now
 
 
+def test_home_recommends_a_daily_practice_for_the_test_and_the_plan_shows_each_day(browser, bank):
+    app, store, klass, lessons = world(bank)
+    test = add_test(store, klass, lessons, 9, set_days_ago=3)
+    skill = covered(bank, lessons)[0]
+    today = clock.school_day()
+    for i in range(12):
+        store.add_answer(KID_ID, skill, f"{skill}:y{i}", True, True, None, today - timedelta(days=1))   # yesterday's practice done
+    for i in range(3):
+        store.add_answer(KID_ID, skill, f"{skill}:t{i}", True, True, None, today)
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#home-daily")
+        daily = page.inner_text("#home-daily")
+        assert "תרגול יומי מומלץ: סבב אחד" in daily and "3/10 תשובות" in daily
+        lesson = page.get_attribute("#home-daily", "data-lesson")
+        assert lesson in lessons and page.get_attribute("#home-daily", "href") == f"#/round/{lesson}"
+        page.click("#home-ready")
+        page.wait_for_selector("#plan-daily")
+        days = {li.get_attribute("data-day"): li.get_attribute("data-ok") for li in page.locator("#pd-days li").all()}
+        assert days == {(today - timedelta(days=n)).isoformat(): ok for n, ok in ((3, "0"), (2, "0"), (1, "1"), (0, "0"))}
+        assert "1 מתוך 4 ימים" in page.inner_text("#plan-daily")
+        no_sideways_scroll(page)
+        page.click("#plan-daily-go")                                                            # today's round, over the path
+        page.wait_for_selector(".round-layer #ex-q")
+        assert page.locator("#path").count() == 1 and not page.errors
+    for i in range(7):
+        store.add_answer(KID_ID, skill, f"{skill}:u{i}", True, True, None, today)
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#home-daily[data-ok]")
+        assert "✓ התרגול היומי בוצע" in page.inner_text("#home-daily")
+
+
 # --- 3.3 a test's card ---
 
 def card_page(browser, url, test_id):
