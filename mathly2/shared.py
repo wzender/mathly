@@ -7,8 +7,8 @@ Android's share sheet (the manifest's share_target; the service worker keeps it 
    steps. The reading is kept on the server as a draft m2_shared row: the browser gets the exercises' wording only.
 3. The student checks it and saves (POST /shared/{id}/save):
    - homework: a task on "הגשות" with its due day; each exercise becomes a photographed question (photoq.py) solved on the board and graded.
-   - a test or its material: a personal test (m2_tests.owner_id, only the student sees it; their home counts down to it and estimates its
-     grade), with the pages and the sample exercises kept on the test's card.
+   - a test or its material: refused (since 15.12.2026 only the teacher adds tests); the student saves it as a worksheet. The personal
+     tests students added before (m2_tests.owner_id) are shown to no one and were deleted.
 The exercises made from a share are not photographs of one question: they do not count in photoq's daily limit and do not go to the teacher's
 bank. Nothing here sends a name or an email to the AI: the message, its pages, today's date and the names of lessons and skills only."""
 from __future__ import annotations
@@ -31,7 +31,7 @@ log = logging.getLogger("mathly2.shared")
 router = APIRouter(prefix="/api")
 
 READS_A_DAY = 10            # AI readings of shared messages, a student a day
-PERSONAL_MAX = 6            # personal tests not yet past, a student
+TESTS_BY_TEACHER = "רק המורה מוסיפה מבחנים. אפשר לשמור את זה כדף עבודה."
 FAR = 200                   # a day more than this many days away is a mistake in the date
 MAX_PAGES = 10              # pages a share can have (photos, or a PDF's pages)
 MAX_EXERCISES = 30
@@ -51,13 +51,6 @@ class SaveBody(BaseModel):
     date: Day | None = None
     lessons: list[str] = Field(default_factory=list, max_length=60)
     note: str = Field(default="", max_length=500)
-
-
-class PersonalTest(BaseModel):
-    date: Day
-    lessons: list[str] = Field(min_length=1, max_length=60)
-    note: str = Field(default="", max_length=500)
-    subject: str = Field(default="math", max_length=40)
 
 
 # ---- the student's class, its lessons and skills ----
@@ -201,21 +194,6 @@ def _mine(request: Request, user: dict, shared_id: str) -> dict:
     return row
 
 
-def _personal_test(request: Request, user: dict, klass: dict, subject: str, day: Day | None, lessons: list[str], note: str) -> dict:
-    today = clock.school_day()
-    if day is None or not today <= day <= today + timedelta(days=FAR):
-        raise HTTPException(422, "התאריך צריך להיות מהיום והלאה")
-    known = {l["id"] for l in lessons_for(request, klass, subject)}
-    picked = [i for i in dict.fromkeys(lessons) if i in known]
-    if not picked:
-        raise HTTPException(422, "בחרו לפחות נושא אחד של המבחן")
-    store = request.app.state.store
-    mine = [t for t in store.tests_of_classes([klass["id"]], False, user["id"]) if t.get("owner_id") == user["id"] and t["date"] >= today]
-    if len(mine) >= PERSONAL_MAX:
-        raise HTTPException(429, f"אפשר עד {PERSONAL_MAX} מבחנים שהוספתם בעצמכם. מחקו מבחן שכבר לא רלוונטי.")
-    return store.create_test(klass["id"], day, picked, user["email"], note=note.strip(), subject_id=subject, owner_id=user["id"])
-
-
 def _questions(request: Request, user: dict, row: dict, klass: dict) -> list[str]:
     """Each exercise as a photographed question, already read: ready for the board. Its page is kept for the photo above it."""
     store, now = request.app.state.store, clock.now()
@@ -236,18 +214,14 @@ def save_shared(shared_id: str, body: SaveBody, request: Request, user: dict = D
         raise HTTPException(409, "כבר נשמר")
     klass = _class_for(request, user, row["subject_id"])
     title, note = body.title.strip(), body.note.strip()
+    if body.kind in ("test", "material"):                  # tests are set by the teacher only (15.12.2026): a student saves worksheets
+        raise HTTPException(403, TESTS_BY_TEACHER)
     test_id = None
-    if body.kind in ("test", "material"):
-        test = _personal_test(request, user, klass, row["subject_id"], body.date, body.lessons, note)
-        test_id = test["id"]
-        kind = "material" if row["exercises"] or row["pictures"] else "test"
-        due = test["date"]
-    else:
-        today = clock.school_day()
-        if body.date is not None and body.date < today:
-            raise HTTPException(422, "תאריך ההגשה עבר")
-        kind, due = "homework", body.date
-        title = title or "שיעורי בית"
+    today = clock.school_day()
+    if body.date is not None and body.date < today:
+        raise HTTPException(422, "תאריך ההגשה עבר")
+    kind, due = "homework", body.date
+    title = title or "שיעורי בית"
     questions = _questions(request, user, row, klass)
     saved = request.app.state.store.save_shared(row["id"], state="saved", kind=kind, title=title, note=note, due_date=due, test_id=test_id,
                                                 questions=questions)
@@ -310,15 +284,7 @@ def remove_shared(shared_id: str, request: Request, user: dict = Depends(learner
     request.app.state.store.save_shared(row["id"], removed_at=clock.now())
 
 
-# ---- a personal test by hand (the first version's form) ----
-
-@router.post("/my-tests", status_code=201)
-def add_personal_test(body: PersonalTest, request: Request, user: dict = Depends(learner)) -> dict:
-    """A test the student adds for themselves (from the teacher's message): only they see it."""
-    subject = _subject(request, user, body.subject)
-    test = _personal_test(request, user, _class_for(request, user, subject), subject, body.date, body.lessons, body.note)
-    return {"id": test["id"], "date": test["date"].isoformat(), "lessons": test["lessons"]}
-
+# ---- a personal test of the first versions: its owner may still remove it (none are shown since 15.12.2026) ----
 
 @router.delete("/my-tests/{test_id}", status_code=204)
 def remove_personal_test(test_id: int, request: Request, user: dict = Depends(learner)) -> None:

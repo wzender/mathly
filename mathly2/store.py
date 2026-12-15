@@ -96,8 +96,9 @@ def _check_test(fields: dict) -> None:
 
 
 def _shown(row: dict, owner: str | None) -> bool:
-    """A class's test is everyone's; a personal test (owner_id) is only its owner's."""
-    return not row.get("owner_id") or row["owner_id"] == owner
+    """A class's test is everyone's. A personal test (owner_id, added by a student until 15.12.2026) is shown to no one: only the
+    teacher adds tests now, and the ones added before are deleted (`owner` is kept for the callers)."""
+    return not row.get("owner_id")
 
 
 def _test_row(row: dict) -> dict:

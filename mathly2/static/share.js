@@ -40,7 +40,7 @@ export async function show(view) {
 
 /** Nothing shared (or it was lost): paste the message or pick its files, with how to share next time. */
 function paste(body) {
-  body.innerHTML = `<p>המורה שלחה בוואטסאפ דף עבודה, שיעורי בית או חומר למבחן? הדביקו כאן את ההודעה או בחרו את הקבצים.</p>
+  body.innerHTML = `<p>המורה שלחה בוואטסאפ דף עבודה או שיעורי בית? הדביקו כאן את ההודעה או בחרו את הקבצים.</p>
     <form id="share-paste"><textarea id="share-text" rows="4" dir="auto" maxlength="4000" placeholder="הדביקו כאן את ההודעה"></textarea>
       <p><label class="button" for="share-files">📎 תמונות או PDF</label><input type="file" id="share-files" accept="image/*,application/pdf" multiple hidden>
         <span class="muted" id="share-picked"></span></p>
@@ -76,50 +76,34 @@ function say(body, text, error = false) {
   msg.textContent = text;
 }
 
-const KINDS = { homework: "📝 שיעורי בית / דף עבודה", test: "📅 מבחן" };
-
-/** The draft's form: what it is (homework, or a test with its material), then its details. */
+/** The draft's form: a worksheet or homework (only the teacher adds tests, in the class's tests tab), with its details. A message that
+ *  announces a test is kept as a reminder in הגשות, with a note that the teacher adds the test itself. */
 function form(body, draft) {
-  let kind = draft.kind === "homework" || (draft.kind === "other" && draft.exercises.length) ? "homework" : "test";
-  const picked = new Set(draft.lessons.map(l => l.id));
   const box = body.querySelector("#share-form");
+  const announced = draft.kind === "test" || draft.kind === "material";
   const exercises = draft.exercises.length
-    ? `<details class="share-ex" id="share-exercises"${kind === "homework" ? " open" : ""}><summary>${draft.exercises.length} תרגילים לפתרון בלוח</summary>
+    ? `<details class="share-ex" id="share-exercises" open><summary>${draft.exercises.length} תרגילים לפתרון בלוח</summary>
         <ol>${draft.exercises.map(x => `<li dir="auto">${fmt(x.question.length > 160 ? x.question.slice(0, 160) + "…" : x.question)}</li>`).join("")}</ol></details>`
     : "";
-  const draw = () => {
-    box.innerHTML = `<form id="share-test" class="share-test">
-      <div class="share-kind" role="radiogroup" aria-label="מה זה?">${Object.entries(KINDS).map(([k, label]) =>
-        `<button type="button" role="radio" aria-checked="${k === kind}" class="${k === kind ? "on" : ""}" data-kind="${k}">${label}</button>`).join("")}</div>
-      ${kind === "homework" ? `
-        <label>כותרת <input type="text" id="share-title" maxlength="80" value="${esc(draft.title || "")}" placeholder="למשל: דף עבודה 3"></label>
-        <label>📅 להגשה עד <input type="date" id="share-date" min="${today()}" value="${esc(draft.date || "")}"></label>
-        ${exercises || `<p class="muted">לא מצאנו תרגילים בהודעה. היא תישמר כתזכורת בהגשות.</p>`}
-        <p><button class="primary" type="submit" id="share-add">הוספה להגשות</button></p>` : `
-        <label>📅 תאריך המבחן <input type="date" id="share-date" required min="${today()}" value="${esc(draft.date || "")}"></label>
-        <fieldset id="share-lessons"><legend>על מה המבחן?</legend>
-          ${draft.choices.map(c => `<label class="share-lesson"><input type="checkbox" name="lesson" value="${esc(c.id)}"${picked.has(c.id) ? " checked" : ""}> ${fmt(c.name)}</label>`).join("")}
-        </fieldset>
-        <label>הערה <input type="text" id="share-note" maxlength="200" value="${esc(draft.note || "")}" placeholder="למשל: עמודים 40–52"></label>
-        ${draft.pictures.length || draft.exercises.length ? `<p class="muted" id="share-material">📎 ${draft.pictures.length ? "הדפים" : ""}${draft.pictures.length && draft.exercises.length ? " ו־" : ""}${draft.exercises.length ? `${draft.exercises.length} התרגילים לדוגמה` : ""} יישמרו בכרטיס המבחן</p>${exercises}` : ""}
-        <p><button class="primary" type="submit" id="share-add">הוספת המבחן לבית</button><span class="muted share-add-note">רק אתם תראו את המבחן הזה</span></p>`}
+  box.innerHTML = `<form id="share-test" class="share-test">
+      <p class="share-kind-one"><b>📝 דף עבודה / שיעורי בית</b></p>
+      ${announced ? `<p class="muted" id="share-test-note">📅 נראה שזו הודעה על מבחן. את המבחן עצמו מוסיפה המורה, ואז הוא יופיע בבית. כאן אפשר לשמור את החומר כדף עבודה.</p>` : ""}
+      <label>כותרת <input type="text" id="share-title" maxlength="80" value="${esc(draft.title || "")}" placeholder="למשל: דף עבודה 3"></label>
+      <label>📅 להגשה עד <input type="date" id="share-date" min="${today()}" value="${esc(announced ? "" : draft.date || "")}"></label>
+      ${exercises || `<p class="muted">לא מצאנו תרגילים בהודעה. היא תישמר כתזכורת בהגשות.</p>`}
+      <p><button class="primary" type="submit" id="share-add">הוספה להגשות</button></p>
       <p class="error" id="share-error" role="alert" hidden></p></form>`;
-    const f = box.querySelector("#share-test");
-    f.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => { kind = b.dataset.kind; draw(); }));
-    f.addEventListener("submit", event => { event.preventDefault(); save(f, draft, kind); });
-  };
-  draw();
+  const f = box.querySelector("#share-test");
+  f.addEventListener("submit", event => { event.preventDefault(); save(f, draft); });
 }
 
-async function save(f, draft, kind) {
+async function save(f, draft) {
   const error = f.querySelector("#share-error"), value = id => f.querySelector(id)?.value.trim() || "";
-  const lessons = [...f.querySelectorAll("input[name=lesson]:checked")].map(i => i.value);
-  if (kind === "test" && !lessons.length) { error.textContent = "בחרו לפחות נושא אחד"; error.hidden = false; return; }
   f.querySelector("#share-add").disabled = true;
   try {
     const saved = await api(`/api/shared/${encodeURIComponent(draft.id)}/save`, { method: "POST", body:
-      { kind: kind === "test" ? "material" : "homework", title: value("#share-title"), date: value("#share-date") || null, lessons, note: value("#share-note") } });
-    location.hash = saved.test_id ? `#/test/${saved.test_id}` : `#/shared/${encodeURIComponent(saved.id)}`;
+      { kind: "homework", title: value("#share-title"), date: value("#share-date") || null } });
+    location.hash = `#/shared/${encodeURIComponent(saved.id)}`;
   } catch (e) { f.querySelector("#share-add").disabled = false; error.textContent = e.message; error.hidden = false; }
 }
 

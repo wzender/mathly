@@ -70,7 +70,7 @@ KEEP = """async ([text, png]) => {           // what the service worker keeps wh
 }"""
 
 
-def test_a_shared_test_announcement_becomes_a_test_on_home(browser, app):
+def test_a_shared_test_announcement_is_kept_as_a_worksheet_and_no_test_is_added(browser, app):
     day = (clock.school_day() + timedelta(days=9)).isoformat()
     name = app.state.names[app.state.first]
     with running(app) as url:
@@ -78,36 +78,14 @@ def test_a_shared_test_announcement_becomes_a_test_on_home(browser, app):
         page.evaluate(KEEP, [f"שלום לכולם, ב־{day} מבחן על {name}", None])
         page.evaluate("location.hash = '#/share'")
         page.wait_for_selector("#share-test")
-        assert name in page.inner_text("#share-said") and "קראנו" in page.inner_text("#share-msg")
-        assert page.get_attribute(".share-kind [data-kind=test]", "aria-checked") == "true"
-        assert page.input_value("#share-date") == day
-        assert page.is_checked(f"#share-lessons input[value='{app.state.first}']")
+        assert "קראנו" in page.inner_text("#share-msg")
+        assert page.locator(".share-kind [data-kind=test]").count() == 0                   # only the teacher adds tests
+        assert "את המבחן עצמו מוסיפה המורה" in page.inner_text("#share-test-note")
         page.click("#share-add")
-        page.wait_for_selector("#personal-test")                                    # the test's card
-        page.click(".back")
+        page.wait_for_selector("#shared-page")
+        page.evaluate("location.hash = '#/subject/math'")
         page.wait_for_selector("#lesson-map")
-        assert page.locator("#home-notest").count() == 0
-        # read once: opening #/share again offers pasting
-        page.evaluate("location.hash = '#/share'")
-        page.wait_for_selector("#share-paste")
-        assert page.errors == []
-
-
-def test_without_a_test_home_offers_adding_one_from_the_message(browser, app):
-    with running(app) as url:
-        page = sign_in(browser, url)
-        if page.locator(".subject-card").count():
-            page.click(".subject-card")
-        page.wait_for_selector("#home-add-test")
-        page.click("#home-add-test")
-        page.wait_for_selector("#share-paste")
-        page.fill("#share-text", "מחר אין שיעור")
-        page.click("#share-paste button[type=submit]")
-        page.wait_for_selector("#share-test")
-        page.fill("#share-date", (clock.school_day() + timedelta(days=3)).isoformat())
-        page.click("#share-add")
-        page.wait_for_selector("#share-error:not([hidden])")
-        assert "בחרו לפחות נושא אחד" in page.inner_text("#share-error")
+        assert page.locator("#home-notest").count() == 1 and page.locator("#home-add-test").count() == 0
         assert page.errors == []
 
 
@@ -123,7 +101,6 @@ def test_a_shared_worksheet_becomes_homework_solved_on_the_board(browser):
         page.evaluate("location.hash = '#/share'")
         page.wait_for_selector("#share-test")
         assert page.locator("#share-thumbs img").count() == 1
-        assert page.get_attribute(".share-kind [data-kind=homework]", "aria-checked") == "true"
         assert page.locator("#share-exercises li").count() == 2
         page.fill("#share-title", "דף 3")
         page.click("#share-add")
