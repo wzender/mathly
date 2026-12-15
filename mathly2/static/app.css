@@ -1199,3 +1199,10 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
 .plan-steps .test-btn { min-height: 40px; padding: 4px 14px; }
 .home-min { display: grid; gap: 14px; }
 .act-skill small { font-size: 12.5px; }
+
+/* The coming tests in the path (path.js testLinks): a link to each test's page, the far ones too. */
+.path-tests { display: grid; gap: 6px; margin: 8px 0; }
+.path-test { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 14px; text-decoration: none; color: var(--text);
+  background: color-mix(in srgb, var(--sky-accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sky-accent) 50%, transparent); }
+.path-test .grow { display: flex; flex-direction: column; min-width: 0; }
+.path-test small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }

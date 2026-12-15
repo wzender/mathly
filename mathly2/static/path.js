@@ -3,7 +3,7 @@
 import { api, swr } from "./api.js";
 import { esc, fmt } from "./math.js";
 import { owl, ringSvg, spark } from "./sky.js";
-import { backToSubjects, forSubject, goalBar, shortDate, tabs } from "./ui.js";
+import { backToSubjects, daysText, forSubject, goalBar, shortDate, tabs } from "./ui.js";
 import { board, catchUpRow, gapsRow, playButton } from "./home.js";
 
 export const STATES = {
@@ -49,10 +49,15 @@ function lesson(l, next) {
       ${l.skills.map((s, i) => star(s, i, n, s.id === next)).join("")}</div>${lessonStatus(l)}</section>${quizNode(l)}`;
 }
 
+/** A link to each coming test's page (home shows only a test two weeks away or closer). */
+const testLinks = tests => (tests || []).length ? `<ul class="plain path-tests" id="path-tests">${tests.map(t => `<li><a class="path-test" href="#/test/${t.id}" data-test="${t.id}">
+    <span aria-hidden="true">📅</span><span class="grow"><b>מבחן ב־${shortDate(t.date)}</b> · ${daysText(t.days_left)}<small>${t.lessons.map(fmt).join(", ")}</small></span>
+    <span aria-hidden="true">‹</span></a></li>`).join("")}</ul>` : "";
+
 export function pathHtml(path) {
   return `${tabs("path")}${backToSubjects()}
     <section class="card path-top" id="path"><h2>העמקה: המסלול המלא</h2>
-    <p class="muted">כאן מתרגלים כל מיומנות לבד, לעומק, או שיעור שלם בסבב.</p>${goalBar(path.today, path.streak)}
+    <p class="muted">כאן מתרגלים כל מיומנות לבד, לעומק, או שיעור שלם בסבב.</p>${testLinks(path.tests)}${goalBar(path.today, path.streak)}
     ${path.map ? `${playButton(path.map)}${gapsRow({ ...path, behind: path.behind_lessons })}${catchUpRow(path)}${path.map.lessons.length ? `<details class="lfold lessons-all" id="lessons-all"><summary><span class="grow">כל השיעורים: סבבים</span>
       <span class="muted">⭐ ${path.map.stars}/${path.map.max_stars}</span></summary>${board(path.map)}</details>` : ""}` : ""}</section>
     <div class="trail">

@@ -149,6 +149,13 @@ def test_home_shows_the_readiness_of_a_test_two_weeks_away_or_closer_and_its_pla
         to_home(page)
         page.wait_for_selector("#home-skill")
         assert page.locator("#home-ready").count() == 0                                         # 20 days away: not yet
+        page.click(PATH_TAB)                                                                    # the far test: linked from the path
+        page.wait_for_selector("#path-tests")
+        assert page.get_attribute("#path-tests a", "href") == f"#/test/{far['id']}" and "בעוד 20 ימים" in page.inner_text("#path-tests")
+        page.click("#path-tests a")
+        page.wait_for_selector("#test-card")
+        page.evaluate("location.hash = '#/subject/math'")
+        page.wait_for_selector("#home-skill")
         near = add_test(store, klass, lessons, 9, plan=[{"day": iso(0), "kind": "practice"}, {"day": iso(4), "kind": "simulation"}])
         page.reload()
         page.wait_for_selector("#home-ready")
