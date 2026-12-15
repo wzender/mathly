@@ -94,4 +94,6 @@ function plot(g){
 }
 
 /** The drawings a bank question needs, as HTML: its graph and/or its figure; empty for a plain question. */
-export const figures = q => `${q.graph ? plot(q.graph) : ""}${q.figure ? figure(q.figure) : ""}`;
+/** A question written after a unit of the class's book ("מתמטיקה משולבת" ט׳, the blue track): which unit, so the student can open it. */
+export const bookRef = q => q.book?.unit ? `<p class="book-ref" data-book="${Number(q.book.unit)}">📘 בספר: יחידה ${Number(q.book.unit)}</p>` : "";
+export const figures = q => `${q.graph ? plot(q.graph) : ""}${q.figure ? figure(q.figure) : ""}${bookRef(q)}`;

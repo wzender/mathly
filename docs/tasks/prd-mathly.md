@@ -149,6 +149,7 @@ Requirements are grouped; each id (for example `ACC-3`) is stable and is what Op
 
 - **BNK-1 Content.** The app's content is the exercise bank described in 7.1: lessons, skills, questions and mistakes.
   Every question has exactly one correct choice; every wrong choice names a mistake; every mistake has a name and a tip.
+  **Questions after the class's book (16.12.2026).** The class studies "מתמטיקה משולבת" ט׳, the blue track (Weizmann Institute, stweizmann.proj.ac.il/math-rehovot). 194 original questions were written after its units for the test of 28.12 (unit 5 → t; 22 → t2, r; 6–8 → q; 23–24 → q2; 19–20 → g): the book's task types, level and terms, never its exercises or wording (the book is copyrighted and its files are for those who bought it). Each carries `"book": {"unit": N}` and shows "📘 בספר: יחידה N" under the question. The practice tests and simulations take them first (after the least-used rule: `exam._Picker` `preferred`, `Bank.book_keys`); lesson practice keeps the first 10 questions of each skill, so it is unchanged. Their levels are in `content/difficulty.json`.
 - **BNK-2 Checked when the app starts.** The bank is checked when the server starts (unique ids, one correct choice per question,
   every mistake and skill referred to exists). A broken bank stops the server from starting and says what is wrong.
 - **BNK-3 Math and figures.** Math written as `$…$` in the bank is shown as formulas. Questions that have a figure (geometry) or a graph show it.

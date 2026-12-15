@@ -252,10 +252,15 @@ class Bank:
             return None
         served = {"key": key, "question": question["question"],
                   "choices": [{"index": i, "text": c["text"]} for i, c in enumerate(question["choices"])]}
-        for extra in ("figure", "graph"):
+        for extra in ("figure", "graph", "book"):
             if extra in question:
                 served[extra] = question[extra]
         return served
+
+    @cached_property
+    def book_keys(self) -> frozenset[str]:
+        """The questions written after a unit of the class's book (a "book" field): the practice tests and simulations take them first."""
+        return frozenset(k for qs in self._questions.values() for k, q in qs.items() if q.get("book"))
 
     def grade(self, skill_id: str, key: str, choice: int) -> dict | None:
         """{"correct": bool, "mistake": {"id","name","tip","back"} | None}, or None for an unknown question or choice.

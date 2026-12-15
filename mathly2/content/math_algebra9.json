@@ -974,6 +974,126 @@
        "mistake": "const_added"
       }
      ]
+    },
+    {
+     "question": "איזה ביטוי שווה ל־$(a − b)(c − d)$?",
+     "choices": [
+      {
+       "text": "$ac − ad − bc + bd$",
+       "correct": true
+      },
+      {
+       "text": "$ac + bd$",
+       "mistake": "ext_partial"
+      },
+      {
+       "text": "$ac − ad − bc − bd$",
+       "mistake": "neg_times_neg"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "כדי לחשב את $39 · 33$ רושמים $(40 − 1)(30 + 3)$ ופותחים בעזרת חוק הפילוג המורחב. מה התוצאה?",
+     "choices": [
+      {
+       "text": "$1287$",
+       "correct": true
+      },
+      {
+       "text": "$1197$",
+       "mistake": "ext_partial"
+      },
+      {
+       "text": "$1293$",
+       "mistake": "sign_product"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "$(4a − 3)(5 − 2a) = ?$",
+     "choices": [
+      {
+       "text": "$−8a² + 26a − 15$",
+       "correct": true
+      },
+      {
+       "text": "$−8a² + 14a − 15$",
+       "mistake": "neg_times_neg"
+      },
+      {
+       "text": "$−8a² + 26a + 15$",
+       "mistake": "sign_product"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "$(x − 0.3)(x − 0.6) = ?$",
+     "choices": [
+      {
+       "text": "$x² − 0.9x + 0.18$",
+       "correct": true
+      },
+      {
+       "text": "$x² − 0.9x − 0.18$",
+       "mistake": "neg_times_neg"
+      },
+      {
+       "text": "$x² − 0.9x + 1.8$",
+       "mistake": "decimal_error"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "השוויון $(3a + 4)(2a − 5) = 6a² − 7a + 20$ אינו נכון. מה צריך לתקן?",
+     "choices": [
+      {
+       "text": "רק את $20$, שצריך להיות $−20$",
+       "correct": true
+      },
+      {
+       "text": "גם את $−7a$ ל־$−23a$ וגם את $20$ ל־$−20$",
+       "mistake": "sign_mid"
+      },
+      {
+       "text": "שום דבר, השוויון נכון",
+       "mistake": "sign_product"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "איזה מספר חסר במקום הריבוע? $(2x + □)(x − 3) = 2x² − x − 15$",
+     "choices": [
+      {
+       "text": "$5$",
+       "correct": true
+      },
+      {
+       "text": "$−5$",
+       "mistake": "sign_product"
+      },
+      {
+       "text": "$2$",
+       "mistake": "product_check"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
     }
    ]
   },
@@ -1573,6 +1693,126 @@
        "mistake": "sign_mid"
       }
      ]
+    },
+    {
+     "question": "פשטו: $(x + 3)(x + 4) − 12$",
+     "choices": [
+      {
+       "text": "$x² + 7x$",
+       "correct": true
+      },
+      {
+       "text": "$x² + 7x − 5$",
+       "mistake": "const_added"
+      },
+      {
+       "text": "$x²$",
+       "mistake": "ext_partial"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פשטו (שימו לב לסדר פעולות החשבון): $a − 6(a + 6)$",
+     "choices": [
+      {
+       "text": "$−5a − 36$",
+       "correct": true
+      },
+      {
+       "text": "$a² − 36$",
+       "mistake": "bk_order_ops"
+      },
+      {
+       "text": "$−5a + 6$",
+       "mistake": "partial_dist"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "משווים בין $a(a + 7)$ לבין $(a + 3)(a + 4)$. מה נכון לכל ערך של $a$?",
+     "choices": [
+      {
+       "text": "$a(a + 7) < (a + 3)(a + 4)$",
+       "correct": true
+      },
+      {
+       "text": "$a(a + 7) = (a + 3)(a + 4)$",
+       "mistake": "ext_partial"
+      },
+      {
+       "text": "זה תלוי בערך של $a$",
+       "mistake": "bk_const_diff"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פשטו: $(2x − 1)(x + 3) − 2(x² + 1)$",
+     "choices": [
+      {
+       "text": "$5x − 5$",
+       "correct": true
+      },
+      {
+       "text": "$5x − 4$",
+       "mistake": "partial_dist"
+      },
+      {
+       "text": "$5x − 1$",
+       "mistake": "minus_paren"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "בוחרים ארבעה מספרים שלמים עוקבים. כופלים את שני האמצעיים זה בזה, וכופלים את הקטן ביותר בגדול ביותר. מה נכון תמיד?",
+     "choices": [
+      {
+       "text": "מכפלת שני האמצעיים גדולה ב־$2$",
+       "correct": true
+      },
+      {
+       "text": "שתי המכפלות שוות",
+       "mistake": "shift_balance"
+      },
+      {
+       "text": "מכפלת הקטן בגדול גדולה ב־$2$",
+       "mistake": "diff_order"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פשטו: $(x − 4)(x + 5) − (x + 2)(x − 3) + 3x$",
+     "choices": [
+      {
+       "text": "$5x − 14$",
+       "correct": true
+      },
+      {
+       "text": "$3x − 26$",
+       "mistake": "minus_paren"
+      },
+      {
+       "text": "$3x − 14$",
+       "mistake": "sign_mid"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
     }
    ]
   },
@@ -2204,6 +2444,126 @@
        "mistake": "sign_mid"
       }
      ]
+    },
+    {
+     "question": "פתרו: $x² + 12 = x(x − 4) + 20$",
+     "choices": [
+      {
+       "text": "$x = 2$",
+       "correct": true
+      },
+      {
+       "text": "$x = −8$",
+       "mistake": "move_sign"
+      },
+      {
+       "text": "$x = 8$",
+       "mistake": "forgot_divide"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פתרו: $(x − 5)(x + 2) = (x − 1)(x − 4)$",
+     "choices": [
+      {
+       "text": "$x = 7$",
+       "correct": true
+      },
+      {
+       "text": "$x = −3$",
+       "mistake": "move_sign"
+      },
+      {
+       "text": "$x = 1.75$",
+       "mistake": "sign_mid"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פתרו: $x(x + 4) − (x² − 6) = 2$",
+     "choices": [
+      {
+       "text": "$x = −1$",
+       "correct": true
+      },
+      {
+       "text": "$x = 2$",
+       "mistake": "minus_paren"
+      },
+      {
+       "text": "$x = −4$",
+       "mistake": "forgot_divide"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פתרו: $(2x + 3)(x − 4) = (2x − 1)(x + 2) − 6$",
+     "choices": [
+      {
+       "text": "$x = −0.5$",
+       "correct": true
+      },
+      {
+       "text": "$x = 0.5$",
+       "mistake": "neg_divide"
+      },
+      {
+       "text": "$x = 2.5$",
+       "mistake": "move_sign"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "חושבים על מספר $x$. מגדילים אותו ב־$5$ ומקבלים מספר אחד, ומקטינים אותו ב־$3$ ומקבלים מספר שני. מכפלת שני המספרים גדולה ב־$1$ מ־$x²$. מהו $x$?",
+     "choices": [
+      {
+       "text": "$x = 8$",
+       "correct": true
+      },
+      {
+       "text": "$x = −7$",
+       "mistake": "move_sign"
+      },
+      {
+       "text": "$x = 16$",
+       "mistake": "forgot_divide"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פתרו: $3 + (x + 2)(2x − 1) = (2x + 1)(x + 3)$",
+     "choices": [
+      {
+       "text": "$x = −0.5$",
+       "correct": true
+      },
+      {
+       "text": "$x = 0.5$",
+       "mistake": "neg_divide"
+      },
+      {
+       "text": "אין פתרון",
+       "mistake": "ext_partial"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
     }
    ]
   },
@@ -2771,6 +3131,128 @@
        "mistake": "diff_order"
       }
      ]
+    },
+    {
+     "question": "אורך מלבן $2x + 3$ ורוחבו $x − 4$. מה שטחו?",
+     "choices": [
+      {
+       "text": "$2x² − 5x − 12$",
+       "correct": true
+      },
+      {
+       "text": "$2x² − 12$",
+       "mistake": "ext_partial"
+      },
+      {
+       "text": "$6x − 2$",
+       "mistake": "area_perimeter"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "בשרטוט שני מלבנים ($x > 2$). שטחו של איזה מלבן גדול יותר, ובכמה?",
+     "choices": [
+      {
+       "text": "שטח מלבן ב׳, ב־$15$",
+       "correct": true
+      },
+      {
+       "text": "שטח מלבן א׳, ב־$15$",
+       "mistake": "diff_order"
+      },
+      {
+       "text": "השטחים שווים",
+       "mistake": "shift_balance"
+      }
+     ],
+     "figure": "_a=0,0; _b=5,0; _c=5,1; _d=0,1; _e=6.5,0; _f=10,0; _g=10,2.5; _h=6.5,2.5; poly _a _b _c _d; poly _e _f _g _h; len _a _b x + 6; len _d _a x − 2; len _e _f x + 3; len _f _g x + 1; text 2.5,0.5 א; text 8.25,1.25 ב",
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "מריבוע שצלעו $x$ גזרו בפינה ריבוע קטן שצלעו $3$ ($x > 3$). את החלק שנשאר אפשר לגזור ולסדר מחדש כמלבן. מה מידות המלבן?",
+     "choices": [
+      {
+       "text": "$x + 3$ על $x − 3$",
+       "correct": true
+      },
+      {
+       "text": "$x − 3$ על $x − 3$",
+       "mistake": "diffsq_as_square"
+      },
+      {
+       "text": "$x + 9$ על $x − 9$",
+       "mistake": "bk_side_area"
+      }
+     ],
+     "figure": "_p1=0,0; _p2=5,0; _p3=5,3.4; _p4=3.4,3.4; _p5=3.4,5; _p6=0,5; _q=5,5; poly _p1 _p2 _p3 _p4 _p5 _p6; dash _p5 _q; dash _q _p3; len _p1 _p2 x; len _p6 _p1 x; len _p5 _q 3",
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "מלבן א׳: $x − 7$ על $x + 3$. מלבן ב׳: $x − 5$ על $x + 1$. אילו ערכים יכול $x$ לקבל, ושטח איזה מלבן גדול יותר?",
+     "choices": [
+      {
+       "text": "$x > 7$, ושטח ב׳ גדול ב־$16$",
+       "correct": true
+      },
+      {
+       "text": "$x > 7$, ושטח א׳ גדול ב־$16$",
+       "mistake": "diff_order"
+      },
+      {
+       "text": "$x > 0$, ושטח ב׳ גדול ב־$16$",
+       "mistake": "bk_positive_sides"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "אורך מלבן $x + 6$ ורוחבו $x$. מגדילים את האורך ב־$2$ ומקטינים את הרוחב ב־$2$. מה קרה לשטח?",
+     "choices": [
+      {
+       "text": "השטח קטן ב־$16$",
+       "correct": true
+      },
+      {
+       "text": "השטח לא השתנה",
+       "mistake": "shift_balance"
+      },
+      {
+       "text": "השטח קטן ב־$4$",
+       "mistake": "ext_partial"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "שטח מלבן שמידותיו $x + 9$ על $x − 1$ שווה לשטח ריבוע שצלעו $x + 3$. מה אורך צלע הריבוע?",
+     "choices": [
+      {
+       "text": "$12$",
+       "correct": true
+      },
+      {
+       "text": "$9$",
+       "mistake": "other_quantity"
+      },
+      {
+       "text": "$5.25$",
+       "mistake": "forgot_middle"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
     }
    ]
   },
@@ -3386,6 +3868,146 @@
        "mistake": "coef_not_raised"
       }
      ]
+    },
+    {
+     "question": "איזה ביטוי זהה ל־$(6 − x)²$?",
+     "choices": [
+      {
+       "text": "$x² − 12x + 36$",
+       "correct": true
+      },
+      {
+       "text": "$36 − x²$",
+       "mistake": "diffsq_as_square"
+      },
+      {
+       "text": "$36 + x²$",
+       "mistake": "forgot_middle"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "חשבו בעזרת נוסחת הכפל המקוצר ($79 = 80 − 1$): $79² = ?$",
+     "choices": [
+      {
+       "text": "$6241$",
+       "correct": true
+      },
+      {
+       "text": "$6401$",
+       "mistake": "forgot_middle"
+      },
+      {
+       "text": "$6321$",
+       "mistake": "middle_no_2"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "איזה ביטוי זהה ל־$(−x − 5)²$?",
+     "choices": [
+      {
+       "text": "$x² + 10x + 25$",
+       "correct": true
+      },
+      {
+       "text": "$x² − 10x + 25$",
+       "mistake": "neg_times_neg"
+      },
+      {
+       "text": "$−x² − 10x − 25$",
+       "mistake": "neg_square"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "איך משלימים את השוויון? $(□ + □)² = 4x² + □ + 49$",
+     "choices": [
+      {
+       "text": "$(2x + 7)² = 4x² + 28x + 49$",
+       "correct": true
+      },
+      {
+       "text": "$(2x + 7)² = 4x² + 14x + 49$",
+       "mistake": "middle_no_2"
+      },
+      {
+       "text": "$(4x + 7)² = 4x² + 56x + 49$",
+       "mistake": "coef_not_raised"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "ריבוע מחולק לריבוע ששטחו $x²$, לשני מלבנים ששטח כל אחד מהם $5x$ ולריבוע קטן. מה אורך צלע הריבוע הגדול, ומה שטח הריבוע הקטן?",
+     "choices": [
+      {
+       "text": "צלע $x + 5$, שטח $25$",
+       "correct": true
+      },
+      {
+       "text": "צלע $x + 10$, שטח $100$",
+       "mistake": "middle_no_2"
+      },
+      {
+       "text": "צלע $x + 5$, שטח $10$",
+       "mistake": "sq_as_double"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "במה צריך לכפול את $x − 6$ כדי לקבל $36 − x²$?",
+     "choices": [
+      {
+       "text": "$−x − 6$",
+       "correct": true
+      },
+      {
+       "text": "$x + 6$",
+       "mistake": "diffsq_order"
+      },
+      {
+       "text": "$6 − x$",
+       "mistake": "diffsq_as_square"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
+    },
+    {
+     "question": "פתרו: $(x − 3)² = (x + 5)(x − 1)$",
+     "choices": [
+      {
+       "text": "$x = 1.4$",
+       "correct": true
+      },
+      {
+       "text": "$x = 3.5$",
+       "mistake": "forgot_middle"
+      },
+      {
+       "text": "$x = −1.4$",
+       "mistake": "neg_divide"
+      }
+     ],
+     "book": {
+      "unit": 5
+     }
     }
    ]
   },
@@ -3591,6 +4213,106 @@
        "mistake": "sign_of_term"
       }
      ]
+    },
+    {
+     "question": "פרקו לגורמים: $14a³ − 21a²$",
+     "choices": [
+      {
+       "text": "$7a²(2a − 3)$",
+       "correct": true
+      },
+      {
+       "text": "$7a(2a² − 3a)$",
+       "mistake": "partial_gcf"
+      },
+      {
+       "text": "$7a²(2a − 21)$",
+       "mistake": "divide_each"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $3a − 6a²$",
+     "choices": [
+      {
+       "text": "$3a(1 − 2a)$",
+       "correct": true
+      },
+      {
+       "text": "$3a(1 − 6a)$",
+       "mistake": "divide_each"
+      },
+      {
+       "text": "$3a(2a − 1)$",
+       "mistake": "sign_of_term"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $15a²b³ + 10ab²$",
+     "choices": [
+      {
+       "text": "$5ab²(3ab + 2)$",
+       "correct": true
+      },
+      {
+       "text": "$5ab(3ab² + 2b)$",
+       "mistake": "partial_gcf"
+      },
+      {
+       "text": "$5ab²(3ab + 10)$",
+       "mistake": "divide_each"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $2x(x − 5) − 3(x − 5)$",
+     "choices": [
+      {
+       "text": "$(x − 5)(2x − 3)$",
+       "correct": true
+      },
+      {
+       "text": "$(x − 5)(2x + 3)$",
+       "mistake": "sign_of_term"
+      },
+      {
+       "text": "$−6x(x − 5)$",
+       "mistake": "common_bracket"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים כשהגורם המשותף שלילי: $−12x³ − 8x²$",
+     "choices": [
+      {
+       "text": "$−4x²(3x + 2)$",
+       "correct": true
+      },
+      {
+       "text": "$−4x²(3x − 2)$",
+       "mistake": "sign_of_term"
+      },
+      {
+       "text": "$−4x(3x² + 2x)$",
+       "mistake": "partial_gcf"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -3802,6 +4524,126 @@
        "mistake": "product_only"
       }
      ]
+    },
+    {
+     "question": "פרקו לגורמים: $x² + 8x + 12$",
+     "choices": [
+      {
+       "text": "$(x + 2)(x + 6)$",
+       "correct": true
+      },
+      {
+       "text": "$(x + 3)(x + 4)$",
+       "mistake": "product_only"
+      },
+      {
+       "text": "$(x − 2)(x − 6)$",
+       "mistake": "signs_swapped"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $x² − 3x − 28$",
+     "choices": [
+      {
+       "text": "$(x − 7)(x + 4)$",
+       "correct": true
+      },
+      {
+       "text": "$(x + 7)(x − 4)$",
+       "mistake": "signs_swapped"
+      },
+      {
+       "text": "$(x − 14)(x + 2)$",
+       "mistake": "product_only"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $x² − 11x + 18$",
+     "choices": [
+      {
+       "text": "$(x − 2)(x − 9)$",
+       "correct": true
+      },
+      {
+       "text": "$(x + 2)(x + 9)$",
+       "mistake": "signs_swapped"
+      },
+      {
+       "text": "$(x − 3)(x − 6)$",
+       "mistake": "product_only"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "נתון: $x² − 9x + c = (x − 4)(x − 5)$. מה $c$?",
+     "choices": [
+      {
+       "text": "$c = 20$",
+       "correct": true
+      },
+      {
+       "text": "$c = −9$",
+       "mistake": "const_added"
+      },
+      {
+       "text": "$c = −20$",
+       "mistake": "sign_product"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $3x² − 3x − 36$",
+     "choices": [
+      {
+       "text": "$3(x − 4)(x + 3)$",
+       "correct": true
+      },
+      {
+       "text": "$3(x² − x − 12)$",
+       "mistake": "partial_factor"
+      },
+      {
+       "text": "$3(x + 4)(x − 3)$",
+       "mistake": "signs_swapped"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $2x² + 6x − 56$",
+     "choices": [
+      {
+       "text": "$2(x + 7)(x − 4)$",
+       "correct": true
+      },
+      {
+       "text": "$2(x − 7)(x + 4)$",
+       "mistake": "signs_swapped"
+      },
+      {
+       "text": "$2(x + 14)(x − 2)$",
+       "mistake": "product_only"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -4002,6 +4844,126 @@
        "mistake": "gcf_first"
       }
      ]
+    },
+    {
+     "question": "פרקו לגורמים: $81 − y²$",
+     "choices": [
+      {
+       "text": "$(9 − y)(9 + y)$",
+       "correct": true
+      },
+      {
+       "text": "$(y − 9)(y + 9)$",
+       "mistake": "diffsq_order"
+      },
+      {
+       "text": "$(9 − y)²$",
+       "mistake": "diffsq_as_square"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $x² − 14x + 49$",
+     "choices": [
+      {
+       "text": "$(x − 7)²$",
+       "correct": true
+      },
+      {
+       "text": "$(x + 7)²$",
+       "mistake": "sign_mid"
+      },
+      {
+       "text": "$(x − 7)(x + 7)$",
+       "mistake": "diffsq_as_square"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $50 − 2x²$",
+     "choices": [
+      {
+       "text": "$2(5 − x)(5 + x)$",
+       "correct": true
+      },
+      {
+       "text": "$2(25 − x²)$",
+       "mistake": "partial_factor"
+      },
+      {
+       "text": "$(5 − 2x)(5 + 2x)$",
+       "mistake": "gcf_first"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פרקו לגורמים: $3x³ − 12x$",
+     "choices": [
+      {
+       "text": "$3x(x − 2)(x + 2)$",
+       "correct": true
+      },
+      {
+       "text": "$3x(x² − 4)$",
+       "mistake": "partial_factor"
+      },
+      {
+       "text": "$3x(x − 2)²$",
+       "mistake": "diffsq_as_square"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "כתבו כמכפלה בעזרת נוסחת החזקה השלישית: $x³ + 9x² + 27x + 27$",
+     "choices": [
+      {
+       "text": "$(x + 3)³$",
+       "correct": true
+      },
+      {
+       "text": "$(x + 9)³$",
+       "mistake": "bk_cube_formula"
+      },
+      {
+       "text": "$(x − 3)³$",
+       "mistake": "sign_mid"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "כתבו כמכפלה בעזרת נוסחת החזקה השלישית: $8x³ − 12x² + 6x − 1$",
+     "choices": [
+      {
+       "text": "$(2x − 1)³$",
+       "correct": true
+      },
+      {
+       "text": "$(2x + 1)³$",
+       "mistake": "sign_mid"
+      },
+      {
+       "text": "$(8x − 1)³$",
+       "mistake": "coef_not_raised"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -4186,6 +5148,126 @@
        "mistake": "zero_root_sign"
       }
      ]
+    },
+    {
+     "question": "פתרו: $x(x − 7) = 0$",
+     "choices": [
+      {
+       "text": "$x = 0$ או $x = 7$",
+       "correct": true
+      },
+      {
+       "text": "$x = 7$",
+       "mistake": "t_one_factor"
+      },
+      {
+       "text": "$x = 0$ או $x = −7$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $x² + 2x − 35 = 0$",
+     "choices": [
+      {
+       "text": "$x = −7$ או $x = 5$",
+       "correct": true
+      },
+      {
+       "text": "$x = 7$ או $x = −5$",
+       "mistake": "zero_root_sign"
+      },
+      {
+       "text": "$x = 5$",
+       "mistake": "t_one_factor"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $5x² = 20x$",
+     "choices": [
+      {
+       "text": "$x = 0$ או $x = 4$",
+       "correct": true
+      },
+      {
+       "text": "$x = 4$",
+       "mistake": "divide_by_x"
+      },
+      {
+       "text": "$x = 0$ או $x = −4$",
+       "mistake": "move_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $x² + 4 = 4x$",
+     "choices": [
+      {
+       "text": "$x = 2$",
+       "correct": true
+      },
+      {
+       "text": "$x = 2$ או $x = −2$",
+       "mistake": "diffsq_as_square"
+      },
+      {
+       "text": "$x = −2$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $(x + 3)(x − 1) = 5$",
+     "choices": [
+      {
+       "text": "$x = −4$ או $x = 2$",
+       "correct": true
+      },
+      {
+       "text": "$x = 2$ או $x = 6$",
+       "mistake": "factor_nonzero"
+      },
+      {
+       "text": "$x = 4$ או $x = −2$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $x³ − 16x = 0$",
+     "choices": [
+      {
+       "text": "$x = 0$ או $x = 4$ או $x = −4$",
+       "correct": true
+      },
+      {
+       "text": "$x = 4$ או $x = −4$",
+       "mistake": "divide_by_x"
+      },
+      {
+       "text": "$x = 0$ או $x = 4$",
+       "mistake": "missing_neg_root"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -4382,6 +5464,126 @@
        "mistake": "lost_denominator"
       }
      ]
+    },
+    {
+     "question": "צמצמו (בתחום ההצבה): $(5x − 15) / (x − 3)$",
+     "choices": [
+      {
+       "text": "$5$",
+       "correct": true
+      },
+      {
+       "text": "$5x − 5$",
+       "mistake": "cancel_terms"
+      },
+      {
+       "text": "$1/5$",
+       "mistake": "reduce_flip"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "צמצמו (בתחום ההצבה): $(x² − 7x + 10) / (x² − 25)$",
+     "choices": [
+      {
+       "text": "$(x − 2) / (x + 5)$",
+       "correct": true
+      },
+      {
+       "text": "$(x − 2) / (x − 5)$",
+       "mistake": "factor_sign"
+      },
+      {
+       "text": "$(−7x + 10) / (−25)$",
+       "mistake": "cancel_terms"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "צמצמו (בתחום ההצבה): $(8 − 4x) / (x² − 2x)$",
+     "choices": [
+      {
+       "text": "$−4 / x$",
+       "correct": true
+      },
+      {
+       "text": "$4 / x$",
+       "mistake": "opposite_factor"
+      },
+      {
+       "text": "$−4$",
+       "mistake": "lost_denominator"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "צמצמו וכתבו את תחום ההצבה: $(x² − 3x) / (x² − 9)$",
+     "choices": [
+      {
+       "text": "$x / (x + 3)$, כאשר $x ≠ 3$, $x ≠ −3$",
+       "correct": true
+      },
+      {
+       "text": "$x / (x + 3)$, כאשר $x ≠ −3$",
+       "mistake": "domain_before_reduce"
+      },
+      {
+       "text": "$x / (x − 3)$, כאשר $x ≠ 3$, $x ≠ −3$",
+       "mistake": "factor_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "צמצמו (בתחום ההצבה): $(9x² − 6x + 1) / (1 − 3x)$",
+     "choices": [
+      {
+       "text": "$1 − 3x$",
+       "correct": true
+      },
+      {
+       "text": "$3x − 1$",
+       "mistake": "opposite_factor"
+      },
+      {
+       "text": "$9x² − 6x$",
+       "mistake": "cancel_terms"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "צמצמו (בתחום ההצבה): $(x³ − 3x² + 3x − 1) / (x² − 2x + 1)$",
+     "choices": [
+      {
+       "text": "$x − 1$",
+       "correct": true
+      },
+      {
+       "text": "$x + 1$",
+       "mistake": "factor_sign"
+      },
+      {
+       "text": "$1 / (x − 1)$",
+       "mistake": "reduce_flip"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -4581,6 +5783,126 @@
        "mistake": "cancel_power"
       }
      ]
+    },
+    {
+     "question": "איזה ביטוי שווה ל־$(x + 5) / 4 : 2$?",
+     "choices": [
+      {
+       "text": "$(x + 5) / 8$",
+       "correct": true
+      },
+      {
+       "text": "$(x + 5) / 2$",
+       "mistake": "div_not_flipped"
+      },
+      {
+       "text": "$8 / (x + 5)$",
+       "mistake": "reduce_flip"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "$4a² / (9b) · 3b² / (2a) = ?$",
+     "choices": [
+      {
+       "text": "$2ab / 3$",
+       "correct": true
+      },
+      {
+       "text": "$3ab / 2$",
+       "mistake": "reduce_flip"
+      },
+      {
+       "text": "$2a / 3$",
+       "mistake": "cancel_power"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "$6a / (5b²) : 3a² / (10b) = ?$",
+     "choices": [
+      {
+       "text": "$4 / (ab)$",
+       "correct": true
+      },
+      {
+       "text": "$ab / 4$",
+       "mistake": "reduce_flip"
+      },
+      {
+       "text": "$9a³ / (25b³)$",
+       "mistake": "div_not_flipped"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "$(x² − 16) / (3x) · 6x² / (x + 4) = ?$",
+     "choices": [
+      {
+       "text": "$2x(x − 4)$",
+       "correct": true
+      },
+      {
+       "text": "$2x(x + 4)$",
+       "mistake": "factor_sign"
+      },
+      {
+       "text": "$2(x − 4)$",
+       "mistake": "cancel_power"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "$(x² + x − 6) / (x² − 9) · (x − 3) / (x² − 4) = ?$",
+     "choices": [
+      {
+       "text": "$1 / (x + 2)$",
+       "correct": true
+      },
+      {
+       "text": "$1 / (x − 2)$",
+       "mistake": "factor_sign"
+      },
+      {
+       "text": "$x + 2$",
+       "mistake": "reduce_flip"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "$(x² − 6x + 9) / (2x + 4) : (x² − 3x) / (x² − 4) = ?$",
+     "choices": [
+      {
+       "text": "$(x − 3)(x − 2) / (2x)$",
+       "correct": true
+      },
+      {
+       "text": "$(x − 3)(x + 2) / (2x)$",
+       "mistake": "factor_sign"
+      },
+      {
+       "text": "$x(x − 3)³ / (2(x − 2)(x + 2)²)$",
+       "mistake": "div_not_flipped"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -6306,6 +7628,186 @@
        "mistake": "pos_neg_swap"
       }
      ]
+    },
+    {
+     "question": "איזו מהפרבולות היא הצרה ביותר (״מכווצת״ ביותר)?",
+     "choices": [
+      {
+       "text": "$y = −5x²$",
+       "correct": true
+      },
+      {
+       "text": "$y = 3x²$",
+       "mistake": "bk_width"
+      },
+      {
+       "text": "$y = 0.2x²$",
+       "mistake": "bk_width"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "משקפים את הפרבולה $y = x²$ ביחס לציר $x$. איזו נקודה נמצאת על הפרבולה שמתקבלת?",
+     "choices": [
+      {
+       "text": "$(−4, −16)$",
+       "correct": true
+      },
+      {
+       "text": "$(−4, 16)$",
+       "mistake": "reflect_axis"
+      },
+      {
+       "text": "$(16, −4)$",
+       "mistake": "swapped_pair"
+      }
+     ],
+     "book": {
+      "unit": 6
+     }
+    },
+    {
+     "question": "מהן נקודות החיתוך של הפרבולה $y = x²$ עם הישר $y = 6.25$?",
+     "choices": [
+      {
+       "text": "$(2.5, 6.25)$ ו־$(−2.5, 6.25)$",
+       "correct": true
+      },
+      {
+       "text": "$(2.5, 6.25)$ בלבד",
+       "mistake": "missing_neg_root"
+      },
+      {
+       "text": "$(3.125, 6.25)$ ו־$(−3.125, 6.25)$",
+       "mistake": "sq_as_double"
+      }
+     ],
+     "book": {
+      "unit": 6
+     }
+    },
+    {
+     "question": "הגרף של $f(x) = ax²$ עובר בנקודה $(−3, −18)$. מה $a$?",
+     "choices": [
+      {
+       "text": "$a = −2$",
+       "correct": true
+      },
+      {
+       "text": "$a = 2$",
+       "mistake": "neg_square"
+      },
+      {
+       "text": "$a = 6$",
+       "mistake": "a_from_point"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "לפניכם גרף של פונקציה מהצורה $f(x) = ax²$. מה $a$?",
+     "graph": {
+      "points": [
+       [
+        -3,
+        4.5
+       ],
+       [
+        -2,
+        2
+       ],
+       [
+        -1,
+        0.5
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0.5
+       ],
+       [
+        2,
+        2
+       ],
+       [
+        3,
+        4.5
+       ]
+      ],
+      "x": [
+       -3.5,
+       3.5
+      ],
+      "y": [
+       -1,
+       5
+      ]
+     },
+     "choices": [
+      {
+       "text": "$a = 0.5$",
+       "correct": true
+      },
+      {
+       "text": "$a = 1$",
+       "mistake": "a_from_point"
+      },
+      {
+       "text": "$a = −0.5$",
+       "mistake": "opening_sign"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "בכמה נקודות נפגשים הגרף של $y = −2x²$ והישר $y = 8$?",
+     "choices": [
+      {
+       "text": "אין להם נקודות משותפות",
+       "correct": true
+      },
+      {
+       "text": "בשתי נקודות: $(2, 8)$ ו־$(−2, 8)$",
+       "mistake": "opening_sign"
+      },
+      {
+       "text": "בנקודה אחת",
+       "mistake": "vertex_height"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "נתונה $f(x) = ax²$, וידוע ש־$f(2) = −6$. מה $f(−4)$?",
+     "choices": [
+      {
+       "text": "$−24$",
+       "correct": true
+      },
+      {
+       "text": "$24$",
+       "mistake": "neg_square"
+      },
+      {
+       "text": "$−12$",
+       "mistake": "bk_linear_rate"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
     }
    ]
   },
@@ -6901,6 +8403,382 @@
        "mistake": "pos_neg_swap"
       }
      ]
+    },
+    {
+     "question": "לפי הגרף, מהן נקודות האפס של הפונקציה?",
+     "graph": {
+      "points": [
+       [
+        -3,
+        -5
+       ],
+       [
+        -2,
+        0
+       ],
+       [
+        -1,
+        3
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        1,
+        3
+       ],
+       [
+        2,
+        0
+       ],
+       [
+        3,
+        -5
+       ]
+      ],
+      "x": [
+       -3.5,
+       3.5
+      ],
+      "y": [
+       -5.5,
+       4.5
+      ]
+     },
+     "choices": [
+      {
+       "text": "$(−2, 0)$ ו־$(2, 0)$",
+       "correct": true
+      },
+      {
+       "text": "$(0, 4)$",
+       "mistake": "axes_mixed"
+      },
+      {
+       "text": "$(0, −2)$ ו־$(0, 2)$",
+       "mistake": "swapped_pair"
+      }
+     ],
+     "book": {
+      "unit": 6
+     }
+    },
+    {
+     "question": "לפי הגרף, באיזה תחום הפונקציה שלילית?",
+     "graph": {
+      "points": [
+       [
+        -5,
+        8
+       ],
+       [
+        -4,
+        3
+       ],
+       [
+        -3,
+        0
+       ],
+       [
+        -2,
+        -1
+       ],
+       [
+        -1,
+        0
+       ],
+       [
+        0,
+        3
+       ],
+       [
+        1,
+        8
+       ]
+      ],
+      "x": [
+       -5.5,
+       1.5
+      ],
+      "y": [
+       -1.5,
+       8.5
+      ]
+     },
+     "choices": [
+      {
+       "text": "$−3 < x < −1$",
+       "correct": true
+      },
+      {
+       "text": "$x < −3$ או $x > −1$",
+       "mistake": "pos_neg_swap"
+      },
+      {
+       "text": "$−1 < y < 0$",
+       "mistake": "x_vs_y_interval"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "לפי הגרף, כמה פתרונות יש למשוואה $f(x) = −5$?",
+     "graph": {
+      "points": [
+       [
+        -3,
+        -5
+       ],
+       [
+        -2,
+        0
+       ],
+       [
+        -1,
+        3
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        1,
+        3
+       ],
+       [
+        2,
+        0
+       ],
+       [
+        3,
+        -5
+       ]
+      ],
+      "x": [
+       -3.5,
+       3.5
+      ],
+      "y": [
+       -5.5,
+       4.5
+      ]
+     },
+     "choices": [
+      {
+       "text": "שני פתרונות",
+       "correct": true
+      },
+      {
+       "text": "אין פתרונות",
+       "mistake": "bk_neg_m"
+      },
+      {
+       "text": "פתרון אחד, $x = 3$",
+       "mistake": "missing_neg_root"
+      }
+     ],
+     "book": {
+      "unit": 6
+     }
+    },
+    {
+     "question": "לפי הגרף, איזו טענה על הפונקציה נכונה?",
+     "graph": {
+      "points": [
+       [
+        0,
+        -9
+       ],
+       [
+        1,
+        -4
+       ],
+       [
+        2,
+        -1
+       ],
+       [
+        3,
+        0
+       ],
+       [
+        4,
+        -1
+       ],
+       [
+        5,
+        -4
+       ],
+       [
+        6,
+        -9
+       ]
+      ],
+      "x": [
+       -0.5,
+       6.5
+      ],
+      "y": [
+       -9.5,
+       1.5
+      ]
+     },
+     "choices": [
+      {
+       "text": "הפונקציה שלילית לכל $x ≠ 3$",
+       "correct": true
+      },
+      {
+       "text": "הפונקציה שלילית רק בתחום $x > 3$",
+       "mistake": "touch_point"
+      },
+      {
+       "text": "הפונקציה עולה בתחום $x > 3$",
+       "mistake": "dir_confusion"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "לפי הגרף, איזה פרט בתעודת הזהות של הפונקציה נכון?",
+     "graph": {
+      "points": [
+       [
+        -3,
+        6
+       ],
+       [
+        -2,
+        2.5
+       ],
+       [
+        -1,
+        0
+       ],
+       [
+        0,
+        -1.5
+       ],
+       [
+        1,
+        -2
+       ],
+       [
+        2,
+        -1.5
+       ],
+       [
+        3,
+        0
+       ],
+       [
+        4,
+        2.5
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "x": [
+       -3.5,
+       5.5
+      ],
+      "y": [
+       -2.5,
+       6.5
+      ]
+     },
+     "choices": [
+      {
+       "text": "ציר הסימטריה: $x = 1$",
+       "correct": true
+      },
+      {
+       "text": "נקודת החיתוך עם ציר $y$: $(0, −2)$",
+       "mistake": "k_as_yint"
+      },
+      {
+       "text": "תחום העלייה: $x > −2$",
+       "mistake": "x_vs_y_interval"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "הגרף הוא של פונקציה מהצורה $f(x) = a(x − b)² + k$. היעזרו בקודקוד ובנקודת אפס. מהי הפונקציה?",
+     "graph": {
+      "points": [
+       [
+        -3,
+        6
+       ],
+       [
+        -2,
+        2.5
+       ],
+       [
+        -1,
+        0
+       ],
+       [
+        0,
+        -1.5
+       ],
+       [
+        1,
+        -2
+       ],
+       [
+        2,
+        -1.5
+       ],
+       [
+        3,
+        0
+       ],
+       [
+        4,
+        2.5
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "x": [
+       -3.5,
+       5.5
+      ],
+      "y": [
+       -2.5,
+       6.5
+      ]
+     },
+     "choices": [
+      {
+       "text": "$f(x) = 0.5(x − 1)² − 2$",
+       "correct": true
+      },
+      {
+       "text": "$f(x) = 0.5(x + 1)² − 2$",
+       "mistake": "hshift_sign"
+      },
+      {
+       "text": "$f(x) = 2(x − 1)² − 2$",
+       "mistake": "a_from_point"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
     }
    ]
   },
@@ -7120,6 +8998,126 @@
        "mistake": "x_vs_y_interval"
       }
      ]
+    },
+    {
+     "question": "לאיזו מהפונקציות יש נקודת מקסימום $(0, −3)$?",
+     "choices": [
+      {
+       "text": "$f(x) = −x² − 3$",
+       "correct": true
+      },
+      {
+       "text": "$f(x) = x² − 3$",
+       "mistake": "opening_sign"
+      },
+      {
+       "text": "$f(x) = −x² + 3$",
+       "mistake": "k_sign"
+      }
+     ],
+     "book": {
+      "unit": 6
+     }
+    },
+    {
+     "question": "בחידה לוקחים מספר כלשהו, מעלים אותו בריבוע ומורידים מהתוצאה $20$. מה התוצאה הקטנה ביותר שאפשר לקבל?",
+     "choices": [
+      {
+       "text": "$−20$",
+       "correct": true
+      },
+      {
+       "text": "$0$",
+       "mistake": "x_as_value"
+      },
+      {
+       "text": "אין תוצאה קטנה ביותר, כי אפשר לבחור מספרים שליליים",
+       "mistake": "neg_square"
+      }
+     ],
+     "book": {
+      "unit": 6
+     }
+    },
+    {
+     "question": "מהן נקודות האפס של הפונקציה $f(x) = 12 − 3x²$?",
+     "choices": [
+      {
+       "text": "$(2, 0)$ ו־$(−2, 0)$",
+       "correct": true
+      },
+      {
+       "text": "$(√12, 0)$ ו־$(−√12, 0)$",
+       "mistake": "forgot_divide"
+      },
+      {
+       "text": "$(4, 0)$ ו־$(−4, 0)$",
+       "mistake": "forgot_root"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "בכמה נקודות נחתכים הגרף של $y = −4x² + 3$ והישר $y = 5$?",
+     "choices": [
+      {
+       "text": "אין נקודות חיתוך",
+       "correct": true
+      },
+      {
+       "text": "בשתי נקודות",
+       "mistake": "opening_sign"
+      },
+      {
+       "text": "בנקודה אחת",
+       "mistake": "vertex_height"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "פרבולה מהמשפחה $y = ax² + k$ חותכת את ציר $y$ בנקודה $(0, −8)$ ואת ציר $x$ בנקודה $(2, 0)$. מהו הייצוג האלגברי שלה?",
+     "choices": [
+      {
+       "text": "$y = 2x² − 8$",
+       "correct": true
+      },
+      {
+       "text": "$y = 4x² − 8$",
+       "mistake": "a_from_point"
+      },
+      {
+       "text": "$y = −2x² − 8$",
+       "mistake": "move_sign"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "הגרף של $f(x) = ax² + 8$ עובר בנקודה $(1, 6)$. מהן נקודות האפס של הפונקציה?",
+     "choices": [
+      {
+       "text": "$(2, 0)$ ו־$(−2, 0)$",
+       "correct": true
+      },
+      {
+       "text": "אין לפונקציה נקודות אפס",
+       "mistake": "lost_sign_move"
+      },
+      {
+       "text": "$(4, 0)$ ו־$(−4, 0)$",
+       "mistake": "forgot_root"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
     }
    ]
   },
@@ -7335,6 +9333,126 @@
        "mistake": "plug_zero"
       }
      ]
+    },
+    {
+     "question": "מזיזים את הפרבולה $y = −x²$ חמש יחידות שמאלה לאורך ציר $x$. מהי הפונקציה שמתקבלת?",
+     "choices": [
+      {
+       "text": "$y = −(x + 5)²$",
+       "correct": true
+      },
+      {
+       "text": "$y = −(x − 5)²$",
+       "mistake": "hshift_sign"
+      },
+      {
+       "text": "$y = −x² − 5$",
+       "mistake": "h_as_v"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "פרבולה מתקבלת מהזזה אופקית של $y = x²$, והיא יורדת בתחום $x < 4$. מהו הייצוג האלגברי שלה?",
+     "choices": [
+      {
+       "text": "$y = (x − 4)²$",
+       "correct": true
+      },
+      {
+       "text": "$y = (x + 4)²$",
+       "mistake": "hshift_sign"
+      },
+      {
+       "text": "$y = −(x − 4)²$",
+       "mistake": "dir_confusion"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "הנקודה $(−1, 16)$ נמצאת על הגרף של $f(x) = (x − 3)²$. איזו נקודה נוספת על הגרף נמצאת באותו גובה?",
+     "choices": [
+      {
+       "text": "$(7, 16)$",
+       "correct": true
+      },
+      {
+       "text": "$(1, 16)$",
+       "mistake": "bk_axis0"
+      },
+      {
+       "text": "$(−1, −16)$",
+       "mistake": "reflect_axis"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "מהי נקודת החיתוך של $f(x) = −3(x + 2)²$ עם ציר $y$?",
+     "choices": [
+      {
+       "text": "$(0, −12)$",
+       "correct": true
+      },
+      {
+       "text": "$(0, 36)$",
+       "mistake": "squared_coef"
+      },
+      {
+       "text": "$(−2, 0)$",
+       "mistake": "axes_mixed"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "פרבולה מהצורה $y = a(x − b)²$ נוגעת בציר $x$ בנקודה $(−4, 0)$ וחותכת את ציר $y$ בנקודה $(0, 8)$. מהו הייצוג האלגברי שלה?",
+     "choices": [
+      {
+       "text": "$y = 0.5(x + 4)²$",
+       "correct": true
+      },
+      {
+       "text": "$y = 0.5(x − 4)²$",
+       "mistake": "hshift_sign"
+      },
+      {
+       "text": "$y = 2(x + 4)²$",
+       "mistake": "a_from_point"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "משקפים את $y = x²$ ביחס לציר $x$, ואחר כך מזיזים את הגרף $6$ יחידות ימינה. באיזה תחום הפונקציה שמתקבלת עולה?",
+     "choices": [
+      {
+       "text": "$x < 6$",
+       "correct": true
+      },
+      {
+       "text": "$x > 6$",
+       "mistake": "reflect_type"
+      },
+      {
+       "text": "$x < −6$",
+       "mistake": "hshift_sign"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
     }
    ]
   },
@@ -7551,6 +9669,146 @@
        "mistake": "x_vs_y_interval"
       }
      ]
+    },
+    {
+     "question": "מהו ציר הסימטריה של הפרבולה $y = (x + 7)² − 2$?",
+     "choices": [
+      {
+       "text": "$x = −7$",
+       "correct": true
+      },
+      {
+       "text": "$x = 7$",
+       "mistake": "hshift_sign"
+      },
+      {
+       "text": "$x = −2$",
+       "mistake": "vshift_as_h"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "מזיזים את $y = x²$ ארבע יחידות ימינה וחמש יחידות למטה, ואחר כך משקפים את הגרף ביחס לציר $x$. מהו הקודקוד של הפרבולה שמתקבלת?",
+     "choices": [
+      {
+       "text": "$(4, 5)$",
+       "correct": true
+      },
+      {
+       "text": "$(4, −5)$",
+       "mistake": "reflect_zeros"
+      },
+      {
+       "text": "$(−4, 5)$",
+       "mistake": "reflect_axis"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "מהן נקודות האפס של $f(x) = −(x − 4)² + 9$?",
+     "choices": [
+      {
+       "text": "$(1, 0)$ ו־$(7, 0)$",
+       "correct": true
+      },
+      {
+       "text": "$(7, 0)$ בלבד",
+       "mistake": "missing_neg_root"
+      },
+      {
+       "text": "$(−1, 0)$ ו־$(−7, 0)$",
+       "mistake": "hshift_sign"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "כמה נקודות אפס יש לפונקציה $g(x) = −(x − 6)² − 1$?",
+     "choices": [
+      {
+       "text": "אין לה נקודות אפס",
+       "correct": true
+      },
+      {
+       "text": "שתי נקודות",
+       "mistake": "opening_sign"
+      },
+      {
+       "text": "נקודה אחת",
+       "mistake": "vertex_side"
+      }
+     ],
+     "book": {
+      "unit": 7
+     }
+    },
+    {
+     "question": "מהן נקודות האפס של $f(x) = 3(x + 2)² − 27$?",
+     "choices": [
+      {
+       "text": "$(1, 0)$ ו־$(−5, 0)$",
+       "correct": true
+      },
+      {
+       "text": "$(3, 0)$ ו־$(−3, 0)$",
+       "mistake": "lost_shift"
+      },
+      {
+       "text": "$(5, 0)$ ו־$(−1, 0)$",
+       "mistake": "hshift_sign"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "לפרבולה מהצורה $y = a(x − b)² + k$ הקודקוד $(−1, 8)$ ו־$a = −2$. מהן נקודות החיתוך שלה עם ציר $x$?",
+     "choices": [
+      {
+       "text": "$(1, 0)$ ו־$(−3, 0)$",
+       "correct": true
+      },
+      {
+       "text": "$(3, 0)$ ו־$(−1, 0)$",
+       "mistake": "hshift_sign"
+      },
+      {
+       "text": "אין לה נקודות חיתוך עם ציר $x$",
+       "mistake": "opening_sign"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
+    },
+    {
+     "question": "רקטת מים משוגרת ממרפסת. הגובה שלה מעל הקרקע (במטרים) אחרי $t$ שניות הוא $h(t) = −5(t − 3)² + 80$. אחרי כמה שניות היא פוגעת בקרקע?",
+     "choices": [
+      {
+       "text": "$7$",
+       "correct": true
+      },
+      {
+       "text": "$3$",
+       "mistake": "other_quantity"
+      },
+      {
+       "text": "$4$",
+       "mistake": "lost_shift"
+      }
+     ],
+     "book": {
+      "unit": 8
+     }
     }
    ]
   },
@@ -7762,6 +10020,206 @@
        "mistake": "value_vs_point"
       }
      ]
+    },
+    {
+     "question": "מהן נקודות האפס של הפונקציה $f(x) = 5x² + 15x$?",
+     "choices": [
+      {
+       "text": "$(0, 0)$ ו־$(−3, 0)$",
+       "correct": true
+      },
+      {
+       "text": "$(0, 0)$ ו־$(3, 0)$",
+       "mistake": "zero_root_sign"
+      },
+      {
+       "text": "$(−3, 0)$ בלבד",
+       "mistake": "divide_by_x"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "מהו ציר הסימטריה של הפרבולה $y = −3x² + 9x$?",
+     "choices": [
+      {
+       "text": "$x = 1.5$",
+       "correct": true
+      },
+      {
+       "text": "$x = 3$",
+       "mistake": "forgot_half_axis"
+      },
+      {
+       "text": "$x = −1.5$",
+       "mistake": "axis_sign"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "מהם שיעורי נקודת הקדקוד של הפרבולה $y = 4x² + 10x$?",
+     "choices": [
+      {
+       "text": "$(−1.25, −6.25)$",
+       "correct": true
+      },
+      {
+       "text": "$(−1.25, 0)$",
+       "mistake": "forgot_y"
+      },
+      {
+       "text": "$(1.25, 18.75)$",
+       "mistake": "axis_sign"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "לפרבולה יש נקודת מקסימום, ונקודות האפס שלה הן $(0, 0)$ ו־$(6, 0)$. איזו פונקציה מתאימה?",
+     "choices": [
+      {
+       "text": "$y = −2x(x − 6)$",
+       "correct": true
+      },
+      {
+       "text": "$y = 2x(x − 6)$",
+       "mistake": "opening_sign"
+      },
+      {
+       "text": "$y = −2x(x + 6)$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "הגרף של פונקציה ריבועית עובר בראשית הצירים, וציר הסימטריה שלו הוא $x = 4$. איזו פונקציה מתאימה?",
+     "choices": [
+      {
+       "text": "$y = 3x(x − 8)$",
+       "correct": true
+      },
+      {
+       "text": "$y = 3x(x − 4)$",
+       "mistake": "bk_axis_as_zero"
+      },
+      {
+       "text": "$y = x(x + 8)$",
+       "mistake": "axis_sign"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "מהם שיעורי נקודת הקדקוד של $g(x) = (x + 6)(x − 2)$?",
+     "choices": [
+      {
+       "text": "$(−2, −16)$",
+       "correct": true
+      },
+      {
+       "text": "$(2, 0)$",
+       "mistake": "axis_sign"
+      },
+      {
+       "text": "$(−4, −12)$",
+       "mistake": "forgot_half_axis"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "לפניכם גרף של פונקציה ריבועית. איזה ייצוג כמכפלה מתאים לה?",
+     "choices": [
+      {
+       "text": "$y = −0.5(x + 1)(x − 3)$",
+       "correct": true
+      },
+      {
+       "text": "$y = −(x + 1)(x − 3)$",
+       "mistake": "a_from_point"
+      },
+      {
+       "text": "$y = −0.5(x − 1)(x + 3)$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "graph": {
+      "points": [
+       [
+        -2,
+        -2.5
+       ],
+       [
+        -1,
+        0
+       ],
+       [
+        0,
+        1.5
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        2,
+        1.5
+       ],
+       [
+        3,
+        0
+       ],
+       [
+        4,
+        -2.5
+       ]
+      ],
+      "x": [
+       -2.5,
+       4.5
+      ],
+      "y": [
+       -3,
+       2.5
+      ]
+     },
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "לאיזו מהפונקציות יש אותן נקודות אפס כמו לפונקציה $f(x) = x² + 5x$?",
+     "choices": [
+      {
+       "text": "$g(x) = −3x² − 15x$",
+       "correct": true
+      },
+      {
+       "text": "$g(x) = 2x² + 5x$",
+       "mistake": "bk_family_a"
+      },
+      {
+       "text": "$g(x) = x² − 5x$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
     }
    ]
   },
@@ -7969,6 +10427,166 @@
        "mistake": "forgot_2a"
       }
      ]
+    },
+    {
+     "question": "נתונה הפונקציה $f(x) = −0.5x² + 3x + 4$. מה נכון?",
+     "choices": [
+      {
+       "text": "לפרבולה נקודת מקסימום, והיא חותכת את ציר $y$ ב־$(0, 4)$",
+       "correct": true
+      },
+      {
+       "text": "לפרבולה נקודת מינימום, והיא חותכת את ציר $y$ ב־$(0, 4)$",
+       "mistake": "opening_sign"
+      },
+      {
+       "text": "לפרבולה נקודת מקסימום, והיא חותכת את ציר $y$ ב־$(0, −0.5)$",
+       "mistake": "abc_order"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "מהי נקודת החיתוך של גרף הפונקציה $f(x) = 3(x − 2)² − 7$ עם ציר $y$?",
+     "choices": [
+      {
+       "text": "$(0, 5)$",
+       "correct": true
+      },
+      {
+       "text": "$(0, −7)$",
+       "mistake": "k_as_yint"
+      },
+      {
+       "text": "$(0, −19)$",
+       "mistake": "neg_square"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "איזו הצגה סטנדרטית מתאימה לפונקציה $y = (x − 3)² − 4$?",
+     "choices": [
+      {
+       "text": "$y = x² − 6x + 5$",
+       "correct": true
+      },
+      {
+       "text": "$y = x² + 5$",
+       "mistake": "forgot_middle"
+      },
+      {
+       "text": "$y = x² − 3x + 5$",
+       "mistake": "middle_no_2"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "איזו הצגה סטנדרטית מתאימה לפונקציה $f(x) = 2(x + 3)(x − 1)$?",
+     "choices": [
+      {
+       "text": "$f(x) = 2x² + 4x − 6$",
+       "correct": true
+      },
+      {
+       "text": "$f(x) = 2x² + 2x − 3$",
+       "mistake": "partial_dist"
+      },
+      {
+       "text": "$f(x) = 2x² − 4x − 6$",
+       "mistake": "sign_mid"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "איזה ייצוג כמכפלה מתאים לפונקציה $h(x) = 3x² − 6x − 24$?",
+     "choices": [
+      {
+       "text": "$h(x) = 3(x − 4)(x + 2)$",
+       "correct": true
+      },
+      {
+       "text": "$h(x) = (x − 4)(x + 2)$",
+       "mistake": "bk_lost_a"
+      },
+      {
+       "text": "$h(x) = 3(x + 4)(x − 2)$",
+       "mistake": "signs_swapped"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "מהם שיעורי נקודת הקדקוד של הפונקציה $f(x) = −2x² + 12x − 10$?",
+     "choices": [
+      {
+       "text": "$(3, 8)$",
+       "correct": true
+      },
+      {
+       "text": "$(−3, −64)$",
+       "mistake": "minus_b"
+      },
+      {
+       "text": "$(6, −10)$",
+       "mistake": "forgot_2a"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "מזיזים את הפרבולה $y = x²$ ארבע יחידות שמאלה ויחידה אחת כלפי מטה. מהי ההצגה הסטנדרטית של הפרבולה שהתקבלה?",
+     "choices": [
+      {
+       "text": "$y = x² + 8x + 15$",
+       "correct": true
+      },
+      {
+       "text": "$y = x² − 8x + 15$",
+       "mistake": "hshift_sign"
+      },
+      {
+       "text": "$y = x² + 8x + 17$",
+       "mistake": "k_sign"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "הגרף של $y = x² + bx + c$ חותך את ציר $y$ בנקודה $(0, 6)$, וציר הסימטריה שלו הוא $x = −2.5$. מהי הפונקציה?",
+     "choices": [
+      {
+       "text": "$y = x² + 5x + 6$",
+       "correct": true
+      },
+      {
+       "text": "$y = x² − 5x + 6$",
+       "mistake": "minus_b"
+      },
+      {
+       "text": "$y = x² + 2.5x + 6$",
+       "mistake": "forgot_2a_axis"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
     }
    ]
   },
@@ -8152,6 +10770,186 @@
        "mistake": "disc_sign"
       }
      ]
+    },
+    {
+     "question": "מהם ערכי $a$, $b$ ו־$c$ במשוואה $5 + x − 2x² = 0$?",
+     "choices": [
+      {
+       "text": "$a = −2$, $b = 1$, $c = 5$",
+       "correct": true
+      },
+      {
+       "text": "$a = 5$, $b = 1$, $c = −2$",
+       "mistake": "abc_order"
+      },
+      {
+       "text": "$a = 2$, $b = 1$, $c = 5$",
+       "mistake": "coef_sign"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "פתרו: $3x² + 5x − 2 = 0$",
+     "choices": [
+      {
+       "text": "$x = 1/3$ או $x = −2$",
+       "correct": true
+      },
+      {
+       "text": "$x = −1/3$ או $x = 2$",
+       "mistake": "minus_b"
+      },
+      {
+       "text": "$x = 1$ או $x = −6$",
+       "mistake": "forgot_2a"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "פתרו: $−2x² + 7x − 3 = 0$",
+     "choices": [
+      {
+       "text": "$x = 0.5$ או $x = 3$",
+       "correct": true
+      },
+      {
+       "text": "$x = −0.5$ או $x = −3$",
+       "mistake": "minus_b"
+      },
+      {
+       "text": "$x = 1$ או $x = 6$",
+       "mistake": "forgot_2a"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "פתרו: $x² − 4x + 1 = 0$",
+     "choices": [
+      {
+       "text": "$x = 2 + √3$ או $x = 2 − √3$",
+       "correct": true
+      },
+      {
+       "text": "$x = −2 + √3$ או $x = −2 − √3$",
+       "mistake": "minus_b"
+      },
+      {
+       "text": "$x = 2 + √5$ או $x = 2 − √5$",
+       "mistake": "disc_sign"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "לאיזו מהמשוואות יש פתרון אחד בלבד?",
+     "choices": [
+      {
+       "text": "$9x² + 6x + 1 = 0$",
+       "correct": true
+      },
+      {
+       "text": "$9x² + 6x − 1 = 0$",
+       "mistake": "disc_sign"
+      },
+      {
+       "text": "$x² + 6x + 10 = 0$",
+       "mistake": "disc_meaning"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "פתרו: $x(2x − 1) = 3(x + 2)$",
+     "choices": [
+      {
+       "text": "$x = 3$ או $x = −1$",
+       "correct": true
+      },
+      {
+       "text": "$x = 1 + √2$ או $x = 1 − √2$",
+       "mistake": "partial_dist"
+      },
+      {
+       "text": "$x = −3$ או $x = 1$",
+       "mistake": "minus_b"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "פתרו: $(x + 3)² = 2x + 14$",
+     "choices": [
+      {
+       "text": "$x = 1$ או $x = −5$",
+       "correct": true
+      },
+      {
+       "text": "$x = 1 + √6$ או $x = 1 − √6$",
+       "mistake": "forgot_middle"
+      },
+      {
+       "text": "$x = −1$ או $x = 5$",
+       "mistake": "minus_b"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "עבור אילו ערכים של $b$ יש למשוואה $x² + bx + 25 = 0$ פתרון אחד בלבד?",
+     "choices": [
+      {
+       "text": "$b = 10$ או $b = −10$",
+       "correct": true
+      },
+      {
+       "text": "$b = 10$ בלבד",
+       "mistake": "missing_neg_root"
+      },
+      {
+       "text": "$b = 5$ או $b = −5$",
+       "mistake": "bk_disc_4ac"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "שטח של מלבן הוא $60$ סמ״ר, וצלע אחת שלו ארוכה ב־$7$ ס״מ מהצלע השנייה. מהם אורכי צלעות המלבן?",
+     "choices": [
+      {
+       "text": "$5$ ס״מ ו־$12$ ס״מ",
+       "correct": true
+      },
+      {
+       "text": "$12$ ס״מ ו־$19$ ס״מ",
+       "mistake": "minus_b"
+      },
+      {
+       "text": "$6$ ס״מ ו־$10$ ס״מ",
+       "mistake": "product_check"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
     }
    ]
   },
@@ -8475,6 +11273,286 @@
        "mistake": "zero_root_sign"
       }
      ]
+    },
+    {
+     "question": "לפניכם גרף של פונקציה ריבועית. מהן נקודות האפס שלה?",
+     "choices": [
+      {
+       "text": "$(−2, 0)$ ו־$(4, 0)$",
+       "correct": true
+      },
+      {
+       "text": "$(0, 4)$",
+       "mistake": "axes_mixed"
+      },
+      {
+       "text": "$(1, 4.5)$",
+       "mistake": "vertex_as_root"
+      }
+     ],
+     "graph": {
+      "points": [
+       [
+        -3,
+        -3.5
+       ],
+       [
+        -2,
+        0
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        1,
+        4.5
+       ],
+       [
+        2,
+        4
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        5,
+        -3.5
+       ]
+      ],
+      "x": [
+       -3.5,
+       5.5
+      ],
+      "y": [
+       -4,
+       5.5
+      ]
+     },
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "לפניכם גרף הפונקציה $y = 0.5x² + x − 4$. היעזרו בגרף ופתרו את המשוואה $0.5x² + x − 4 = −4$.",
+     "choices": [
+      {
+       "text": "$x = 0$ או $x = −2$",
+       "correct": true
+      },
+      {
+       "text": "$x = −4$ או $x = 2$",
+       "mistake": "count_all"
+      },
+      {
+       "text": "$x = 0$ בלבד",
+       "mistake": "one_solution"
+      }
+     ],
+     "graph": {
+      "points": [
+       [
+        -5,
+        3.5
+       ],
+       [
+        -4,
+        0
+       ],
+       [
+        -2,
+        -4
+       ],
+       [
+        -1,
+        -4.5
+       ],
+       [
+        0,
+        -4
+       ],
+       [
+        2,
+        0
+       ],
+       [
+        3,
+        3.5
+       ]
+      ],
+      "x": [
+       -5.5,
+       3.5
+      ],
+      "y": [
+       -5,
+       4
+      ]
+     },
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "לפניכם גרף של אחת הפונקציות. איזו?",
+     "choices": [
+      {
+       "text": "$y = −x² − 6x − 9$",
+       "correct": true
+      },
+      {
+       "text": "$y = −x² − 6x$",
+       "mistake": "c_as_vertex"
+      },
+      {
+       "text": "$y = −x² − 6x − 10$",
+       "mistake": "touch_point"
+      }
+     ],
+     "graph": {
+      "points": [
+       [
+        -6,
+        -9
+       ],
+       [
+        -5,
+        -4
+       ],
+       [
+        -4,
+        -1
+       ],
+       [
+        -3,
+        0
+       ],
+       [
+        -2,
+        -1
+       ],
+       [
+        -1,
+        -4
+       ],
+       [
+        0,
+        -9
+       ]
+      ],
+      "x": [
+       -6.5,
+       1.5
+      ],
+      "y": [
+       -9.5,
+       1.5
+      ]
+     },
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "איזה תיאור מתאים לגרף של $y = −x² + 10x − 25$?",
+     "choices": [
+      {
+       "text": "פתוחה כלפי מטה, ונוגעת בציר $x$ בנקודה אחת בלבד: $(5, 0)$",
+       "correct": true
+      },
+      {
+       "text": "פתוחה כלפי מעלה, ונוגעת בציר $x$ בנקודה אחת בלבד: $(5, 0)$",
+       "mistake": "opening_sign"
+      },
+      {
+       "text": "פתוחה כלפי מטה, ונוגעת בציר $x$ בנקודה אחת בלבד: $(−5, 0)$",
+       "mistake": "minus_b"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "מה נכון לגבי הגרף של $y = −2x² + 8x − 5$?",
+     "choices": [
+      {
+       "text": "הקודקוד $(2, 3)$ מעל ציר $x$ והפרבולה פתוחה כלפי מטה, לכן יש לה שתי נקודות אפס",
+       "correct": true
+      },
+      {
+       "text": "הקודקוד $(2, 3)$ מעל ציר $x$ והפרבולה פתוחה כלפי מטה, לכן אין לה נקודות אפס",
+       "mistake": "vertex_side"
+      },
+      {
+       "text": "הקודקוד $(−2, −29)$ מתחת לציר $x$ והפרבולה פתוחה כלפי מטה, לכן אין לה נקודות אפס",
+       "mistake": "minus_b"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
+    },
+    {
+     "question": "נתונה הפונקציה $f(x) = −x² + 2x + 8$. באיזה תחום הפונקציה גם עולה וגם חיובית?",
+     "choices": [
+      {
+       "text": "$−2 < x < 1$",
+       "correct": true
+      },
+      {
+       "text": "$x < 1$",
+       "mistake": "partial_intervals"
+      },
+      {
+       "text": "$1 < x < 4$",
+       "mistake": "dir_confusion"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "מהו תחום העלייה של הפונקציה $f(x) = −0.5x² − 3x + 2$?",
+     "choices": [
+      {
+       "text": "$x < −3$",
+       "correct": true
+      },
+      {
+       "text": "$x > −3$",
+       "mistake": "dir_confusion"
+      },
+      {
+       "text": "$x < 3$",
+       "mistake": "minus_b"
+      }
+     ],
+     "book": {
+      "unit": 23
+     }
+    },
+    {
+     "question": "לגרף של $y = x² + bx + 9$ יש נקודת אפס אחת בלבד, והקודקוד שלו נמצא מימין לציר $y$. מהו $b$?",
+     "choices": [
+      {
+       "text": "$b = −6$",
+       "correct": true
+      },
+      {
+       "text": "$b = 6$",
+       "mistake": "minus_b"
+      },
+      {
+       "text": "$b = −3$",
+       "mistake": "bk_disc_4ac"
+      }
+     ],
+     "book": {
+      "unit": 24
+     }
     }
    ]
   },
@@ -12449,6 +15527,195 @@
        "mistake": "par_not_rect"
       }
      ]
+    },
+    {
+     "question": "במקבילית $ABCD$ נתון $∢A = 68°$. מה הגדלים של $∢B$, $∢C$ ו־$∢D$, לפי הסדר?",
+     "choices": [
+      {
+       "text": "$112°$, $68°$, $112°$",
+       "correct": true
+      },
+      {
+       "text": "$22°$, $68°$, $22°$",
+       "mistake": "complement90"
+      },
+      {
+       "text": "$112°$, $112°$, $68°$",
+       "mistake": "par_opposite"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=8.5,3.71; D=1.5,3.71; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; ang B A D 68°",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ הקטע $AM$ חוצה את $∢A$, והנקודה $M$ על הצלע $DC$. נתון $∢AMD = 38°$. מה גודל $∢D$?",
+     "choices": [
+      {
+       "text": "$104°$",
+       "correct": true
+      },
+      {
+       "text": "$76°$",
+       "mistake": "par_adjacent"
+      },
+      {
+       "text": "$142°$",
+       "mistake": "other_quantity"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=9.21,4.85; D=1.21,4.85; M=6.21,4.85@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A M; ang A M D 38°; ang A D C ?",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ הקטע $AM$ חוצה את $∢A$ ($M$ על $DC$). בהוכחה נכתב: $∢DMA = ∢MAB$. מה הנימוק?",
+     "choices": [
+      {
+       "text": "זוויות מתחלפות בין הישרים המקבילים $AB$ ו־$DC$",
+       "correct": true
+      },
+      {
+       "text": "זוויות חד־צדדיות בין הישרים המקבילים $AB$ ו־$DC$",
+       "mistake": "alt_vs_cointerior"
+      },
+      {
+       "text": "זוויות נגדיות במקבילית שוות",
+       "mistake": "par_opposite"
+      }
+     ],
+     "figure": "A=0,0; B=9,0; C=10.71,4.7; D=1.71,4.7; M=6.71,4.7@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A M; ang D A M; ang M A B; ang2 D M A",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$: $AB = 10$, $AD = 6$. הקטע $AM$ חוצה את $∢A$, והנקודה $M$ על הצלע $DC$. מה אורך $MC$?",
+     "choices": [
+      {
+       "text": "$4$",
+       "correct": true
+      },
+      {
+       "text": "$6$",
+       "mistake": "other_quantity"
+      },
+      {
+       "text": "$5$",
+       "mistake": "bk_bisect_mid"
+      }
+     ],
+     "figure": "A=0,0; B=10,0; C=12.54,5.44; D=2.54,5.44; M=8.54,5.44@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A M; ang D A M; ang M A B; len A B 10; len A D 6; len M C ?",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "היקף המקבילית $ABCD$ הוא $38$, והצלע $AB$ ארוכה ב־$5$ מהצלע $AD$. מה אורך $AB$?",
+     "choices": [
+      {
+       "text": "$12$",
+       "correct": true
+      },
+      {
+       "text": "$21.5$",
+       "mistake": "perim_all_sides"
+      },
+      {
+       "text": "$7$",
+       "mistake": "other_quantity"
+      }
+     ],
+     "figure": "A=0,0; B=12,0; C=15.5,6.06; D=3.5,6.06; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; len A B x + 5; len A D x; note P = 38",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$: $∢A = 3x + 15$, $∢B = 2x + 15$ (במעלות). מה גודל $∢C$?",
+     "choices": [
+      {
+       "text": "$105°$",
+       "correct": true
+      },
+      {
+       "text": "$75°$",
+       "mistake": "par_opposite"
+      },
+      {
+       "text": "$15°$",
+       "mistake": "par_adjacent"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=8.16,4.35; D=1.16,4.35; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; ang D A B 3x + 15; ang A B C 2x + 15; ang B C D ?",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ העבירו את האלכסון $BD$. נתון $∢ABD = 50°$ ו־$∢ADB = 35°$. מה גודל $∢ABC$?",
+     "choices": [
+      {
+       "text": "$85°$",
+       "correct": true
+      },
+      {
+       "text": "$95°$",
+       "mistake": "par_adjacent"
+      },
+      {
+       "text": "$50°$",
+       "mistake": "other_quantity"
+      }
+     ],
+     "figure": "A=0,0; B=6,0; C=5.3,7.98; D=-0.7,7.98; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line B D; ang A B D 50°; ang A D B 35°",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ נתון $∢A = 70°$. חוצה $∢A$ וחוצה $∢B$ נפגשים בנקודה $K$. מה גודל $∢AKB$?",
+     "choices": [
+      {
+       "text": "$90°$",
+       "correct": true
+      },
+      {
+       "text": "$110°$",
+       "mistake": "par_adjacent"
+      },
+      {
+       "text": "$55°$",
+       "mistake": "bisect_half"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=9.71,4.7; D=1.71,4.7; K=5.37,3.76@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A K; line B K; ang B A D 70°; ang A K B ?",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "נועם טוען: „בכל מקבילית יש שתי זוויות חדות ושתי זוויות קהות.“ האם הוא צודק?",
+     "choices": [
+      {
+       "text": "לא: במלבן, שהוא מקבילית, כל הזוויות ישרות",
+       "correct": true
+      },
+      {
+       "text": "כן, כי זוויות סמוכות במקבילית משלימות ל־$180°$",
+       "mistake": "bk_special_case"
+      },
+      {
+       "text": "לא: יכולות להיות במקבילית שלוש זוויות חדות",
+       "mistake": "par_opposite"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=8.88,3.53; D=1.88,3.53; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2",
+     "book": {
+      "unit": 19
+     }
     }
    ]
   },
@@ -12642,6 +15909,195 @@
        "mistake": "par_diag"
       }
      ]
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים בנקודה $O$. נתון $AB = 9$, $AC = 14$, $BD = 10$. מה היקף המשולש $COD$?",
+     "choices": [
+      {
+       "text": "$21$",
+       "correct": true
+      },
+      {
+       "text": "$33$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$12$",
+       "mistake": "perim_all_sides"
+      }
+     ],
+     "figure": "A=0,0; B=9,-0; C=11.67,7.74; D=2.67,7.74; O=5.83,3.87@s; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; len A B 9; note AC = 14, BD = 10",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים בנקודה $O$. היקף המקבילית $30$, היקף המשולש $AOB$ הוא $19$ והיקף המשולש $BOC$ הוא $16$. מה $AC + BD$?",
+     "choices": [
+      {
+       "text": "$20$",
+       "correct": true
+      },
+      {
+       "text": "$10$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$5$",
+       "mistake": "perim_all_sides"
+      }
+     ],
+     "figure": "A=0,0; B=9,-0; C=13.58,3.87; D=4.58,3.87; O=6.79,1.94@s; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; note P(ABCD) = 30, P(△AOB) = 19, P(△BOC) = 16",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים בנקודה $O$. קטע שעובר דרך $O$ חותך את $AB$ בנקודה $E$ ואת $DC$ בנקודה $F$. נתון $OE = 4$. מה אורך $EF$?",
+     "choices": [
+      {
+       "text": "$8$",
+       "correct": true
+      },
+      {
+       "text": "$4$",
+       "mistake": "other_quantity"
+      },
+      {
+       "text": "אי אפשר לדעת",
+       "mistake": "bk_through_center"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=10.25,3.9; D=2.25,3.9; O=5.12,1.95@w; E=5.2,0@s; F=5.05,3.9@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; line E F; dot O; lenx O E 4",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ קטע שעובר דרך מפגש האלכסונים $O$ חותך את $AB$ ב־$E$ ואת $DC$ ב־$F$. רוצים להוכיח ש־$OE = OF$ בעזרת החפיפה $△AOE ≅ △COF$. איזה נימוק לחפיפה נכון?",
+     "choices": [
+      {
+       "text": "ז.צ.ז: $AO = OC$, $∢AOE = ∢COF$ (קודקודיות), $∢OAE = ∢OCF$ (מתחלפות)",
+       "correct": true
+      },
+      {
+       "text": "צ.צ.צ: $AO = OC$, $OE = OF$, $AE = CF$",
+       "mistake": "bk_circular"
+      },
+      {
+       "text": "צ.ז.צ: $AO = OC$, $∢AOE = ∢COF$, $OE = OF$",
+       "mistake": "bk_circular"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=10.25,3.9; D=2.25,3.9; O=5.12,1.95@e; E=2.6,0@s; F=7.65,3.9@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; line E F; dot O",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "איזו טענה על האלכסונים אינה נכונה בכל מקבילית $ABCD$?",
+     "choices": [
+      {
+       "text": "האלכסון $AC$ חוצה את $∢A$ ואת $∢C$",
+       "correct": true
+      },
+      {
+       "text": "האלכסונים חוצים זה את זה",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "כל אלכסון מחלק את המקבילית לשני משולשים חופפים",
+       "mistake": "bk_diag_split"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=8.69,3.63; D=1.69,3.63; O=4.35,1.81@s; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "תלמידה כתבה: „במקבילית $ABCD$ מתקיים $△ABD ≅ △CDB$ (צ.צ.צ), ולכן $∢ADB = ∢CDB$, כלומר האלכסון $DB$ חוצה את $∢D$.“ מה הטעות?",
+     "choices": [
+      {
+       "text": "לפי התאמת הקודקודים, $∢ADB$ שווה ל־$∢CBD$ ולא ל־$∢CDB$",
+       "correct": true
+      },
+      {
+       "text": "המשולשים $ABD$ ו־$CDB$ אינם חופפים",
+       "mistake": "bk_diag_split"
+      },
+      {
+       "text": "אין טעות: האלכסון חוצה את זוויות המקבילית",
+       "mistake": "bk_diag_angle"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=9,3.46; D=2,3.46; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line B D; ang A D B; ang C D B",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים בנקודה $O$. נתון $∢CAB = 30°$ ו־$∢DBA = 40°$. מה גודל $∢BOC$?",
+     "choices": [
+      {
+       "text": "$70°$",
+       "correct": true
+      },
+      {
+       "text": "$110°$",
+       "mistake": "other_quantity"
+      },
+      {
+       "text": "$90°$",
+       "mistake": "par_not_rhombus"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=8.29,4.79; D=1.29,4.79; O=4.15,2.39@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; ang C A B 30°; ang D B A 40°; ang B O C ?",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים בנקודה $O$: $AO = x + 3$, $OC = 2y − 1$, $BO = y + 2$, $OD = x$. מה אורך $BD$?",
+     "choices": [
+      {
+       "text": "$16$",
+       "correct": true
+      },
+      {
+       "text": "$8$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$22$",
+       "mistake": "other_quantity"
+      }
+     ],
+     "figure": "A=0,0; B=11.17,0; C=16.27,14.8; D=5.1,14.8; O=8.14,7.4@s; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; lenx A O x + 3; lenx O C 2y − 1; lenx B O y + 2; lenx O D x",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים בנקודה $O$. נתון $∢BAC = 40°$, $∢ABD = 70°$ ו־$AB = 6$. מה אורך $AC$?",
+     "choices": [
+      {
+       "text": "$12$",
+       "correct": true
+      },
+      {
+       "text": "$6$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "אי אפשר לדעת",
+       "mistake": "iso_converse"
+      }
+     ],
+     "figure": "A=0,0; B=6,0; C=9.19,7.71; D=3.19,7.71; O=4.6,3.86@w; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; ang B A C 40°; ang A B D 70°; len A B 6",
+     "book": {
+      "unit": 19
+     }
     }
    ]
   },
@@ -12819,6 +16275,237 @@
        "mistake": "par_tests"
       }
      ]
+    },
+    {
+     "question": "במרובע $ABCD$: $∢A = 110°$, $∢B = 70°$, $∢C = 110°$. האם $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "כן: $∢D = 70°$, ולכן הזוויות הנגדיות שוות",
+       "correct": true
+      },
+      {
+       "text": "לא בהכרח: נתונות רק שלוש זוויות",
+       "mistake": "angle_sum_180"
+      },
+      {
+       "text": "לא בהכרח: צריך גם לדעת שהצלעות הנגדיות שוות",
+       "mistake": "par_tests"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=5.46,4.23; D=-1.54,4.23; poly A B C D; ang B A D 110°; ang A B C 70°; ang B C D 110°; ang C D A ?",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במרובע $ABCD$: $∢A = 100°$, $∢B = 80°$, $∢C = 80°$, $∢D = 100°$. האם $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "לא: רק $AD ∥ BC$, ולכן זה טרפז",
+       "correct": true
+      },
+      {
+       "text": "כן, כי $∢A + ∢B = 180°$",
+       "mistake": "trap_vs_par"
+      },
+      {
+       "text": "כן, כי יש בו שני זוגות של זוויות שוות",
+       "mistake": "par_opposite"
+      }
+     ],
+     "figure": "A=0.69,3.94@nw; B=0,0; C=8,0; D=7.31,3.94@ne; poly A B C D; ang D A B 100°; ang A B C 80°; ang B C D 80°; ang C D A 100°",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במרובע $ABCD$ נתון $AB ∥ DC$. איזה נתון נוסף מספיק כדי לקבוע ש־$ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "$AB = DC$",
+       "correct": true
+      },
+      {
+       "text": "$AD = BC$",
+       "mistake": "par_trap_iso"
+      },
+      {
+       "text": "$AC ⊥ BD$",
+       "mistake": "kite_par"
+      }
+     ],
+     "figure": "A=0,0; B=7,0; C=5.2,3.2; D=1.6,3.2; poly A B C D; par A B 1; par D C 1",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים ב־$O$. הנקודות $M$ ו־$K$ על האלכסון $AC$, ו־$AM = CK$. מה הנימוק הנכון לכך ש־$MBKD$ מקבילית?",
+     "choices": [
+      {
+       "text": "אלכסוני $MBKD$ חוצים זה את זה: $OB = OD$ ו־$OM = OK$",
+       "correct": true
+      },
+      {
+       "text": "$MB = DK$ ו־$MD = BK$, כי אלה צלעות נגדיות במקבילית",
+       "mistake": "bk_circular"
+      },
+      {
+       "text": "אלכסוני $MBKD$ שווים",
+       "mistake": "par_not_rect"
+      }
+     ],
+     "figure": "A=0,0; B=9,0; C=11.87,4.1; D=2.87,4.1; O=5.93,2.05@s; M=3.32,1.15@n; K=8.54,2.95@s; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; dot M; dot K; dash M B; dash B K; dash K D; dash D M; tick A M 1; tick C K 1",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ האלכסונים נחתכים ב־$O$. הנקודות $M$ ו־$K$ על $AC$, ו־$AM = CK$. איך מוכיחים ש־$OM = OK$?",
+     "choices": [
+      {
+       "text": "$OA = OC$ (האלכסונים חוצים זה את זה), ומחסרים משניהם קטעים שווים",
+       "correct": true
+      },
+      {
+       "text": "$MBKD$ מקבילית, ולכן אלכסוניה חוצים זה את זה",
+       "mistake": "bk_circular"
+      },
+      {
+       "text": "$AC = BD$, ולכן גם חצאי האלכסונים שווים",
+       "mistake": "par_not_rect"
+      }
+     ],
+     "figure": "A=0,0; B=9,0; C=11.87,4.1; D=2.87,4.1; O=5.93,2.05@s; M=3.32,1.15@n; K=8.54,2.95@s; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A C; line B D; dot O; dot M; dot K; tick A M 1; tick C K 1",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ הנקודה $E$ על $AB$ והנקודה $G$ על $DC$, כך ש־$AE = AB : 4$ ו־$CG = CD : 4$. על סמך מה $AECG$ מקבילית?",
+     "choices": [
+      {
+       "text": "$AE ∥ GC$ ו־$AE = GC$: זוג צלעות נגדיות מקבילות ושוות",
+       "correct": true
+      },
+      {
+       "text": "$AE ∥ GC$, וזה מספיק",
+       "mistake": "trap_vs_par"
+      },
+      {
+       "text": "$AC = EG$: האלכסונים שווים",
+       "mistake": "par_not_rect"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=10.11,3.97; D=2.11,3.97; E=2,0@s; G=8.11,3.97@n; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A G; line E C; tick A E 1; tick G C 1",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$ נתון $∢A = 116°$. הקטע $AE$ חוצה את $∢A$ ($E$ על $DC$), והקטע $CF$ חוצה את $∢C$ ($F$ על $AB$). מה גודל $∢AEC$?",
+     "choices": [
+      {
+       "text": "$122°$",
+       "correct": true
+      },
+      {
+       "text": "$58°$",
+       "mistake": "alt_vs_cointerior"
+      },
+      {
+       "text": "$64°$",
+       "mistake": "other_quantity"
+      }
+     ],
+     "figure": "A=0,0; B=9,0; C=6.81,4.49; D=-2.19,4.49; E=2.81,4.49@n; F=4,0@s; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; line A E; line C F; ang B A D 116°; ang A E C ?",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "הנקודות $K$, $L$, $M$, $N$ הן אמצעי הצלעות $AB$, $BC$, $CD$, $DA$ של המקבילית $ABCD$. מהו המרובע $KLMN$?",
+     "choices": [
+      {
+       "text": "מקבילית",
+       "correct": true
+      },
+      {
+       "text": "מלבן",
+       "mistake": "par_not_rect"
+      },
+      {
+       "text": "טרפז שאינו מקבילית",
+       "mistake": "trap_vs_par"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=10.65,4.24; D=2.65,4.24; K=4,0@s; L=9.32,2.12@e; M=6.65,4.24@n; N=1.32,2.12@w; poly A B C D; par A B 1; par D C 1; par A D 2; par B C 2; poly K L M N; tick A K 1; tick K B 1; tick D M 1; tick M C 1",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במרובע $ABCD$ האלכסונים נחתכים ב־$O$: $AO = OC = 5$, $BO = 4$, $OD = 6$. האם $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "לא: $O$ אינו אמצע האלכסון $BD$",
+       "correct": true
+      },
+      {
+       "text": "כן, כי $AO = OC$",
+       "mistake": "par_tests"
+      },
+      {
+       "text": "כן, כי $AC = BD = 10$",
+       "mistake": "par_not_rect"
+      }
+     ],
+     "figure": "A=-4.7,-1.71; B=1.04,-3.86; C=4.7,1.71; D=-1.55,5.8; O=0,0@e; poly A B C D; line A C; line B D; dot O; lenx A O 5; lenx O C 5; lenx B O 4; lenx O D 6",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "המרובעים $ABCD$ ו־$DCGF$ הם מקביליות. על סמך מה גם $ABGF$ מקבילית?",
+     "choices": [
+      {
+       "text": "$AB$ ו־$FG$ מקבילות ושוות, כי שתיהן מקבילות ושוות ל־$DC$",
+       "correct": true
+      },
+      {
+       "text": "$AF = BG$ ו־$AB = FG$",
+       "mistake": "bk_circular"
+      },
+      {
+       "text": "$AB ∥ FG$, וזה מספיק",
+       "mistake": "trap_vs_par"
+      }
+     ],
+     "figure": "A=0,0; B=6,0; C=7.5,2.5@e; D=1.5,2.5@w; G=5.5,5; F=-0.5,5; poly A B C D; poly D C G F; dash A F; dash B G",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במרובע $ABCD$: $AB = 3x − 2$, $DC = x + 6$, $AD = 2y$, $BC = y + 3$. לאילו ערכים של $x$ ו־$y$ הצלעות הנגדיות שוות, ולכן $ABCD$ מקבילית?",
+     "choices": [
+      {
+       "text": "$x = 4$, $y = 3$",
+       "correct": true
+      },
+      {
+       "text": "$x = 2$, $y = 3$",
+       "mistake": "move_sign"
+      },
+      {
+       "text": "$x = 4$, $y = 1$",
+       "mistake": "move_sign"
+      }
+     ],
+     "figure": "A=0,0; B=10,0; C=12.72,5.35; D=2.72,5.35; poly A B C D; len A B 3x − 2; len D C x + 6; len A D 2y; len B C y + 3",
+     "book": {
+      "unit": 20
+     }
     }
    ]
   },
@@ -13004,6 +16691,195 @@
        "mistake": "dist_add"
       }
      ]
+    },
+    {
+     "question": "במקבילית $ABCD$: $A(1, 2)$, $B(5, 2)$, והאלכסונים נחתכים בנקודה $M(4, 4)$. מה שיעורי $C$?",
+     "choices": [
+      {
+       "text": "$(7, 6)$",
+       "correct": true
+      },
+      {
+       "text": "$(2.5, 3)$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$(3, 6)$",
+       "mistake": "vertex_order"
+      }
+     ],
+     "figure": "A=1,2; B=5,2; M=4,4; grid; line A B; dot M; dash A M; dash B M",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "הנקודות $K(0, 0)$, $L(4, 1)$, $M(1, 3)$ הן שלושה קודקודים של מקבילית. כמה מקביליות שונות כאלה יש?",
+     "choices": [
+      {
+       "text": "$3$",
+       "correct": true
+      },
+      {
+       "text": "$1$",
+       "mistake": "bk_three_options"
+      },
+      {
+       "text": "$2$",
+       "mistake": "bk_three_options"
+      }
+     ],
+     "figure": "K=0,0; L=4,1; M=1,3; grid; dot K L M",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "הנקודות $A(0, 0)$, $B(4, 0)$, $C(5, 3)$ הן שלושה קודקודים של מקבילית. איזו נקודה אינה יכולה להיות הקודקוד הרביעי?",
+     "choices": [
+      {
+       "text": "$(4, 3)$",
+       "correct": true
+      },
+      {
+       "text": "$(1, 3)$",
+       "mistake": "bk_three_options"
+      },
+      {
+       "text": "$(9, 3)$",
+       "mistake": "bk_three_options"
+      }
+     ],
+     "figure": "A=0,0; B=4,0; C=5,3; grid; dot A B C",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "האם המרובע $A(−1, 0)$, $B(3, −1)$, $C(5, 3)$, $D(1, 4)$ הוא מקבילית?",
+     "choices": [
+      {
+       "text": "כן: לשני האלכסונים אותו אמצע, $(2, 1.5)$",
+       "correct": true
+      },
+      {
+       "text": "לא, כי האלכסונים אינם שווים",
+       "mistake": "par_not_rect"
+      },
+      {
+       "text": "לא, כי אף צלע אינה מקבילה לציר",
+       "mistake": "par_tests"
+      }
+     ],
+     "figure": "A=-1,0; B=3,-1; C=5,3; D=1,4; poly A B C D; grid; dash A C; dash B D",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "מה שטח המקבילית $A(1, −1)$, $B(1, 3)$, $C(4, 5)$, $D(4, 1)$?",
+     "choices": [
+      {
+       "text": "$12$",
+       "correct": true
+      },
+      {
+       "text": "$6$",
+       "mistake": "par_area"
+      },
+      {
+       "text": "$4√13$",
+       "mistake": "par_area"
+      }
+     ],
+     "figure": "A=1,-1; B=1,3; C=4,5; D=4,1; poly A B C D; grid",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "נתונים $A(0, 0)$, $B(5, 1)$, $C(7, 4)$, $D(2, y)$. לאיזה $y$ המרובע $ABCD$ הוא מקבילית?",
+     "choices": [
+      {
+       "text": "$y = 3$",
+       "correct": true
+      },
+      {
+       "text": "$y = 5$",
+       "mistake": "vertex_order"
+      },
+      {
+       "text": "$y = −3$",
+       "mistake": "vertex_order"
+      }
+     ],
+     "figure": "A=0,0; B=5,1; C=7,4; grid; line A B; line B C; dot A B C",
+     "book": {
+      "unit": 20
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$: $A(−3, 1)$, $B(2, −2)$, $C(5, 3)$. מה אורך האלכסון $BD$?",
+     "choices": [
+      {
+       "text": "$2√17$",
+       "correct": true
+      },
+      {
+       "text": "$√17$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$10$",
+       "mistake": "dist_add"
+      }
+     ],
+     "figure": "A=-3,1; B=2,-2; C=5,3; grid; line A B; line B C; dash A C",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "האלכסונים של המקבילית $A(0, 0)$, $B(8, 0)$, $C(10, 6)$, $D(2, 6)$ נחתכים בנקודה $O$. מה שטח המשולש $AOB$?",
+     "choices": [
+      {
+       "text": "$12$",
+       "correct": true
+      },
+      {
+       "text": "$24$",
+       "mistake": "par_diag"
+      },
+      {
+       "text": "$6$",
+       "mistake": "par_area"
+      }
+     ],
+     "figure": "A=0,0; B=8,0; C=10,6; D=2,6; O=5,3@s; poly A B C D; grid; line A C; line B D; dot O",
+     "book": {
+      "unit": 19
+     }
+    },
+    {
+     "question": "במקבילית $ABCD$: $A(1, 2)$, $B(6, 2)$, $D(3, 5)$. מה אורך הצלע $DC$?",
+     "choices": [
+      {
+       "text": "$5$",
+       "correct": true
+      },
+      {
+       "text": "$√13$",
+       "mistake": "other_quantity"
+      },
+      {
+       "text": "$√18$",
+       "mistake": "other_quantity"
+      }
+     ],
+     "figure": "A=1,2; B=6,2; D=3,5; C=8,5; poly A B C D; grid",
+     "book": {
+      "unit": 19
+     }
     }
    ]
   },
@@ -13185,6 +17061,126 @@
        "mistake": "domain_sign"
       }
      ]
+    },
+    {
+     "question": "מהו תחום ההצבה של $(x + 6) / (3x + 12)$?",
+     "choices": [
+      {
+       "text": "$x ≠ −4$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ −6$",
+       "mistake": "numerator_domain"
+      },
+      {
+       "text": "$x ≠ 4$",
+       "mistake": "domain_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "איזה מספר אסור להציב ב־$8 / (4 − 2x)$?",
+     "choices": [
+      {
+       "text": "$x = 2$",
+       "correct": true
+      },
+      {
+       "text": "$x = 4$",
+       "mistake": "divide_wrong"
+      },
+      {
+       "text": "$x = −2$",
+       "mistake": "domain_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של התרגיל $5a / (3b) : a³ / (6b²)$?",
+     "choices": [
+      {
+       "text": "$a ≠ 0$, $b ≠ 0$",
+       "correct": true
+      },
+      {
+       "text": "$b ≠ 0$",
+       "mistake": "bk_div_domain"
+      },
+      {
+       "text": "$a ≠ 0$",
+       "mistake": "domain_all"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של המשוואה $(x + 1) / (x − 6) = 4 / (2x + 5)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 6$, $x ≠ −2.5$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ 6$, $x ≠ −5$",
+       "mistake": "divide_wrong"
+      },
+      {
+       "text": "$x ≠ 6$, $x ≠ 2.5$",
+       "mistake": "domain_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של $1 / (x − 5) + 2 / (5 − x) + 3 / (x + 5)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 5$, $x ≠ −5$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ 5$",
+       "mistake": "domain_all"
+      },
+      {
+       "text": "$x ≠ 0$, $x ≠ 5$, $x ≠ −5$",
+       "mistake": "domain_zero"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של התרגיל $(x + 2) / (x − 1) : (x − 4) / (x + 3)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 1$, $x ≠ −3$, $x ≠ 4$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ 1$, $x ≠ −3$",
+       "mistake": "bk_div_domain"
+      },
+      {
+       "text": "$x ≠ 1$, $x ≠ −3$, $x ≠ 4$, $x ≠ −2$",
+       "mistake": "numerator_domain"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -13369,6 +17365,126 @@
        "mistake": "forgot_root"
       }
      ]
+    },
+    {
+     "question": "מהו תחום ההצבה של $1 / (x² + 6x)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 0$, $x ≠ −6$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ −6$",
+       "mistake": "divide_by_x"
+      },
+      {
+       "text": "$x ≠ 0$, $x ≠ 6$",
+       "mistake": "domain_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של $(x − 2) / (x² − 7x + 10)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 2$, $x ≠ 5$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ 5$",
+       "mistake": "domain_before_reduce"
+      },
+      {
+       "text": "$x ≠ −2$, $x ≠ −5$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של $3 / (2x² − 18x)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 0$, $x ≠ 9$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ 9$",
+       "mistake": "divide_by_x"
+      },
+      {
+       "text": "$x ≠ 0$, $x ≠ 18$",
+       "mistake": "divide_each"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של המשוואה $5 / (x² − 4x) = 1 / (x² − 16)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 0$, $x ≠ 4$, $x ≠ −4$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ 0$, $x ≠ 4$",
+       "mistake": "missing_neg_root"
+      },
+      {
+       "text": "$x ≠ 4$, $x ≠ −4$",
+       "mistake": "divide_by_x"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו תחום ההצבה של $(x + 1) / (x³ − 2x² + x)$?",
+     "choices": [
+      {
+       "text": "$x ≠ 0$, $x ≠ 1$",
+       "correct": true
+      },
+      {
+       "text": "$x ≠ 0$, $x ≠ 1$, $x ≠ −1$",
+       "mistake": "diffsq_as_square"
+      },
+      {
+       "text": "$x ≠ 1$",
+       "mistake": "divide_by_x"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "צמצמו את $(x² − 25) / (x² + 3x − 10)$ וכתבו את תחום ההצבה.",
+     "choices": [
+      {
+       "text": "$(x − 5) / (x − 2)$, כאשר $x ≠ 2$, $x ≠ −5$",
+       "correct": true
+      },
+      {
+       "text": "$(x − 5) / (x − 2)$, כאשר $x ≠ 2$",
+       "mistake": "domain_before_reduce"
+      },
+      {
+       "text": "$(x + 5) / (x − 2)$, כאשר $x ≠ 2$, $x ≠ −5$",
+       "mistake": "factor_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -13552,6 +17668,146 @@
        "mistake": "valid_root_dropped"
       }
      ]
+    },
+    {
+     "question": "פתרו: $10 / (x + 3) = 2$",
+     "choices": [
+      {
+       "text": "$x = 2$",
+       "correct": true
+      },
+      {
+       "text": "$x = 3.5$",
+       "mistake": "partial_dist"
+      },
+      {
+       "text": "$x = 17$",
+       "mistake": "mult_instead"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $2 / (x − 1) = 3 / (x + 4)$",
+     "choices": [
+      {
+       "text": "$x = 11$",
+       "correct": true
+      },
+      {
+       "text": "$x = −11$",
+       "mistake": "lost_sign_move"
+      },
+      {
+       "text": "$x = 5$",
+       "mistake": "partial_dist"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $3 / x − 1 / (2x) = 5/4$",
+     "choices": [
+      {
+       "text": "$x = 2$",
+       "correct": true
+      },
+      {
+       "text": "$x = 8/15$",
+       "mistake": "add_denoms"
+      },
+      {
+       "text": "$x = 1/2$",
+       "mistake": "inverse"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "מהו המכנה המשותף הפשוט ביותר של המשוואה $2 / (x² − 9) + 1 / (x + 3) = 1 / (x − 3)$?",
+     "choices": [
+      {
+       "text": "$(x − 3)(x + 3)$",
+       "correct": true
+      },
+      {
+       "text": "$(x² − 9)(x + 3)(x − 3)$",
+       "mistake": "bk_lcd_not_simplest"
+      },
+      {
+       "text": "$x − 3$",
+       "mistake": "bk_lcd_not_common"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $(x + 2) / x = 3 / (x − 2)$",
+     "choices": [
+      {
+       "text": "$x = 4$ או $x = −1$",
+       "correct": true
+      },
+      {
+       "text": "$x = 4$",
+       "mistake": "valid_root_dropped"
+      },
+      {
+       "text": "$x = −4$ או $x = 1$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $2 / (x − 1) − 3 / (x + 1) = 1$",
+     "choices": [
+      {
+       "text": "$x = −3$ או $x = 2$",
+       "correct": true
+      },
+      {
+       "text": "$x = 3$ או $x = −2$",
+       "mistake": "zero_root_sign"
+      },
+      {
+       "text": "$x = 2$",
+       "mistake": "valid_root_dropped"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "נתון: $(3x + 6) / (5x) = 2$. בלי לחשב את $x$, מה הערך של $10x / (x + 2)$?",
+     "choices": [
+      {
+       "text": "$3$",
+       "correct": true
+      },
+      {
+       "text": "$1/3$",
+       "mistake": "bk_given_value"
+      },
+      {
+       "text": "$6/7$",
+       "mistake": "other_quantity"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -13736,6 +17992,126 @@
        "mistake": "zero_root_sign"
       }
      ]
+    },
+    {
+     "question": "פתרו: $(3x − 12) / (x − 4) = 3$",
+     "choices": [
+      {
+       "text": "כל מספר פרט ל־$4$",
+       "correct": true
+      },
+      {
+       "text": "$x = 4$",
+       "mistake": "excluded_root"
+      },
+      {
+       "text": "אין פתרון",
+       "mistake": "bk_identity"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $(12 − 3x) / (x − 4) = 3$",
+     "choices": [
+      {
+       "text": "אין פתרון",
+       "correct": true
+      },
+      {
+       "text": "$x = 4$",
+       "mistake": "excluded_root"
+      },
+      {
+       "text": "כל מספר פרט ל־$4$",
+       "mistake": "opposite_factor"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $(x² + 4x) / (x² − 16) = 0$",
+     "choices": [
+      {
+       "text": "$x = 0$",
+       "correct": true
+      },
+      {
+       "text": "$x = 0$ או $x = −4$",
+       "mistake": "excluded_root"
+      },
+      {
+       "text": "$x = 0$ או $x = 4$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $x / (x − 2) + 4 / (x + 2) = 8 / (x² − 4)$",
+     "choices": [
+      {
+       "text": "$x = −8$",
+       "correct": true
+      },
+      {
+       "text": "$x = −8$ או $x = 2$",
+       "mistake": "excluded_root"
+      },
+      {
+       "text": "$x = 8$",
+       "mistake": "zero_root_sign"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "פתרו: $2 / x + 3 / (x − 3) = 9 / (x² − 3x)$",
+     "choices": [
+      {
+       "text": "אין פתרון",
+       "correct": true
+      },
+      {
+       "text": "$x = 3$",
+       "mistake": "excluded_root"
+      },
+      {
+       "text": "$x = 2.4$",
+       "mistake": "partial_dist"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
+    },
+    {
+     "question": "איזה ביטוי צריך לכתוב במכנה כדי שפתרון המשוואה $(10x² + 15) / (…) = 5$ יהיה כל המספרים?",
+     "choices": [
+      {
+       "text": "$2x² + 3$",
+       "correct": true
+      },
+      {
+       "text": "$50x² + 75$",
+       "mistake": "mult_instead"
+      },
+      {
+       "text": "$2x² + 15$",
+       "mistake": "divide_each"
+      }
+     ],
+     "book": {
+      "unit": 22
+     }
     }
    ]
   },
@@ -23803,6 +28179,131 @@
    "name": "התאמת הקודקודים",
    "tip": "ב־$△ABC ∼ △DEF$ הסדר קובע את ההתאמה: $A ↔ D$, $B ↔ E$, $C ↔ F$, ולכן $AB ↔ DE$.",
    "back": null
+  },
+  "bk_order_ops": {
+   "name": "סדר פעולות החשבון",
+   "tip": "כפל קודם לחיסור: $a − 6(a + 6) = a − 6a − 36$. זה לא $(a − 6)(a + 6)$.",
+   "back": "t_simplify"
+  },
+  "bk_const_diff": {
+   "name": "ההפרש הוא מספר קבוע",
+   "tip": "פשטו את ההפרש בין שני הביטויים. אם נשאר מספר בלבד, אותו ביטוי גדול יותר לכל ערך של $a$.",
+   "back": "t_simplify"
+  },
+  "bk_side_area": {
+   "name": "צלע לעומת שטח",
+   "tip": "הריבוע שנגזר שטחו $3² = 9$, אבל צלעו $3$: $x² − 3² = (x + 3)(x − 3)$.",
+   "back": "t_formulas"
+  },
+  "bk_positive_sides": {
+   "name": "כל הצלעות חיוביות",
+   "tip": "אורך צלע חייב להיות חיובי: מ־$x − 7 > 0$ מקבלים $x > 7$, וזה התנאי החזק ביותר.",
+   "back": "t_area"
+  },
+  "bk_cube_formula": {
+   "name": "נוסחת החזקה השלישית",
+   "tip": "$(a + b)³ = a³ + 3a²b + 3ab² + b³$. מזהים את $a$ ואת $b$ לפי $a³$ ו־$b³$: $27 = 3³$, ולכן $b = 3$.",
+   "back": "t_factor_formula"
+  },
+  "bk_div_domain": {
+   "name": "תחום ההצבה בחילוק",
+   "tip": "בחילוק שברים גם המונה של השבר שמחלקים בו עובר למכנה (כופלים בהופכי), ולכן גם הוא אסור שיהיה $0$.",
+   "back": "r_domain"
+  },
+  "bk_lcd_not_simplest": {
+   "name": "מכנה משותף שאינו הפשוט ביותר",
+   "tip": "מכפלת כל המכנים היא מכנה משותף, אבל לא הפשוט ביותר. מפרקים כל מכנה לגורמים ולוקחים כל גורם פעם אחת: $x² − 9 = (x − 3)(x + 3)$.",
+   "back": "r_solve"
+  },
+  "bk_lcd_not_common": {
+   "name": "המכנה אינו משותף לכולם",
+   "tip": "המכנה המשותף צריך להתחלק בכל אחד מהמכנים. בדקו כל מכנה אחרי פירוק לגורמים.",
+   "back": "r_solve"
+  },
+  "bk_given_value": {
+   "name": "שימוש בערך הנתון",
+   "tip": "כותבים את הביטוי המבוקש בעזרת הנתון: אם $(x + 2) / x = 10/3$, אז $x / (x + 2) = 3/10$. שימו לב איזה ביטוי הפוך לאיזה ובאיזה מספר כופלים.",
+   "back": "r_solve"
+  },
+  "bk_identity": {
+   "name": "כל המספרים בתחום הם פתרון",
+   "tip": "אם אחרי הצמצום מתקבל שוויון שנכון תמיד, כמו $3 = 3$, כל מספר בתחום ההצבה הוא פתרון. רק הערכים שמאפסים את המכנה נפסלים.",
+   "back": "r_excluded"
+  },
+  "bk_width": {
+   "name": "מה קובע את רוחב הפרבולה",
+   "tip": "ככל ש־$|a|$ גדול יותר הפרבולה צרה (״מכווצת״) יותר, וככל ש־$|a|$ קרוב ל־$0$ היא רחבה יותר. הסימן של $a$ קובע רק את הכיוון: $−5x²$ צרה מ־$3x²$.",
+   "back": "q_parabola"
+  },
+  "bk_linear_rate": {
+   "name": "קצב השינוי של פרבולה אינו אחיד",
+   "tip": "ב־$ax²$ כשמכפילים את $x$ פי $2$, הערך גדל פי $4$: $a · (2x)² = 4 · ax²$. רק בפונקציה קווית הערך גדל באותו יחס.",
+   "back": "q_parabola"
+  },
+  "bk_neg_m": {
+   "name": "ישר מתחת לציר $x$ יכול לחתוך",
+   "tip": "המספר השלילי מבטל פתרונות רק ב־$x² = m$. בפרבולה אחרת בודקים אם הישר $y = m$ פוגש את הגרף: פרבולה שפתוחה כלפי מטה פוגשת כל ישר שמתחת לקודקוד שלה בשתי נקודות.",
+   "back": "q_props"
+  },
+  "bk_axis0": {
+   "name": "ציר הסימטריה אינו תמיד ציר $y$",
+   "tip": "בפרבולה $(x − b)²$ ציר הסימטריה הוא $x = b$. הנקודה הסימטרית נמצאת באותו מרחק ממנו בצד השני: מ־$−1$ עד $3$ יש $4$, ולכן $3 + 4 = 7$.",
+   "back": "q_hshift"
+  },
+  "bk_axis_as_zero": {
+   "name": "ציר הסימטריה אינו נקודת אפס",
+   "tip": "ציר הסימטריה עובר באמצע בין שתי נקודות האפס. אם אחת מהן $(0, 0)$ והציר $x = 4$, השנייה היא $(8, 0)$.",
+   "back": "q_fform"
+  },
+  "bk_family_a": {
+   "name": "כופלים את כל הפונקציה",
+   "tip": "לפונקציות $y = a · x(x + 5)$ אותן נקודות אפס לכל $a ≠ 0$: כופלים באותו מספר גם את $x²$ וגם את $x$.",
+   "back": "q_fform"
+  },
+  "bk_lost_a": {
+   "name": "המקדם $a$ נעלם",
+   "tip": "אחרי הוצאת $a$ כגורם משותף הוא נשאר לפני הסוגריים: $3x² − 6x − 24 = 3(x² − 2x − 8) = 3(x − 4)(x + 2)$.",
+   "back": "q_fform"
+  },
+  "bk_disc_4ac": {
+   "name": "שכחתם את $4ac$",
+   "tip": "פתרון אחד בלבד (נקודת אפס אחת) כאשר $b² − 4ac = 0$. אל תשכחו את $4ac$: ב־$x² + bx + 16 = 0$ מקבלים $b² − 4 · 1 · 16 = 0$, כלומר $b² = 64$.",
+   "back": "q_formula"
+  },
+  "bk_bisect_mid": {
+   "name": "חוצה זווית אינו חוצה את הצלע",
+   "tip": "חוצה הזווית $∢A$ יוצר עם הצלע $DC$ משולש שווה שוקיים: $DM = AD$. הנקודה $M$ אינה בהכרח אמצע $DC$.",
+   "back": "g_def"
+  },
+  "bk_special_case": {
+   "name": "מקרים פרטיים של מקבילית",
+   "tip": "טענה על „כל מקבילית“ צריכה להתקיים גם במלבן, במעוין ובריבוע, כי גם הם מקביליות.",
+   "back": "g_def"
+  },
+  "bk_through_center": {
+   "name": "קטע דרך מפגש האלכסונים",
+   "tip": "קטע שעובר דרך מפגש האלכסונים $O$ ומסתיים בצלעות נגדיות נחצה ב־$O$: המשולשים $AOE$ ו־$COF$ חופפים (ז.צ.ז).",
+   "back": "g_diag"
+  },
+  "bk_circular": {
+   "name": "נימוק שעוד לא הוכח",
+   "tip": "בהוכחה משתמשים רק בנתונים ובמה שכבר הוכח. אי אפשר לנמק בעזרת המסקנה עצמה או בעזרת שוויון שלא ידוע עדיין.",
+   "back": "g_converse"
+  },
+  "bk_diag_split": {
+   "name": "האלכסון מחלק לשני משולשים חופפים",
+   "tip": "כל אלכסון מחלק את המקבילית לשני משולשים חופפים (צ.צ.צ), כי הצלעות הנגדיות שוות והאלכסון משותף.",
+   "back": "g_diag"
+  },
+  "bk_diag_angle": {
+   "name": "האלכסון אינו חוצה זווית",
+   "tip": "במקבילית כללית האלכסון אינו חוצה את זוויות המקבילית. בחפיפה משווים רק זוויות מתאימות לפי סדר הקודקודים.",
+   "back": "g_diag"
+  },
+  "bk_three_options": {
+   "name": "שלוש אפשרויות לקודקוד הרביעי",
+   "tip": "כשנתונים שלושה קודקודים בלי סדר, כל אחד מהם יכול להיות מול הקודקוד החסר: $A + C − B$, $A + B − C$ או $B + C − A$. לכן יש שלוש מקביליות.",
+   "back": "g_axes"
   }
  }
 }

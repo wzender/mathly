@@ -29,9 +29,9 @@ def _round(x: float) -> int:
 class _Picker:
     """Takes questions skill by skill: medium and hard only (easy ones only when nothing else is left), `hard_share` of them hard, spread
     over the test. Questions the student had less often come first whatever their level (a retake gets new questions while there are),
-    then the wanted level; each pool is already least-used first, ties random."""
-    def __init__(self, pools: dict[str, list[str]], n: int, hard_share: float, used: dict[str, int]):
-        self.pools, self.n, self.hard_target, self.used = pools, n, _round(n * hard_share), used
+    then a question written after the book (`preferred`), then the wanted level; each pool is already least-used first, ties random."""
+    def __init__(self, pools: dict[str, list[str]], n: int, hard_share: float, used: dict[str, int], preferred: frozenset[str] = frozenset()):
+        self.pools, self.n, self.hard_target, self.used, self.preferred = pools, n, _round(n * hard_share), used, preferred
         self.taken: list[dict] = []
         self.seen: set[str] = set()
         self.hard = 0
@@ -42,10 +42,10 @@ class _Picker:
         rank = {lv: i for i, lv in enumerate([HARD, MEDIUM] if want_hard else [MEDIUM, HARD])}
         if self.allow_easy:
             rank[EASY] = 2
-        free = [(self.used.get(k, 0), rank[level(k)], i, k) for i, k in enumerate(self.pools[skill_id]) if k not in self.seen and level(k) in rank]
+        free = [(self.used.get(k, 0), k not in self.preferred, rank[level(k)], i, k) for i, k in enumerate(self.pools[skill_id]) if k not in self.seen and level(k) in rank]
         if not free:
             return False
-        key = min(free)[3]
+        key = min(free)[-1]
         self.seen.add(key)
         self.taken.append({"skill_id": skill_id, "key": key})
         self.hard += level(key) == HARD
@@ -86,7 +86,7 @@ def draw(bank, lessons: list[str], states: dict[str, str], n: int, *, share: flo
     weak = [i for i in started if states.get(i) == "learning" or i in weak_before]
     other = [i for i in started if i not in weak]
     pools = {i: sorted(bank.question_keys(i), key=lambda key: (used.get(key, 0), rng.random())) for i in started}
-    pick = _Picker(pools, n, hard_share, used)
+    pick = _Picker(pools, n, hard_share, used, getattr(bank, "book_keys", frozenset()))
     shuffled_weak = rng.sample(weak, len(weak))
     for skill_id in shuffled_weak[:_round(n * share)]:
         pick.take(skill_id)
@@ -103,7 +103,7 @@ def draw_focus(bank, weak: list[str], n: int = FOCUS_SIZE, used: dict[str, int] 
     first), medium and hard only as in draw."""
     used, rng = used or {}, rng or random.Random()
     pools = {i: sorted(bank.question_keys(i), key=lambda key: (used.get(key, 0), rng.random())) for i in weak if bank.question_keys(i)}
-    pick = _Picker(pools, n, hard_share, used)
+    pick = _Picker(pools, n, hard_share, used, getattr(bank, "book_keys", frozenset()))
     pick.fill([rng.sample(list(pools), len(pools))])
     taken = pick.taken
     rng.shuffle(taken)
