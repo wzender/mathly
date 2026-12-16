@@ -108,6 +108,20 @@ def test_from_the_banks_written_quiz_only_for_a_class_lesson_that_has_one(world,
     assert give(world, kind="quiz").status_code == 422
 
 
+def test_the_parallelogram_proofs_worksheet_is_given_like_a_written_quiz_with_its_title_and_book_references(world):
+    world.store.update_class(world.a["id"], lessons=["g"])                                     # the class studies the parallelogram
+    listed = world.get("/api/teaching/assignments", headers=auth(TEACHER)).json()
+    g = next(l for c in listed if c["class"]["id"] == world.a["id"] for l in c["class"]["lessons"] if l["id"] == "g")
+    assert g["has_quiz"] and g["quiz_title"].startswith("דף עבודה: הוכחות במקבילית") and g["quiz_size"] == 13
+    got = give(world, kind="quiz", quiz_lesson="g", title="הוכחות במקבילית")
+    assert got.status_code == 201
+    mine = world.get(f"/api/assignments/{got.json()['id']}", headers=auth(KID)).json()
+    sheet = mine["quiz"]
+    assert sheet["title"].startswith("דף עבודה") and sheet["points"] == 100 and len(sheet["questions"]) == 13
+    assert sheet["questions"][0]["book"] == {"title": "בני גורן הנדסה ב׳", "pages": "81", "exercise": "6א"}
+    assert {q["book"]["exercise"] for q in sheet["questions"]} >= {"9", "10", "12", "15", "17", "18", "26", "27", "28"}
+
+
 def test_an_exercise_test_of_a_test_of_the_class_can_be_sent_as_an_assignment(world):
     test = world.store.create_test(world.a["id"], clock.school_day() + 10 * DAY, [world.quiz_lesson], TEACHER, created_at=clock.now())
     other = world.store.create_test(world.b["id"], clock.school_day() + 10 * DAY, [world.other_quiz], OTHER_TEACHER, created_at=clock.now())

@@ -262,7 +262,180 @@
    "when": "דצמבר–ינואר",
    "from": [
     "z"
-   ]
+   ],
+   "quiz": {
+    "title": "דף עבודה: הוכחות במקבילית (בני גורן)",
+    "minutes": 90,
+    "questions": [
+     {
+      "points": 7,
+      "question": "במרובע $ABCD$ נתון $∢A + ∢D = 180°$ ו־$∢B + ∢C = 180°$.\nא. הוכיחו ש־$AB ∥ DC$.\nב. האם המרובע בהכרח מקבילית? אם כן הוכיחו, אם לא תנו דוגמה נגדית.",
+      "skills": [
+       "g_converse"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "81",
+       "exercise": "6א"
+      }
+     },
+     {
+      "points": 7,
+      "question": "במקבילית $ABCD$ הנקודה $F$ על המשך הצלע $AD$, והקטע $BF$ חותך את $DC$ בנקודה $E$. נתון $AB = 11$, $DF = 4$, $EC = 7$.\nא. הוכיחו ש־$BE$ חוצה את $∢B$.\nב. חשבו את היקף המקבילית.",
+      "figure": "A=0,0; B=11,0; C=13,6.71; D=2,6.71; F=3.14,10.54@n; E=6,6.71@ne; poly A B C D; line B F; dash D F; len A B 11; len E C 7",
+      "skills": [
+       "g_def"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "81",
+       "exercise": "8א"
+      }
+     },
+     {
+      "points": 7,
+      "question": "במקבילית $ABCD$ הנקודה $E$ על $AB$ והנקודה $F$ על $DC$. נתון $∢A_1 = ∢C_1$ ($∢DAF = ∢BCE$). הוכיחו שהמרובע $AECF$ הוא מקבילית.",
+      "figure": "D=0,0; C=9,0; A=2,4@nw; B=11,4@ne; E=6,4@n; F=5,0@s; poly A B C D; line A F; line C E; ang D A F 1; ang B C E 1",
+      "skills": [
+       "g_converse"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "81",
+       "exercise": "9"
+      }
+     },
+     {
+      "points": 7,
+      "question": "במקבילית $ABCD$ נתון $BC < AB$. הוכיחו ש־$∢C_1 < ∢C_2$, כלומר $∢DCA < ∢ACB$.",
+      "figure": "D=0,0; C=10,0@se; A=3,4@nw; B=13,4@ne; poly A B C D; line A C; ang D C A 1; ang A C B 2",
+      "skills": [
+       "g_def"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "81",
+       "exercise": "10"
+      }
+     },
+     {
+      "points": 7,
+      "question": "במקבילית $ABCD$ הנקודה $E$ על הצלע $DC$, ו־$AE = BC$. הוכיחו ש־$∢A_1 = ∢A_2$ ($∢A_1$ היא הזווית החיצונית למקבילית בין המשך $DA$ ל־$AB$, ו־$∢A_2 = ∢BAE$).",
+      "figure": "D=0,0; C=10,0; A=3,4@w; B=13,4; E=6,0@s; _X=4.5,6; poly A B C D; line A E; line A _X; ang _X A B 1; ang B A E 2",
+      "skills": [
+       "g_def"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "81",
+       "exercise": "12"
+      }
+     },
+     {
+      "points": 7,
+      "question": "המרובע $ABCD$ מקבילית. $E$ ו־$F$ הן אמצעי הצלעות $AB$ ו־$BC$. המשך $EF$ פוגש את המשך $DA$ ב־$K$ ואת המשך $DC$ ב־$L$.\nא. הוכיחו: $KE = EF = FL$.\nב. היקף המקבילית $60$ ס״מ. חשבו את $DK + DL$.",
+      "figure": "D=0,0; C=8,0; A=2,6@w; B=10,6; E=6,6@n; F=9,3@e; K=3,9@n; L=12,0@s; poly A B C D; line K L; dash A K; dash C L; tick A E 1; tick E B 1; tick B F 2; tick F C 2",
+      "skills": [
+       "g_def"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "82",
+       "exercise": "14א"
+      }
+     },
+     {
+      "points": 7,
+      "question": "המרובע $ABCD$ מקבילית. $E$ על המשך $AB$ ו־$F$ על המשך $DC$.\nא. הסבירו מדוע אי אפשר להוכיח, בלי נתון נוסף, ש־$AECF$ מקבילית.\nב. נתון $∢E = ∢F$. הוכיחו ש־$AECF$ מקבילית.",
+      "figure": "F=-3,0@s; D=0,0@s; C=6,0@s; A=1.5,4@n; B=7.5,4@n; E=10.5,4@n; poly A B C D; dash B E; dash F D; line A F; line C E",
+      "skills": [
+       "g_converse"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "82",
+       "exercise": "15"
+      }
+     },
+     {
+      "points": 7,
+      "question": "במקבילית $ABCD$ האלכסונים נחתכים ב־$O$. $E$ על המשך $AD$, ונתון $DE ⊥ BE$. הוכיחו שהמשולש $DOE$ שווה שוקיים.\n(הדרכה: התיכון ליתר במשולש ישר זווית.)",
+      "figure": "D=0,0; C=6,0; A=1.5,4@w; B=7.5,4@e; E=2.24,5.97@n; O=3.75,2@s; poly A B C D; line A C; line B D; dash A E; line B E; line E O; right D E B",
+      "skills": [
+       "g_diag"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "82",
+       "exercise": "16"
+      }
+     },
+     {
+      "points": 7,
+      "question": "במקבילית $ABCD$ הנקודה $O$ על האלכסון $AC$, $E$ על $AB$ ו־$F$ על $DC$, ו־$EO = FO$.\nא. הוכיחו ש־$O$ היא נקודת המפגש של אלכסוני המקבילית.\nב. הוכיחו שהמרובע $AECF$ מקבילית.",
+      "figure": "D=0,0; C=10,0; A=2,5@nw; B=12,5@ne; O=6,2.5@e; E=8,5@n; F=4,0@s; poly A B C D; line A C; line E F; line A F; line E C; dot O; tick E O 1; tick O F 1",
+      "skills": [
+       "g_diag",
+       "g_converse"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "82",
+       "exercise": "17"
+      }
+     },
+     {
+      "points": 7,
+      "question": "על המשכי הצלעות של מקבילית $ABCD$ הקצו קטעים: $E$ על המשך $DA$ ו־$H$ על המשך $AD$, $F$ על המשך $CB$ ו־$G$ על המשך $BC$, כך ש־$AE = CG$ ו־$BF = DH$. הוכיחו שהמרובע $EFGH$ מקבילית.",
+      "figure": "D=0,0@w; C=6,0@e; A=1,3@w; B=7,3@e; E=1.5,4.5@nw; H=-0.7,-2.1@sw; F=7.7,5.1@ne; G=5.5,-1.5@se; poly A B C D; poly E F G H; dash A E; dash D H; dash B F; dash C G",
+      "skills": [
+       "g_converse"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "82",
+       "exercise": "18"
+      }
+     },
+     {
+      "points": 10,
+      "question": "במקבילית $ABCD$ האלכסונים $AC$ ו־$BD$ נחתכים בנקודה $O$.\nא. נתון $AB > BC$. הוכיחו: $∢AOB > ∢BOC$.\nב. (הטענה ההפוכה) נתון $∢AOB > ∢BOC$. הוכיחו: $AB > BC$.",
+      "skills": [
+       "g_diag"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "84",
+       "exercise": "26"
+      }
+     },
+     {
+      "points": 10,
+      "question": "המרובע $ABCD$ מקבילית. $E$ על המשך הצלע $AB$ כך ש־$AE = AB$, ו־$F$ על המשך הצלע $BC$ כך ש־$CF = CB$. הוכיחו שהנקודות $E$, $D$ ו־$F$ נמצאות על ישר אחד.",
+      "figure": "E=-3,3@w; A=1,3@n; B=5,3@n; C=4,0@e; D=0,0@sw; F=3,-3@s; poly A B C D; dash E A; dash C F; tick E A 1; tick A B 1; tick C F 2; tick C B 2",
+      "skills": [
+       "g_converse"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "84",
+       "exercise": "27"
+      }
+     },
+     {
+      "points": 10,
+      "question": "דרך אחד הקודקודים של מקבילית עובר ישר שלא חותך את המקבילית בנקודה נוספת. הוכיחו: סכום המרחקים מהישר של שני הקודקודים הסמוכים לקודקוד זה שווה למרחק מהישר של הקודקוד הנגדי לו.\n(הדרכה: אפשר להעביר דרך מרכז המקבילית ישר המקביל לישר הנתון.)",
+      "skills": [
+       "g_diag"
+      ],
+      "book": {
+       "title": "בני גורן הנדסה ב׳",
+       "pages": "84",
+       "exercise": "28"
+      }
+     }
+    ]
+   }
   },
   {
    "id": "r",
