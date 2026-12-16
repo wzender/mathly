@@ -810,3 +810,38 @@ def test_a_practice_test_on_the_books_units_shows_each_questions_unit(browser, b
         page.wait_for_selector("#qz-q")
         assert page.inner_text("#qz-q .book-ref") in ("📘 בספר: יחידה 19", "📘 בספר: יחידה 20", "📘 בני גורן הנדסה ב׳, עמ׳ 80–84") or page.inner_text("#qz-q .book-ref").startswith("📘 בני גורן הנדסה ב׳, עמ׳ 8")
         assert not page.errors
+
+
+def test_each_plan_day_has_a_proof_from_the_worksheet_beside_the_round_and_the_ai_checks_it(browser, bank):
+    from mathly2.tests.test_photoq_api import FakeAI
+    store = InMemoryStore()
+    klass = store.create_class("setup", "A", lessons=["g"], teacher_email=TEACHER)
+    store.add_member(klass["id"], KID)
+    app = create_app(Settings(), bank=only(bank, ["g"]), store=store, reviewer=FakeAI())
+    app.state.run_photoq = lambda target, app_, *args: target(app_, *args)
+    test = add_test(store, klass, ["g"], 9, set_days_ago=1)
+    skill, today = covered(bank, ["g"])[0], clock.school_day()
+    for i in range(10):
+        store.add_answer(KID_ID, skill, f"{skill}:t{i}", True, True, None, today)                 # today's round done, the proof not yet
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#home-today-proof")
+        step = page.inner_text("#home-today")
+        assert "סבב אחד + הוכחה" in step and "✓ סבב" in step and "הוכחה: עוד לא" in step
+        assert page.get_attribute("#home-today", "data-ok") is None
+        page.click("#home-ready")
+        page.wait_for_selector("#plan-steps")
+        assert page.locator("#plan-steps li .ps-proof").count() >= 1 and "הוכחה אחת מדף העבודה" in page.inner_text(".plan-how")
+        page.click("#plan-steps li >> nth=0 >> .ps-proof")                                      # today's proof from the plan
+        page.wait_for_url("**/#/photoq/*")
+        page.wait_for_selector("text=הוכחה יומית למבחן")
+        made = [r for r in store.photo_questions_of(KID_ID)]
+        assert len(made) == 1 and made[0]["review"]["daily"]["day"] == today.isoformat()
+        assert "📘 בני גורן הנדסה ב׳, עמ׳ 81, תרגיל 6א" in page.inner_text("#pq-q") and page.locator(".pq-proof, table").count() >= 1 and not page.errors
+    store.save_photo_question(made[0]["id"], state="checked", grade=90)
+    with running(app) as url:
+        page = sign_in(browser, url)
+        to_home(page)
+        page.wait_for_selector("#home-today[data-ok]")
+        assert "✓ היום בתוכנית בוצע" in page.inner_text("#home-today")
