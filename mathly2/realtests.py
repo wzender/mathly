@@ -302,6 +302,7 @@ def card(request: Request, user_id: str | None, test: dict, today: date, with_ga
     return {"id": test["id"], "date": test["date"].isoformat(), "days_left": days_left, "note": test["note"], "subject_id": test.get("subject_id", "math"),
             "personal": bool(test.get("owner_id")),                    # added by the student (from a message of the teacher's), not by Mathly's teacher
             "plan": plan_rows(request, user_id, test),                 # the days the teacher set a practice test or a simulation
+            "proofs": proofs_state(request, user_id, test),            # the daily proof of each day (with the round), when the test has proofs
             "lessons": [{"id": i, "name": n} for i, n in zip(test["lessons"], lesson_names(request, test["lessons"]))],
             "questions": test["questions"], "minutes": test["minutes"], "readiness": readiness_for(facts), "forecast": _with_stars(request, user_id, test, forecast_for(request, user_id, facts, today), today),
             "practice": {"balanced": {"number": exam.BALANCED, "size": test["questions"], "open": open_of(by_mode["balanced"])},
@@ -313,6 +314,72 @@ def card(request: Request, user_id: str | None, test: dict, today: date, with_ga
             "simulation": {"open": open_of(facts["simulations"]), "taken": sum(1 for r in facts["done"] if r["kind"] == "simulation"),
                            "best": readiness_for(facts)["simulation_best"]},
             "trail": trail[::-1], **({"gains": gains(request, user_id, facts, forecast_for(request, user_id, facts, today), today)} if with_gains else {})}
+
+
+# ---- the daily proof: one a day of the plan, beside the round, solved in a claim/reason table and checked by the AI (photoq.py) ----
+
+PROOFS_FROM = date(2026, 12, 16)             # the day the daily proofs began: a day before it is done by its round alone
+
+
+def proof_pool(bank, test: dict) -> list[tuple[str, dict]]:
+    """The proofs a test's daily proof is taken from, in order: the questions (with a reference answer) of its lessons' worksheets (a
+    lesson's `quiz` with a title, like the parallelogram's Beni Goren proofs), each keyed "<lesson>:<number>"."""
+    units = {u["id"]: u for u in bank.data["units"]}
+    out = []
+    for lesson in test["lessons"]:
+        sheet = (units.get(lesson) or {}).get("quiz") or {}
+        if sheet.get("title"):
+            out += [(f"{lesson}:{n}", q) for n, q in enumerate(sheet.get("questions", []), 1) if q.get("answer")]
+    return out
+
+
+def _daily_of(rows: list[dict], test: dict) -> list[dict]:
+    tid = str(test["id"])
+    return [r for r in rows if isinstance(r.get("review"), dict) and (r["review"].get("daily") or {}).get("test") == tid]
+
+
+def proofs_state(request: Request, user_id: str | None, test: dict) -> dict | None:
+    """{"pool": how many proofs, "from": the first day with one, "days": {day: {id, state, grade}}}, or None for a test without proofs."""
+    pool = proof_pool(request.app.state.bank, test)
+    if not pool:
+        return None
+    rows = _daily_of(reads.of(request).photo_questions_of(user_id), test) if user_id else []
+    return {"pool": len(pool), "from": PROOFS_FROM.isoformat(),
+            "days": {r["review"]["daily"]["day"]: {"id": r["id"], "state": r["state"], "grade": r["grade"]} for r in rows}}
+
+
+class ProofDay(BaseModel):
+    day: Day
+
+
+@router.post("/tests/{test_id}/daily-proof")
+def daily_proof(test_id: int, body: ProofDay, request: Request, user: dict = Depends(learner)) -> dict:
+    """The proof of a day of the test's plan (any day before the test, so a missed day can be made up and a coming one done early): the one
+    already made for that day, else the next proof of the pool not done yet, as a photographed question ready for its table (photoq.py)."""
+    from . import photoq
+    test = _student_test(request, user, test_id)
+    if body.day >= test["date"]:
+        raise HTTPException(422, "אין הוכחה ביום המבחן או אחריו")
+    pool = proof_pool(request.app.state.bank, test)
+    if not pool:
+        raise HTTPException(404, "אין הוכחות למבחן הזה")
+    if photoq.reviewer(request) is None:
+        raise HTTPException(503, photoq.REASONS["no_ai"])
+    store = request.app.state.store
+    rows = _daily_of(store.photo_questions_of(user["id"]), test)
+    same = next((r for r in rows if r["review"]["daily"]["day"] == body.day.isoformat()), None)
+    if same:
+        return {"id": same["id"], "made": False}
+    used = {r["review"]["daily"]["key"] for r in rows}
+    key, q = next(((k, q) for k, q in pool if k not in used), (None, None))
+    if key is None:
+        raise HTTPException(409, "עשיתם כבר את כל ההוכחות של המבחן הזה 🎉")
+    skill = (q.get("skills") or [None])[0]
+    row = store.create_photo_question(user["id"], clock.now(), class_id=test["class_id"], subject_id=test.get("subject_id", "math"), state="ready",
+                                      question=q["question"], answer=q["answer"], steps=q.get("steps") or [], suggested_skill=skill, skill_id=skill,
+                                      review={"layout": "proof", "figure": q.get("figure"),
+                                              "daily": {"test": str(test["id"]), "day": body.day.isoformat(), "key": key, "book": q.get("book")}})
+    return {"id": row["id"], "made": True}
 
 
 # ---- the teacher: set, change, remove, and see who took the simulation ----
@@ -477,7 +544,7 @@ def home(request: Request, user: dict = Depends(learner), subject: str = Query("
     from . import rounds
     from .skills import RECENT, behind_lessons, catch_ups, lesson_map, subject_param, today_skill
     subject = subject_param(request, user, subject)
-    here.prefetch(("tests_of_classes", class_ids, False, uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), ("daily_practice", [uid], today - timedelta(days=6)), *_student_reads(uid))       # the tests and the student's facts: one wait
+    here.prefetch(("tests_of_classes", class_ids, False, uid), ("recent_skills", uid, RECENT), ("attempts_of", uid, "quiz"), ("attempts_of", uid, rounds.KIND), ("curriculum",), ("daily_correct", uid), ("daily_practice", [uid], today - timedelta(days=6)), ("photo_questions_of", uid), *_student_reads(uid))       # the tests and the student's facts: one wait
     tests = [t for t in here.tests_of_classes(class_ids, False, uid) if t["date"] >= today and t.get("subject_id", "math") == subject]
     cards = [card(request, user["id"], t, today) for t in tests]
     next_id = _next_path_skill(request, user, subject)

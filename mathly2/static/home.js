@@ -2,7 +2,7 @@
 // curriculum has for today; (2) with a test 14 days away or closer, its readiness, which opens the test's plan with how far the student got
 // (plansheet.js). The rest moved: the stars and "איך מעלים את הציון" to the test's page (testcard.js), the week's investment to the grades
 // tab, the lessons' rounds and catch-ups to the העמקה tab (path.js). The helpers below are shared with those screens.
-import { swr } from "./api.js";
+import { api, swr } from "./api.js";
 import * as aiSheet from "./ai_sheet.js";
 import { esc, fmt } from "./math.js";
 import { backToSubjects, daysText, forSubject, shortDate, tabs } from "./ui.js";
@@ -350,13 +350,18 @@ export function planDays(test, now = todayIso()) {
   const st = test.forecast?.stars, log = Object.fromEntries((st?.daily || []).map(x => [x.day, x]));
   const tests = Object.fromEntries((test.plan || []).map(i => [i.day, i]));
   const lesson = st ? dailyPractice(test) : null;
+  const pf = test.proofs, made = pf ? Object.keys(pf.days).length : 0;
+  let left = pf ? pf.pool - made : 0;                                       // proofs not given yet: a day without one needs one while any is left
   const start = [now, ...Object.keys(log), ...Object.keys(tests)].sort()[0], end = addDays(test.date, -1), rows = [];
   for (let day = start; day <= end; day = addDays(day, 1)) {
     const rounds = phaseOf(daysBetween(day, test.date)).rounds, t = tests[day];
     if (t) rows.push({ day, kind: t.kind, title: t.title, done: !!t.done });
     else if (lesson) {
-      const x = log[day];
-      rows.push({ day, kind: "daily", title: `תרגול למבחן: ${roundsText(rounds)}`, done: !!x?.ok, need: rounds * 10, answers: x?.done ?? 0, lesson });
+      const x = log[day], proof = pf?.days[day] || null;
+      const proofNeeded = !!pf && day >= pf.from && (!!proof || left-- > 0);
+      const proofOk = !proofNeeded || proof?.state === "checked";
+      rows.push({ day, kind: "daily", title: `תרגול למבחן: ${roundsText(rounds)}${proofNeeded ? " + הוכחה" : ""}`, done: !!x?.ok && proofOk,
+        roundsOk: !!x?.ok, need: rounds * 10, answers: x?.done ?? 0, lesson, proof, proofNeeded, proofOk });
     }
   }
   return rows.map(x => ({ ...x, state: x.done ? "done" : x.day === now ? "today" : x.day < now ? "missed" : "coming" }));
@@ -366,11 +371,32 @@ export function planDays(test, now = todayIso()) {
 export const stepHref = (test, step) => step.kind === "simulation" ? `#/sim/${test.id}${test.simulation?.open ? `/${esc(test.simulation.open)}` : ""}`
   : step.kind === "practice" ? `#/test/${test.id}/practice` : roundHref(step.lesson.id);
 
+/** The day's proof (realtests.daily_proof): made (or the one already made) on the server, then solved in its claim/reason table (photoq.js). */
+export async function openProof(test, day, button) {
+  if (button) button.disabled = true;
+  try {
+    const { id } = await api(`/api/tests/${test.id}/daily-proof`, { method: "POST", body: { day } });
+    location.hash = `#/photoq/${id}`;
+  } catch (e) {
+    if (button) { button.disabled = false; button.title = e.message; }
+    alert(e.message);
+  }
+}
+
+/** A daily row's proof, in words: its grade when checked, else that it waits. */
+export const proofText = x => !x.proofNeeded ? "" : x.proof?.state === "checked" ? `✍️ הוכחה ✓ ${x.proof.grade ?? ""}`.trim() : "✍️ הוכחה: עוד לא";
+
 /** Under the readiness: today's step of the plan, straight to it, or that it is done. */
 function todayRow(test, step) {
   if (!step) return "";
   const what = step.kind === "daily" ? `${step.title}` : step.title;
   if (step.done) return `<p class="daily-row ok" id="home-today" data-kind="${step.kind}" data-ok="1">✓ היום בתוכנית בוצע: ${what}</p>`;
+  if (step.kind === "daily" && step.proofNeeded) {                // two parts today: the round(s) and the proof, each with its own button
+    return `<div class="daily-row" id="home-today" data-kind="daily"><span aria-hidden="true">${PLAN_ICON.daily}</span>
+      <span class="grow"><b>👉 היום בתוכנית: ${what}</b><small>${fmt(step.lesson.name)} · ${Math.min(step.answers, step.need)}/${step.need} תשובות · ${proofText(step)}</small></span>
+      <span class="today-acts">${step.roundsOk ? `<span class="gaps-go ok" aria-label="הסבב בוצע">✓ סבב</span>` : `<a class="gaps-go" id="home-today-round" href="${stepHref(test, step)}">🎯 סבב</a>`}
+        ${step.proofOk ? `<span class="gaps-go ok" aria-label="ההוכחה נבדקה">✓ הוכחה</span>` : `<button type="button" class="gaps-go" id="home-today-proof" data-proof-day="${step.day}">✍️ הוכחה</button>`}</span></div>`;
+  }
   return `<a class="daily-row" id="home-today" href="${stepHref(test, step)}" data-kind="${step.kind}"><span aria-hidden="true">${PLAN_ICON[step.kind]}</span>
       <span class="grow"><b>👉 היום בתוכנית: ${what}</b>${step.kind === "daily" ? `<small>${fmt(step.lesson.name)} · ${Math.min(step.answers, step.need)}/${step.need} תשובות</small>` : ""}</span>
       <span class="gaps-go">להתחיל</span></a>`;
@@ -387,4 +413,6 @@ function draw(view, data, assignments) {
       ${readinessBlock(first)}
     </section>`);
   document.getElementById("home-ready")?.addEventListener("click", () => import("./plansheet.js").then(m => m.open(first)));
+  const proof = document.getElementById("home-today-proof");
+  proof?.addEventListener("click", () => openProof(first, proof.dataset.proofDay, proof));
 }

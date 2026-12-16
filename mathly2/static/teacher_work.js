@@ -8,7 +8,7 @@ import { isTouch, pictureUrl, prepare, sendPicture } from "./media.js";
 import { daysText, shortDate } from "./ui.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
-const SOURCES = [["pages", "קובץ, צילום או כתיבה על הלוח"], ["quiz", "בוחן כתוב מהמאגר"], ["exercise_test", "מבחן תרגול"]];
+const SOURCES = [["pages", "קובץ, צילום או כתיבה על הלוח"], ["quiz", "בוחן כתוב או דף עבודה מהמאגר"], ["exercise_test", "מבחן תרגול"]];
 
 function sourceFields(c) {
   const quizzes = c.lessons.filter(l => l.has_quiz);
@@ -17,8 +17,8 @@ function sourceFields(c) {
       <p class="actions"><label class="button file">🖼 קובץ<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden data-pages-file></label>
         ${isTouch() ? `<label class="button file">📷 צילום<input type="file" accept="image/*" capture="environment" hidden data-pages-camera></label>` : ""}
         <button type="button" data-pages-board>✎ כתיבה על הלוח</button></p></div>
-    <div class="source" data-source="quiz" hidden>${quizzes.length ? `<label>הבוחן הכתוב של השיעור<select name="quiz_lesson">${quizzes.map(l => `<option value="${esc(l.id)}">${fmt(l.name)}</option>`).join("")}</select></label>
-      <p class="muted">ארבע שאלות כתובות, 100 נקודות.</p>` : `<p class="muted">לשיעורים של הכיתה אין בוחן כתוב במאגר.</p>`}</div>
+    <div class="source" data-source="quiz" hidden>${quizzes.length ? `<label>הבוחן הכתוב של השיעור<select name="quiz_lesson">${quizzes.map(l => `<option value="${esc(l.id)}">${fmt(l.name)}${l.quiz_title ? ` · ${esc(l.quiz_title)}` : ""} (${l.quiz_size} שאלות)</option>`).join("")}</select></label>
+      <p class="muted">שאלות כתובות, 100 נקודות. התלמידים פותרים על הלוח או בצילום ומגישים.</p>` : `<p class="muted">לשיעורים של הכיתה אין בוחן כתוב במאגר.</p>`}</div>
     <div class="source" data-source="exercise_test" hidden>${c.tests.length ? `<label>המבחן<select name="test">${c.tests.map(t => `<option value="${t.id}">מבחן ב־${shortDate(t.date)}: ${t.lessons.map(fmt).join(", ")}</option>`).join("")}</select></label>
       <label>איזה מבחן תרגול<select name="exercise_number"><option value="1">מבחן תרגול 1</option><option value="2">מבחן תרגול 2</option></select></label>` : `<p class="muted">עוד לא נקבע מבחן לכיתה (בלשונית מבחנים).</p>`}</div>`;
 }

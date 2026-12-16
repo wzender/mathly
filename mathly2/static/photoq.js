@@ -5,6 +5,7 @@
 import { api } from "./api.js";
 import { loadBoard } from "./exercise.js";
 import { esc, fmt } from "./math.js";
+import { figures } from "./figures.js";
 import { askFromComputer, stopComputer } from "./phone.js";
 import { pictureUrl, prepare, sendPicture } from "./media.js";
 import { hasWork, sendWork } from "./boardwork.js";
@@ -259,9 +260,9 @@ function draw() {
         <p>${fmt(d.review.feedback)}</p>${partsHtml(d.review.parts)}${d.review.tip ? `<p class="muted">💡 ${fmt(d.review.tip)}</p>` : ""}` : ""}
       <details><summary>הפתרון המלא</summary><ol>${(d.steps || []).map(s => `<li dir="auto">${fmt(s)}</li>`).join("")}</ol><p>תשובה: <b dir="auto" class="pq-lines">${fmt(d.answer || "")}</b></p></details>
       ${d.bank === "pending" ? `<p class="muted">📬 השאלה נשלחה למורה. אם יאשר/תאשר, היא תיכנס לשאלות של הכיתה.</p>` : d.bank === "approved" ? `<p class="muted">✓ השאלה נמצאת בשאלות של הכיתה.</p>` : ""}</section>` : "";
-  sheet(`${heading(d.from_bank ? "שאלה מהכיתה" : "שאלה מצולמת", !checked)}
+  sheet(`${heading(d.daily ? "✍️ הוכחה יומית למבחן" : d.from_bank ? "שאלה מהכיתה" : "שאלה מצולמת", !checked)}
     ${photo(d)}
-    <div class="mx-q" id="pq-q"><p class="ex-text pq-lines" dir="auto">${fmt(d.question)}</p>${skillPick(d, checked || checking)}
+    <div class="mx-q" id="pq-q"><p class="ex-text pq-lines" dir="auto">${fmt(d.question)}</p>${d.figure || d.daily ? figures({ figure: d.figure, book: d.daily?.book }) : ""}${d.daily ? "" : skillPick(d, checked || checking)}
       ${checked ? "" : d.layout === "proof" ? `<p class="muted">📝 כתבו את הפתרון בטבלה: טענה ונימוק בכל שורה. הלוח לשרטוט ולחישובי עזר (רשות).</p>`
         : `<p class="muted">✏️ פתרו בלוח, כמו במבחן. הבודק רואה את הדרך, לא רק את התשובה.</p>`}${box}</div>
     ${d.layout === "proof" ? tableHtml(d, checked || checking) : ""}

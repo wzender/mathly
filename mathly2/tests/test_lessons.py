@@ -10,7 +10,7 @@ def test_lessons_list_has_every_lesson_and_skill_but_no_questions():
     assert sum(len(lesson["skills"]) for lesson in lessons) == 96
     assert "questions" not in lessons[0]["skills"][0]
     assert lessons[0]["name"] == "טכניקה אלגברית 1"
-    assert sum(l["has_quiz"] for l in lessons) == 4
+    assert sum(l["has_quiz"] for l in lessons) == 5                        # the parallelogram's worksheet too
 
 
 def test_lessons_need_sign_in():

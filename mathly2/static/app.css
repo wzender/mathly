@@ -1213,6 +1213,12 @@ button.link { background: none; border: 0; padding: 0 4px; color: var(--accent);
   color: var(--text); background: color-mix(in srgb, var(--sky-accent) 12%, var(--surface)); border: 2px solid var(--sky-accent); }
 .daily-row .grow { display: flex; flex-direction: column; min-width: 0; }
 .daily-row small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.daily-row:has(.today-acts) { flex-wrap: wrap; }
+.daily-row:has(.today-acts) .grow { flex: 1 1 0; }
+.daily-row .today-acts { display: flex; gap: 8px; flex: 1 0 100%; }
+.daily-row .today-acts .gaps-go { flex: 1; font: inherit; font-weight: 800; cursor: pointer; text-decoration: none; color: inherit; border: 0; }
+.daily-row .today-acts .gaps-go.ok { opacity: .7; cursor: default; }
+.ps-proof { margin-inline-end: 6px; }
 .daily-row.ok { border-color: var(--ok, #6ee7a0); background: color-mix(in srgb, var(--ok, #6ee7a0) 10%, var(--surface)); font-weight: 600; }
 .plan-layer h4 { margin: 6px 0 4px; }
 .plan-how { margin: 6px 0; font-size: 13px; }

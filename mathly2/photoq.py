@@ -31,6 +31,7 @@ CHECKS = 3
 DIRECTION_CAP, FIRST_STEP_CAP, STEP_COST, FULL_CAP = 90, 75, 10, 40
 MESSAGES_A_QUESTION, MESSAGES_A_DAY = 15, 40
 REF = "pq:"                                   # board work's ref for a photographed question (boardwork.py)
+KEPT = ("layout", "proof", "page", "shared", "daily", "figure")   # what a check keeps of the review: a test's daily proof (realtests) has its figure
 KEY = "q"
 REASONS = {"unreadable": "לא הצלחנו לקרוא שאלה בתמונה. צלמו שוב: שאלה אחת, ישר, מקרוב ובאור טוב.",
            "no_ai": "צילום שאלות לא זמין כרגע (אין חיבור לבינה המלאכותית).",
@@ -123,7 +124,7 @@ def check_job(app, question_id: str) -> None:
     try:
         work = store.work_of(row["user_id"], REF + row["id"])
         board = app.state.pictures.get(store.get_picture(work[KEY])["path"]) if KEY in work else None     # a proof table may come without one
-        kept = {k: v for k, v in (row["review"] or {}).items() if k in ("layout", "proof", "page", "shared")}   # page, shared: from a share (shared.py)
+        kept = {k: v for k, v in (row["review"] or {}).items() if k in KEPT}   # page, shared: from a share (shared.py); daily, figure: realtests
         got = reviewer(app).grade_open(row["question"], row["answer"], row["typed"] or None, board, proof_text(kept.get("proof")))
         raw = max(0, min(100, int(got.get("score", 0))))
         score = min(raw, row.get("max_grade", 100))                         # help taken lowers what the question can reach
@@ -188,7 +189,8 @@ def student_view(request: Request, row: dict, user: dict) -> dict:
            "reason": REASONS.get(row["reason"]) if row["reason"] else None, "created_at": row["created_at"].isoformat() if row["created_at"] else None,
            "help": help_state(row), "layout": "proof" if is_proof(row) else "board",
            "proof_parts": [p["label"] for p in parts_of(row["answer"])] or [""] if is_proof(row) else [],
-           "proof_rows": (row["review"] or {}).get("proof") or [] if is_proof(row) else []}
+           "proof_rows": (row["review"] or {}).get("proof") or [] if is_proof(row) else [],
+           "figure": shared.get("figure"), "daily": shared.get("daily")}                # a test's daily proof (realtests.daily_proof)
     if checked:
         out["answer"], out["steps"] = tidy(row["answer"]), [tidy(x) for x in row["steps"] or []]
     return out
@@ -294,7 +296,9 @@ def hand_in(question_id: str, body: HandIn, request: Request, user: dict = Depen
     elif KEY not in store.work_of(user["id"], REF + row["id"]):
         raise HTTPException(422, "קודם כותבים את הפתרון בלוח")
     skill = body.skill_id or None
-    if skill is not None:
+    if isinstance(row["review"], dict) and row["review"].get("daily"):
+        skill = row["skill_id"]                                          # a test's daily proof keeps the skill it came with
+    elif skill is not None:
         from .skills import visible_lesson_ids
         if skill not in {s["id"] for s in subject_skills(request.app.state.bank, row["subject_id"], visible_lesson_ids(request, user))}:
             raise HTTPException(422, "מיומנות לא מוכרת")

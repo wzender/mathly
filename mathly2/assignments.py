@@ -41,8 +41,8 @@ def quiz_view(bank, lesson_id: str) -> dict | None:
     quiz = written_quiz(bank, lesson_id)
     if not quiz:
         return None
-    return {"minutes": quiz["minutes"], "points": sum(q["points"] for q in quiz["questions"]),
-            "questions": [{k: q[k] for k in ("question", "points", "figure", "graph") if k in q} for q in quiz["questions"]]}
+    return {"minutes": quiz["minutes"], "points": sum(q["points"] for q in quiz["questions"]), "title": quiz.get("title"),   # a worksheet has a title
+            "questions": [{k: q[k] for k in ("question", "points", "figure", "graph", "book") if k in q} for q in quiz["questions"]]}
 
 
 # ---- the teacher: pages, giving, listing, removing ----
@@ -135,7 +135,8 @@ def teaching_assignments(request: Request, user: dict = Depends(need("class.teac
         subs = store.submissions_of_assignments([r["id"] for r in rows])
         bank = request.app.state.bank
         result.append({"class": {"id": klass["id"], "name": klass["name"],
-                                 "lessons": [{"id": i, "name": n, "has_quiz": bool(written_quiz(bank, i))} for i, n in zip(klass["lessons"], lesson_names(request, klass["lessons"]))],
+                                 "lessons": [{"id": i, "name": n, "has_quiz": bool(q := written_quiz(bank, i)), "quiz_title": (q or {}).get("title"),
+                                              "quiz_size": len((q or {}).get("questions", []))} for i, n in zip(klass["lessons"], lesson_names(request, klass["lessons"]))],
                                  "tests": [{"id": t["id"], "date": t["date"].isoformat(), "lessons": lesson_names(request, t["lessons"])} for t in store.tests_of_classes([klass["id"]])]},
                        "assignments": [teacher_assignment(request, r, klass, [s for s in subs if s["assignment_id"] == r["id"]], today) for r in rows]})
     return result
