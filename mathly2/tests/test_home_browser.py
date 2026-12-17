@@ -828,11 +828,11 @@ def test_each_plan_day_has_a_proof_from_the_worksheet_beside_the_round_and_the_a
         to_home(page)
         page.wait_for_selector("#home-today-proof")
         step = page.inner_text("#home-today")
-        assert "סבב אחד + הוכחה" in step and "✓ סבב" in step and "הוכחה: עוד לא" in step
+        assert "סבב אחד + שאלה כתובה" in step and "✓ סבב" in step and "שאלה כתובה: עוד לא" in step
         assert page.get_attribute("#home-today", "data-ok") is None
         page.click("#home-ready")
         page.wait_for_selector("#plan-steps")
-        assert page.locator("#plan-steps li .ps-proof").count() >= 1 and "הוכחה אחת מדף העבודה" in page.inner_text(".plan-how")
+        assert page.locator("#plan-steps li .ps-proof").count() >= 1 and "שאלה כתובה אחת מדפי העבודה" in page.inner_text(".plan-how")
         page.click("#plan-steps li >> nth=0 >> .ps-proof")                                      # today's proof from the plan
         page.wait_for_url("**/#/photoq/*")
         page.wait_for_selector("text=הוכחה יומית למבחן")

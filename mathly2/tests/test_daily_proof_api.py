@@ -62,3 +62,34 @@ def test_a_test_without_a_worksheet_has_no_daily_proofs(monkeypatch):
     test = store.create_test(klass["id"], date(2026, 12, 28), ["z2"], TEACHER)
     assert client.get(f"/api/tests/{test['id']}", headers=auth(KID)).json()["proofs"] is None
     assert client.post(f"/api/tests/{test['id']}/daily-proof", headers=auth(KID), json={"day": "2026-12-18"}).status_code == 404
+
+
+def test_the_lessons_worksheets_take_turns_and_an_algebra_exercise_is_solved_on_the_board_with_its_final_answer(monkeypatch):
+    bank, store = load_bank(), InMemoryStore()
+    klass = store.create_class("setup", "A", lessons=["t", "g", "r"], teacher_email=TEACHER)
+    store.add_member(klass["id"], KID)
+    app = create_app(Settings(), bank=bank, store=store, reviewer=FakeAI())
+    monkeypatch.setattr(clock, "now", lambda: datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc))
+    client = TestClient(app)
+    client.get("/api/me", headers=auth(KID))
+    test = store.create_test(klass["id"], date(2026, 12, 28), ["t", "g", "r"], TEACHER)
+    from mathly2 import realtests
+    pool = realtests.proof_pool(bank, test)
+    units = {u["id"]: u for u in bank.data["units"]}
+    assert len(pool) == len(units["t"]["sheet"]["questions"]) + len(units["g"]["quiz"]["questions"]) + len(units["r"]["sheet"]["questions"])
+    assert [k for k, _, _ in pool[:4]] == ["t:1", "g:1", "r:1", "t:2"] and [p for _, _, p in pool[:3]] == [False, True, False]
+    ids = [client.post(f"/api/tests/{test['id']}/daily-proof", headers=auth(KID), json={"day": d}).json()["id"] for d in ("2026-12-18", "2026-12-19")]
+    first = client.get(f"/api/photo-questions/{ids[0]}", headers=auth(KID)).json()
+    assert first["layout"] == "board" and first["daily"]["key"] == "t:1"                                       # an exercise: on the board
+    from mathly2 import photoq
+    assert photoq.finals(pool[3][1]["answer"]) == [{"part": "", "label": "x =", "unit": ""}]                    # t:2, "$x = −13$": a final box
+    assert client.get(f"/api/photo-questions/{ids[1]}", headers=auth(KID)).json()["layout"] == "proof"        # the parallelogram's proof: the table
+
+
+def test_every_worksheet_question_has_its_reference_answer_steps_and_skills_of_its_lesson():
+    bank = load_bank()
+    lesson_of = {s["id"]: s["unit"] for s in bank.skills}
+    for unit in bank.data["units"]:
+        for q in (unit.get("sheet") or {}).get("questions", []):
+            assert q["question"] and q["answer"] and q["steps"] and q["skills"]
+            assert {lesson_of[s] for s in q["skills"]} == {unit["id"]}, (unit["id"], q["question"])
