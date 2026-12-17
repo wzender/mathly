@@ -360,7 +360,7 @@ export function planDays(test, now = todayIso()) {
       const x = log[day], proof = pf?.days[day] || null;
       const proofNeeded = !!pf && day >= pf.from && (!!proof || left-- > 0);
       const proofOk = !proofNeeded || proof?.state === "checked";
-      rows.push({ day, kind: "daily", title: `תרגול למבחן: ${roundsText(rounds)}${proofNeeded ? " + הוכחה" : ""}`, done: !!x?.ok && proofOk,
+      rows.push({ day, kind: "daily", title: `תרגול למבחן: ${roundsText(rounds)}${proofNeeded ? " + שאלה כתובה" : ""}`, done: !!x?.ok && proofOk,
         roundsOk: !!x?.ok, need: rounds * 10, answers: x?.done ?? 0, lesson, proof, proofNeeded, proofOk });
     }
   }
@@ -371,7 +371,7 @@ export function planDays(test, now = todayIso()) {
 export const stepHref = (test, step) => step.kind === "simulation" ? `#/sim/${test.id}${test.simulation?.open ? `/${esc(test.simulation.open)}` : ""}`
   : step.kind === "practice" ? `#/test/${test.id}/practice` : roundHref(step.lesson.id);
 
-/** The day's proof (realtests.daily_proof): made (or the one already made) on the server, then solved in its claim/reason table (photoq.js). */
+/** The day's written question, a proof or an exercise (realtests.daily_proof): made (or the one already made) on the server, then solved in its claim/reason table (photoq.js). */
 export async function openProof(test, day, button) {
   if (button) button.disabled = true;
   try {
@@ -383,8 +383,8 @@ export async function openProof(test, day, button) {
   }
 }
 
-/** A daily row's proof, in words: its grade when checked, else that it waits. */
-export const proofText = x => !x.proofNeeded ? "" : x.proof?.state === "checked" ? `✍️ הוכחה ✓ ${x.proof.grade ?? ""}`.trim() : "✍️ הוכחה: עוד לא";
+/** A daily row's written question, in words: its grade when checked, else that it waits. */
+export const proofText = x => !x.proofNeeded ? "" : x.proof?.state === "checked" ? `✍️ שאלה כתובה ✓ ${x.proof.grade ?? ""}`.trim() : "✍️ שאלה כתובה: עוד לא";
 
 /** Under the readiness: today's step of the plan, straight to it, or that it is done. */
 function todayRow(test, step) {
@@ -395,7 +395,7 @@ function todayRow(test, step) {
     return `<div class="daily-row" id="home-today" data-kind="daily"><span aria-hidden="true">${PLAN_ICON.daily}</span>
       <span class="grow"><b>👉 היום בתוכנית: ${what}</b><small>${fmt(step.lesson.name)} · ${Math.min(step.answers, step.need)}/${step.need} תשובות · ${proofText(step)}</small></span>
       <span class="today-acts">${step.roundsOk ? `<span class="gaps-go ok" aria-label="הסבב בוצע">✓ סבב</span>` : `<a class="gaps-go" id="home-today-round" href="${stepHref(test, step)}">🎯 סבב</a>`}
-        ${step.proofOk ? `<span class="gaps-go ok" aria-label="ההוכחה נבדקה">✓ הוכחה</span>` : `<button type="button" class="gaps-go" id="home-today-proof" data-proof-day="${step.day}">✍️ הוכחה</button>`}</span></div>`;
+        ${step.proofOk ? `<span class="gaps-go ok" aria-label="השאלה הכתובה נבדקה">✓ שאלה כתובה</span>` : `<button type="button" class="gaps-go" id="home-today-proof" data-proof-day="${step.day}">✍️ שאלה כתובה</button>`}</span></div>`;
   }
   return `<a class="daily-row" id="home-today" href="${stepHref(test, step)}" data-kind="${step.kind}"><span aria-hidden="true">${PLAN_ICON[step.kind]}</span>
       <span class="grow"><b>👉 היום בתוכנית: ${what}</b>${step.kind === "daily" ? `<small>${fmt(step.lesson.name)} · ${Math.min(step.answers, step.need)}/${step.need} תשובות</small>` : ""}</span>

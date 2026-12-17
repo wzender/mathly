@@ -4,6 +4,7 @@ move (readiness.py). Nothing is created per student: it is all derived from the 
 from __future__ import annotations
 
 from datetime import date, timedelta
+from itertools import zip_longest
 from datetime import date as Day
 from typing import Literal
 
@@ -321,16 +322,19 @@ def card(request: Request, user_id: str | None, test: dict, today: date, with_ga
 PROOFS_FROM = date(2026, 12, 16)             # the day the daily proofs began: a day before it is done by its round alone
 
 
-def proof_pool(bank, test: dict) -> list[tuple[str, dict]]:
-    """The proofs a test's daily proof is taken from, in order: the questions (with a reference answer) of its lessons' worksheets (a
-    lesson's `quiz` with a title, like the parallelogram's Beni Goren proofs), each keyed "<lesson>:<number>"."""
+def proof_pool(bank, test: dict) -> list[tuple[str, dict, bool]]:
+    """The written questions a test's daily question is taken from: the questions (with a reference answer) of its lessons' worksheets, a
+    lesson's `sheet` (the algebra and quadratics lessons) or its `quiz` with a title (the parallelogram's Beni Goren proofs, solved in a
+    claim/reason table), each keyed "<lesson>:<number>" with whether it is a proof. The lessons take turns: the first of each, then the second..."""
     units = {u["id"]: u for u in bank.data["units"]}
-    out = []
+    lists = []
     for lesson in test["lessons"]:
-        sheet = (units.get(lesson) or {}).get("quiz") or {}
-        if sheet.get("title"):
-            out += [(f"{lesson}:{n}", q) for n, q in enumerate(sheet.get("questions", []), 1) if q.get("answer")]
-    return out
+        unit = units.get(lesson) or {}
+        sheet, proofs = unit.get("sheet"), False
+        if not sheet and (unit.get("quiz") or {}).get("title"):
+            sheet, proofs = unit["quiz"], True
+        lists.append([(f"{lesson}:{n}", q, proofs) for n, q in enumerate((sheet or {}).get("questions", []), 1) if q.get("answer")])
+    return [x for turn in zip_longest(*lists) for x in turn if x]
 
 
 def _daily_of(rows: list[dict], test: dict) -> list[dict]:
@@ -359,10 +363,10 @@ def daily_proof(test_id: int, body: ProofDay, request: Request, user: dict = Dep
     from . import photoq
     test = _student_test(request, user, test_id)
     if body.day >= test["date"]:
-        raise HTTPException(422, "אין הוכחה ביום המבחן או אחריו")
+        raise HTTPException(422, "אין שאלה כתובה ביום המבחן או אחריו")
     pool = proof_pool(request.app.state.bank, test)
     if not pool:
-        raise HTTPException(404, "אין הוכחות למבחן הזה")
+        raise HTTPException(404, "אין שאלות כתובות למבחן הזה")
     if photoq.reviewer(request) is None:
         raise HTTPException(503, photoq.REASONS["no_ai"])
     store = request.app.state.store
@@ -371,13 +375,13 @@ def daily_proof(test_id: int, body: ProofDay, request: Request, user: dict = Dep
     if same:
         return {"id": same["id"], "made": False}
     used = {r["review"]["daily"]["key"] for r in rows}
-    key, q = next(((k, q) for k, q in pool if k not in used), (None, None))
+    key, q, proof = next(((k, q, p) for k, q, p in pool if k not in used), (None, None, False))
     if key is None:
-        raise HTTPException(409, "עשיתם כבר את כל ההוכחות של המבחן הזה 🎉")
+        raise HTTPException(409, "עשיתם כבר את כל השאלות הכתובות של המבחן הזה 🎉")
     skill = (q.get("skills") or [None])[0]
     row = store.create_photo_question(user["id"], clock.now(), class_id=test["class_id"], subject_id=test.get("subject_id", "math"), state="ready",
                                       question=q["question"], answer=q["answer"], steps=q.get("steps") or [], suggested_skill=skill, skill_id=skill,
-                                      review={"layout": "proof", "figure": q.get("figure"),
+                                      review={**({"layout": "proof"} if proof else {}), "figure": q.get("figure"),
                                               "daily": {"test": str(test["id"]), "day": body.day.isoformat(), "key": key, "book": q.get("book")}})
     return {"id": row["id"], "made": True}
 
