@@ -1,4 +1,5 @@
 """Updates reach every device (serve-fresh-files): the page and its files are revalidated, unchanged files are a 304."""
+import json
 import pytest
 from fastapi.testclient import TestClient
 
@@ -154,3 +155,46 @@ def test_a_database_refusal_no_route_expected_is_a_clear_503_not_a_bare_500():
     app.include_router(extra)
     got = TestClient(app, raise_server_exceptions=False).get("/api/_refused")
     assert got.status_code == 503 and "מיגרציה" in got.json()["detail"]
+
+
+def _auth_down(route):
+    route.fulfill(status=503, content_type="application/json", headers={"X-Mathly-Retry": "auth", "Retry-After": "5"},
+                  body=json.dumps({"detail": "שירות ההתחברות לא עונה כרגע. ניסינו כמה פעמים, ננסה שוב בעוד רגע."}))
+
+
+def test_when_the_sign_in_check_is_slow_the_page_asks_again_with_its_own_note_and_goes_through():
+    playwright = pytest.importorskip("playwright.sync_api")
+    from mathly2.tests.serve import running
+    with running(create_app(Settings())) as url, playwright.sync_playwright() as p:
+        page = _signed_in_page(p, url, "[700, 700, 700]")
+        calls = []
+
+        def slow_then_fine(route):
+            calls.append(1)
+            _auth_down(route) if len(calls) <= 2 else route.continue_()
+        page.route("**/api/me", slow_then_fine)
+        page.fill("#email", "kid@school.test")
+        page.click("#dev button")
+        page.wait_for_selector("#updating-note")
+        assert "שירות ההתחברות מתעכב" in page.inner_text("#updating-note")
+        page.wait_for_selector(".nav-email")
+        assert len(calls) == 3 and page.locator("#updating-note").count() == 0
+
+
+def test_when_the_sign_in_check_stays_down_the_sign_in_page_says_why_and_tries_again_by_itself():
+    playwright = pytest.importorskip("playwright.sync_api")
+    from mathly2.tests.serve import running
+    with running(create_app(Settings())) as url, playwright.sync_playwright() as p:
+        page = p.chromium.launch().new_page()
+        page.add_init_script("window.__retryDelays = [50, 50]; window.__autoRetrySeconds = 2;")
+        page.goto(url)
+        page.wait_for_selector("#email")
+        calls = []
+        page.route("**/api/me", lambda route: (calls.append(1), _auth_down(route)))
+        page.fill("#email", "kid@school.test")
+        page.click("#dev button")
+        page.wait_for_selector("#retry-in")
+        assert "ניסינו כמה פעמים" in page.inner_text("#signin .status") and "ננסה שוב לבד בעוד" in page.inner_text("#retry-in")
+        assert len(calls) == 3                                           # the first and two more
+        page.unroute("**/api/me")
+        page.wait_for_selector(".nav-email", timeout=10000)              # by itself, when the countdown ends

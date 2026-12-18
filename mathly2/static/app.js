@@ -20,6 +20,25 @@ if ("serviceWorker" in navigator && !navigator.webdriver) navigator.serviceWorke
 const remembered = () => { try { return localStorage.getItem(ROLE_KEY) || ""; } catch { return ""; } };
 const remember = role => { try { localStorage.setItem(ROLE_KEY, role); } catch { /* private window */ } };
 
+/** On the sign-in page after an outage: try again by itself, counting down, while the page is still the one it was drawn on. */
+const AUTO_RETRY = () => window.__autoRetrySeconds ?? 20;
+function autoRetry() {
+  const page = document.getElementById("signin"), button = document.getElementById("retry");
+  if (!page || !button) return;
+  let left = AUTO_RETRY();
+  const note = Object.assign(document.createElement("p"), { id: "retry-in", className: "muted" });
+  note.setAttribute("aria-live", "polite");
+  button.after(note);
+  const tick = () => {
+    if (!page.isConnected) return clearInterval(timer);
+    if (left <= 0) { clearInterval(timer); boot(); return; }
+    note.textContent = `ננסה שוב לבד בעוד ${left} שניות`;
+    left--;
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+}
+
 function showSignIn(message = "", canRetry = false) {
   opened++;                                    // a role screen still loading must not draw over the sign-in page
   leaveScreen();
@@ -33,6 +52,7 @@ function showSignIn(message = "", canRetry = false) {
          <p><button class="pill" type="submit">כניסה</button></p></form>`
       : canRetry ? "" : `<p><button class="pill" id="google" type="button">כניסה עם Google</button></p>`}</section>`);
   document.getElementById("retry")?.addEventListener("click", () => boot());
+  if (canRetry) autoRetry();
   document.getElementById("google")?.addEventListener("click", () => session.signInWithGoogle());
   document.getElementById("dev")?.addEventListener("submit", event => {
     event.preventDefault();
