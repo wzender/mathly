@@ -7,6 +7,7 @@ import re
 import itertools
 import json
 import threading
+import time
 import urllib.error
 import urllib.parse
 import uuid
@@ -15,6 +16,8 @@ from datetime import date, datetime, timedelta, timezone
 from . import pooled
 
 TIMEOUT = 10
+READ_RETRY_DELAYS = (0.3, 1.0)     # a read the database did not answer is asked again, twice
+READ_RETRY_BUDGET = 12
 
 
 class StoreUnavailable(RuntimeError):
@@ -1313,15 +1316,27 @@ class SupabaseStore:
         if prefer:
             headers["Prefer"] = ",".join(prefer)
         data = json.dumps(body).encode() if body is not None else None
-        try:
-            _, raw = pooled.request(method, f"{self.url}/rest/v1/{table}" + (f"?{query}" if query else ""), headers, data, TIMEOUT)
-        except urllib.error.HTTPError as exc:
-            if exc.code in (400, 409):   # a conflict, or one of the database's own refusals (see _why)
-                raise
-            raise StoreUnavailable(f"supabase answered {exc.code} for {method} {table}") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise StoreUnavailable(str(exc)) from exc
-        return json.loads(raw) if raw else None
+        url = f"{self.url}/rest/v1/{table}" + (f"?{query}" if query else "")
+        # A read is asked again after a moment's outage (no connection, a timeout, 5xx, 429), within READ_RETRY_BUDGET seconds; a write
+        # is not (it may have been done), and the page asks the student to try again.
+        started = time.monotonic()
+        for wait in (0, *(READ_RETRY_DELAYS if method == "GET" else ())):
+            if wait:
+                if time.monotonic() - started + wait > READ_RETRY_BUDGET:
+                    break
+                time.sleep(wait)
+            try:
+                _, raw = pooled.request(method, url, headers, data, TIMEOUT)
+                return json.loads(raw) if raw else None
+            except urllib.error.HTTPError as exc:
+                if exc.code in (400, 409):   # a conflict, or one of the database's own refusals (see _why)
+                    raise
+                if exc.code not in (429, 500, 502, 503, 504):
+                    raise StoreUnavailable(f"supabase answered {exc.code} for {method} {table}") from exc
+                failed = StoreUnavailable(f"supabase answered {exc.code} for {method} {table}")
+            except (urllib.error.URLError, TimeoutError) as exc:
+                failed = StoreUnavailable(str(exc))
+        raise failed
 
     @staticmethod
     def _eq(value) -> str:

@@ -198,3 +198,26 @@ def test_when_the_sign_in_check_stays_down_the_sign_in_page_says_why_and_tries_a
         assert len(calls) == 3                                           # the first and two more
         page.unroute("**/api/me")
         page.wait_for_selector(".nav-email", timeout=10000)              # by itself, when the countdown ends
+
+
+def test_when_a_read_of_the_database_is_slow_the_page_asks_again_with_its_own_note():
+    playwright = pytest.importorskip("playwright.sync_api")
+    from mathly2.tests.serve import running
+    with running(create_app(Settings())) as url, playwright.sync_playwright() as p:
+        page = _signed_in_page(p, url, "[700, 700, 700]")
+        calls = []
+
+        def slow_then_fine(route):
+            calls.append(1)
+            if len(calls) <= 2:
+                route.fulfill(status=503, content_type="application/json", headers={"X-Mathly-Retry": "db"},
+                              body=json.dumps({"detail": "מסד הנתונים לא עונה כרגע. ניסינו כמה פעמים, נסו שוב בעוד רגע."}))
+            else:
+                route.continue_()
+        page.route("**/api/me", slow_then_fine)
+        page.fill("#email", "kid@school.test")
+        page.click("#dev button")
+        page.wait_for_selector("#updating-note")
+        assert "מסד הנתונים מתעכב" in page.inner_text("#updating-note")
+        page.wait_for_selector(".nav-email")
+        assert len(calls) == 3
