@@ -101,7 +101,10 @@ def create_app(settings: Settings | None = None, bank: Bank | None = None, store
     @app.exception_handler(StoreUnavailable)
     async def store_unavailable(request: Request, exc: StoreUnavailable) -> JSONResponse:
         log.warning("database problem on %s %s: %s", request.method, request.url.path, exc)
-        return JSONResponse({"detail": "מסד הנתונים לא ענה או סירב לבקשה. נסו שוב, ואם זה חוזר, בדקו שהמיגרציות הוחלו (ראו את יומן השרת)."}, status_code=503)
+        if "refused" in str(exc):                     # the database said no (a migration not applied?): asking again would not help
+            return JSONResponse({"detail": "מסד הנתונים סירב לבקשה. נסו שוב, ואם זה חוזר, בדקו שהמיגרציות הוחלו (ראו את יומן השרת)."}, status_code=503)
+        retry = {"Retry-After": "5", "X-Mathly-Retry": "db"} if request.method == "GET" else {}       # a read: the page asks again (api.js)
+        return JSONResponse({"detail": "מסד הנתונים לא עונה כרגע. ניסינו כמה פעמים, נסו שוב בעוד רגע."}, status_code=503, headers=retry)
 
     @app.exception_handler(urllib.error.HTTPError)
     async def database_refused(request: Request, exc: urllib.error.HTTPError) -> JSONResponse:

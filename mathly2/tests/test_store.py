@@ -720,3 +720,47 @@ def test_a_tests_plan_is_kept_by_day_and_checked():
                 [{"day": "2026-12-21", "kind": "practice"}, {"day": "2026-12-21", "kind": "simulation"}]):
         with pytest.raises(ValueError):
             store.update_test(t["id"], plan=bad)
+
+
+def _network(monkeypatch, answers):
+    """The HTTP call itself replaced: each answer is an exception to raise or a body to return; the calls made are returned."""
+    from mathly2 import store as store_module
+    calls = []
+
+    def fake(method, url, headers=None, body=None, timeout=0):
+        calls.append(method)
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return 200, json.dumps(answer).encode()
+    monkeypatch.setattr(store_module.pooled, "request", fake)
+    monkeypatch.setattr(store_module, "READ_RETRY_DELAYS", (0, 0))
+    return calls
+
+
+def test_a_read_the_database_did_not_answer_is_asked_again_and_a_write_is_not(monkeypatch):
+    db = SupabaseStore("https://p.supabase.test", "secret")
+    calls = _network(monkeypatch, [urllib.error.URLError("reset"), urllib.error.HTTPError("u", 503, "busy", {}, None), [{"id": 1}]])
+    assert db._request("GET", "m2_classes") == [{"id": 1}] and calls == ["GET"] * 3
+    calls = _network(monkeypatch, [TimeoutError("slow")] * 3)
+    with pytest.raises(StoreUnavailable):
+        db._request("GET", "m2_classes")
+    assert len(calls) == 3
+    calls = _network(monkeypatch, [urllib.error.URLError("reset"), [{"id": 1}]])
+    with pytest.raises(StoreUnavailable):
+        db._request("POST", "m2_classes", body={"name": "A"})                         # a write may have been done: not sent again
+    assert calls == ["POST"]
+    calls = _network(monkeypatch, [urllib.error.HTTPError("u", 404, "no", {}, None)])
+    with pytest.raises(StoreUnavailable):
+        db._request("GET", "m2_nothing")                                              # not a moment's outage: once
+    assert len(calls) == 1
+
+
+def test_a_read_the_database_did_not_answer_tells_the_page_to_ask_again(monkeypatch):
+    from fastapi.testclient import TestClient
+    from mathly2.config import Settings
+    from mathly2.main import create_app
+    app = create_app(Settings())
+    monkeypatch.setattr(app.state.store, "classes_of_student", lambda *a, **k: (_ for _ in ()).throw(StoreUnavailable("down")))
+    got = TestClient(app).get("/api/home", headers={"Authorization": "Bearer dev:kid@school.test"})
+    assert got.status_code == 503 and got.headers.get("X-Mathly-Retry") == "db" and "מסד הנתונים לא עונה כרגע" in got.json()["detail"]
