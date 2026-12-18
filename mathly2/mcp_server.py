@@ -269,7 +269,7 @@ def _refused(request: Request, error: str = "") -> HTTPException:
 
 def _reader(request: Request) -> dict:
     """The teacher (or developer) whose OAuth token this is, with roles decided now: a removed role stops the connector at once."""
-    from .auth import AuthUnavailable
+    from .auth import AUTH_DOWN, AuthUnavailable
     header = request.headers.get("authorization", "")
     token = header[7:].strip() if header.lower().startswith("bearer ") else ""
     if not token:
@@ -277,7 +277,7 @@ def _reader(request: Request) -> dict:
     try:
         user = request.app.state.authenticator.user(token)
     except AuthUnavailable:
-        raise HTTPException(503, "שירות ההתחברות לא זמין כרגע, נסו שוב בעוד רגע") from None
+        raise HTTPException(503, AUTH_DOWN, headers={"Retry-After": "5"}) from None
     if not user:
         raise _refused(request, "invalid_token")
     request.app.state.roles.forget(user["email"])

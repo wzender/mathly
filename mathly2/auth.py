@@ -14,8 +14,13 @@ from fastapi import Depends, HTTPException, Request
 from . import pooled
 
 TIMEOUT = 10
+RETRY_DELAYS = (0.5, 1.5)          # a moment's outage of Supabase's sign-in is asked again, twice
+RETRY_BUDGET = 14                  # seconds for all the tries together
 CACHE_SECONDS = 300
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
+
+
+AUTH_DOWN = "שירות ההתחברות לא עונה כרגע. ניסינו כמה פעמים, ננסה שוב בעוד רגע."
 
 
 class AuthUnavailable(RuntimeError):
@@ -28,22 +33,36 @@ class SupabaseAuthenticator:
         self._cache: dict[str, tuple[float, dict]] = {}
         self._lock = threading.Lock()
 
+    def _ask(self, token: str) -> dict | None:
+        """Supabase's answer about the token; a moment's outage (no connection, a timeout, 5xx, 429) is asked again after RETRY_DELAYS,
+        while the whole stays within RETRY_BUDGET seconds. None for a token it refused; AuthUnavailable when it never answered."""
+        started, last = time.monotonic(), None
+        for wait in (0, *RETRY_DELAYS):
+            if wait:
+                if time.monotonic() - started + wait > RETRY_BUDGET:
+                    break
+                time.sleep(wait)
+            try:
+                _, raw = pooled.request("GET", self.url + "/auth/v1/user",
+                                        {"Authorization": f"Bearer {token}", "apikey": self.key, "User-Agent": "mathly2/1.0"}, None, TIMEOUT)
+                return json.loads(raw)
+            except urllib.error.HTTPError as exc:
+                if exc.code in (400, 401, 403):
+                    return None
+                last = f"supabase answered {exc.code}"
+            except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+                last = str(exc)
+        raise AuthUnavailable(last or "supabase did not answer")
+
     def user(self, token: str) -> dict | None:
         now = time.monotonic()
         with self._lock:
             cached = self._cache.get(token)
         if cached and cached[0] > now:
             return cached[1]
-        try:
-            _, raw = pooled.request("GET", self.url + "/auth/v1/user",
-                                    {"Authorization": f"Bearer {token}", "apikey": self.key, "User-Agent": "mathly2/1.0"}, None, TIMEOUT)
-            data = json.loads(raw)
-        except urllib.error.HTTPError as exc:
-            if exc.code in (400, 401, 403):
-                return None
-            raise AuthUnavailable(f"supabase answered {exc.code}") from exc
-        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-            raise AuthUnavailable(str(exc)) from exc
+        data = self._ask(token)
+        if data is None:
+            return None
         email = str(data.get("email") or "").strip().lower()
         # An email nobody confirmed could belong to someone else: never trust it, least of all for teacher rights.
         if not data.get("id") or not email or not (data.get("email_confirmed_at") or data.get("confirmed_at")):
@@ -75,7 +94,7 @@ def signed_in(request: Request) -> dict:
     try:
         user = request.app.state.authenticator.user(token)
     except AuthUnavailable:
-        raise HTTPException(503, "שירות ההתחברות לא זמין כרגע, נסו שוב בעוד רגע") from None
+        raise HTTPException(503, AUTH_DOWN, headers={"Retry-After": "5", "X-Mathly-Retry": "auth"}) from None    # the page tries again (api.js)
     if not user:
         raise HTTPException(401, "sign in required")
     return user

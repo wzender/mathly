@@ -96,6 +96,7 @@ def test_an_unconfirmed_email_is_not_trusted(monkeypatch):
 
 
 def test_rejected_token_and_outage(monkeypatch):
+    monkeypatch.setattr(auth, "RETRY_DELAYS", (0, 0))
     supabase_returns(monkeypatch, error=urllib.error.HTTPError("u", 401, "no", {}, None))
     assert SupabaseAuthenticator("https://p.test", "pub").user("bad") is None
     supabase_returns(monkeypatch, error=urllib.error.URLError("down"))
@@ -107,4 +108,28 @@ def test_outage_gives_503(monkeypatch):
     class Down:
         def user(self, token): raise AuthUnavailable("down")
     app = create_app(Settings(), authenticator=Down())
-    assert TestClient(app).get("/api/me", headers={"Authorization": "Bearer x"}).status_code == 503
+    got = TestClient(app).get("/api/me", headers={"Authorization": "Bearer x"})
+    assert got.status_code == 503 and got.headers["X-Mathly-Retry"] == "auth" and got.headers["Retry-After"] == "5"   # the page tries again
+    assert got.json()["detail"] == auth.AUTH_DOWN
+
+
+def test_a_moments_outage_of_supabase_is_asked_again_and_a_refused_token_is_not(monkeypatch):
+    monkeypatch.setattr(auth, "RETRY_DELAYS", (0, 0))
+    answers = [urllib.error.URLError("reset"), urllib.error.HTTPError("u", 503, "busy", {}, None),
+               {"id": "u1", "email": "kid@school.test", "email_confirmed_at": "2026-01-01"}]
+    calls = []
+
+    def fake(method, url, headers=None, body=None, timeout=0):
+        calls.append(url)
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return 200, json.dumps(answer).encode()
+    monkeypatch.setattr(auth.pooled, "request", fake)
+    assert SupabaseAuthenticator("https://p.test", "pub").user("tok") == {"id": "u1", "email": "kid@school.test"} and len(calls) == 3
+    calls.clear()
+    supabase_returns(monkeypatch, error=urllib.error.HTTPError("u", 429, "slow down", {}, None))
+    with pytest.raises(AuthUnavailable):
+        SupabaseAuthenticator("https://p.test", "pub").user("tok")
+    refused = supabase_returns(monkeypatch, error=urllib.error.HTTPError("u", 401, "no", {}, None))
+    assert SupabaseAuthenticator("https://p.test", "pub").user("bad") is None and len(refused) == 1      # a refusal is final at once

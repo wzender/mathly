@@ -12,26 +12,32 @@ const UPDATING = "האתר מתעדכן כרגע. נסו שוב בעוד דקה.
 // fails: the request never reached the server, so it is sent again, also a change, a few times over about half a minute, with a note.
 const RETRY_DELAYS = () => window.__retryDelays || [1000, 2000, 4000, 8000, 15000];
 let waiting = 0;
-function updatingNote(on) {
+const NOTES = { updating: "⏳ האתר מתעדכן, עוד רגע…", auth: "⏳ שירות ההתחברות מתעכב, מנסים שוב…" };
+function updatingNote(on, why = "updating") {
   waiting = Math.max(0, waiting + (on ? 1 : -1));
   let note = document.getElementById("updating-note");
   if (waiting && !note) {
-    note = Object.assign(document.createElement("p"), { id: "updating-note", className: "updating-note", textContent: "⏳ האתר מתעדכן, עוד רגע…" });
+    note = Object.assign(document.createElement("p"), { id: "updating-note", className: "updating-note" });
     note.setAttribute("role", "status");
     document.body.append(note);
   }
+  if (note && on) note.textContent = NOTES[why];
   if (!waiting) note?.remove();
 }
 const hostAnswer = response => [502, 503, 504].includes(response.status) && !(response.headers.get("content-type") || "").includes("application/json");
+// The server's sign-in check could not reach Supabase even after asking again (auth.py): the page asks again too, with its own note;
+// if it still fails, the server's answer is shown (app.js: the sign-in page, which tries again by itself).
+const authWait = response => response.status === 503 && response.headers.get("X-Mathly-Retry") === "auth";
 
 async function send(path, init) {
   const delays = RETRY_DELAYS();
   for (let attempt = 0; ; attempt++) {
     let response = null;
     try { response = await fetch(path, init); } catch { response = null; }        // no connection: the server is restarting
-    if (response && !hostAnswer(response)) { if (attempt) updatingNote(false); return response; }
+    const auth = !!response && authWait(response);
+    if (response && !hostAnswer(response) && (!auth || attempt >= delays.length)) { if (attempt) updatingNote(false); return response; }
     if (attempt >= delays.length) { if (attempt) updatingNote(false); throw new ApiError(503, UPDATING); }
-    if (!attempt) updatingNote(true);
+    if (!attempt) updatingNote(true, auth ? "auth" : "updating");
     await new Promise(done => setTimeout(done, delays[attempt]));
   }
 }
